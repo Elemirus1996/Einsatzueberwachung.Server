@@ -17,6 +17,7 @@ namespace Einsatzueberwachung.Server.Components.Pages;
 public partial class Einstellungen
 {
     [Inject] private ISettingsService SettingsService { get; set; } = default!;
+    [Inject] private Einsatzueberwachung.Server.Security.PublicAccess PublicAccess { get; set; } = default!;
     [Inject] private IEinsatzService EinsatzService { get; set; } = default!;
     [Inject] private IMasterDataService MasterDataService { get; set; } = default!;
     [Inject] private IArchivService ArchivService { get; set; } = default!;

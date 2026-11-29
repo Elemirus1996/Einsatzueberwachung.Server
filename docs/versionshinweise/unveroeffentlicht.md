@@ -5,6 +5,10 @@
 - Tragt unter **Einstellungen → Team-Mobile → Basis-URL** die Adresse ein, unter der eure Teams euren Server erreichen (z. B. `https://staffel-musterstadt.mywire.org`). Wer dort schon eine Adresse hat, muss nichts tun.
 - Ohne Adresse zeigt der Monitor statt des QR-Codes einen Hinweis.
 
+### Öffentlichen Zugang prüfen
+- Ist unter **Einstellungen → Team-Mobile** eine öffentliche Adresse eingetragen, der Server aber ohne eigenen öffentlichen Zugang (Port 5002) eingerichtet, zeigt die Seite jetzt eine Warnung. Dann trennt der Server Team- und Leitungszugang nicht, und die Einsatzleitung ist aus dem Internet nur durch das Passwort geschützt.
+- Das automatische Update ändert die Einrichtung (systemd und Nginx) nicht. Wer die Warnung sieht, gleicht beides mit den Vorlagen in `deploy/` ab oder fragt nach.
+
 ## Neu
 
 ### Amtliche Luftbilder der Länder

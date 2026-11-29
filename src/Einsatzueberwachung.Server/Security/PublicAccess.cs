@@ -54,6 +54,28 @@ public sealed class PublicAccess
     }
 
     public static bool IsPublicPage(Type? pageType) => pageType is not null && PublicPages.Contains(pageType);
+
+    /// <summary>
+    /// Fail-open erkennen: Eine oeffentliche Basis-URL ist eingetragen, aber kein oeffentlicher Port.
+    /// Dann gilt jede Anfrage als intern, und die Trennung haengt allein an der Nginx-Config.
+    /// Private Adressen (192.168.x, 10.x, VPN, localhost, .local) zaehlen nicht als oeffentlich.
+    /// </summary>
+    public bool FehltOeffentlicherPort(string? mobileBaseUrl) => Port == 0 && IstOeffentlicheAdresse(mobileBaseUrl);
+
+    public static bool IstOeffentlicheAdresse(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        var text = url.Trim();
+        if (!text.Contains("://", StringComparison.Ordinal)) text = "https://" + text;
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri)) return false;
+        var host = uri.Host;
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!System.Net.IPAddress.TryParse(host, out var ip)) return host.Contains('.');
+        if (System.Net.IPAddress.IsLoopback(ip)) return false;
+        if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) return !(ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6UniqueLocal);
+        var b = ip.GetAddressBytes();
+        return !(b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) || (b[0] == 100 && b[1] is >= 64 and <= 127));
+    }
 }
 
 /// <summary>Weist auf dem oeffentlichen Port alles ab, was nicht zur Team-Ansicht gehoert.</summary>
