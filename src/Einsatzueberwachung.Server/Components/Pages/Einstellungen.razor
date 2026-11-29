@@ -1209,6 +1209,55 @@
                     </div>
                 </div>
 
+                @if (_appSettings.DiveraEnabled || DiveraTestSimulation.IsActive)
+                {
+                <div class="cfg-section">
+                    <div class="cfg-section-title-row">
+                        <h3 class="cfg-sub-header"><i class="bi bi-list-check me-1"></i>DIVERA-Rückmeldungen</h3>
+                        <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="LadeDiveraRueckmeldungenAsync" disabled="@_diveraRueckmeldungenBusy">
+                            <i class="bi bi-cloud-download"></i> Aus DIVERA laden
+                        </button>
+                    </div>
+                    <p class="cfg-help">
+                        Legt fest, welche Rückmeldungen zu einem Alarm in der Ressourcenverwaltung als Zusage zählen und mit welchem Status
+                        „Alle aus DIVERA einchecken“ sie übernimmt. Ohne Einstellung zählen „Kommt“, „Kommt später“, „30 Minuten“, „1 Stunde“
+                        sowie grüne und gelbe Status als Zusage, eingecheckt wird „Auf Anfahrt“. Änderungen gelten nach „Speichern“.
+                    </p>
+                    @if (!string.IsNullOrEmpty(_diveraRueckmeldungenStatus))
+                    {
+                        <span class="cfg-inline-status @(_diveraRueckmeldungenFehler ? "is-bad" : "is-ok")">@_diveraRueckmeldungenStatus</span>
+                    }
+                    @if (_appSettings.DiveraRueckmeldungRegeln.Count > 0)
+                    {
+                        <table class="table table-sm align-middle mt-2">
+                            <thead>
+                                <tr><th>Rückmeldung</th><th>Zählt als Zusage</th><th>Einchecken als</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var regel in _appSettings.DiveraRueckmeldungRegeln)
+                                {
+                                    <tr @key="regel.StatusId">
+                                        <td>
+                                            <span class="d-inline-block rounded-circle me-2 align-middle" style="width:.8rem;height:.8rem;background:@FarbeCss(regel.Farbe)" aria-hidden="true"></span>
+                                            @(string.IsNullOrWhiteSpace(regel.Name) ? $"Status {regel.StatusId}" : regel.Name)
+                                        </td>
+                                        <td>
+                                            <InputCheckbox @bind-Value="regel.ZaehltAlsZusage" aria-label="@($"{regel.Name} zählt als Zusage")" />
+                                        </td>
+                                        <td>
+                                            <InputSelect class="cfg-input" @bind-Value="regel.CheckInStatus" disabled="@(!regel.ZaehltAlsZusage)" aria-label="@($"{regel.Name} einchecken als")">
+                                                <option value="@ResourceStatus.AufAnfahrt">Auf Anfahrt</option>
+                                                <option value="@ResourceStatus.Verfuegbar">Im Verfügungsraum</option>
+                                            </InputSelect>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+                }
+
                 <div class="cfg-section">
                     <div class="cfg-section-title-row">
                         <h3 class="cfg-sub-header"><i class="bi bi-phone-vibrate me-1"></i>Traccar testen (Team-Handys)</h3>

@@ -34,6 +34,11 @@
 - **Ab Werk ausgeschaltet.** Wer sie nutzen will, schaltet sie unter **Einstellungen → Einsatzbetrieb → Ressourcenverwaltung verwenden** ein. Ohne Einschalten ändert sich nichts.
 - Hunde und Personen haben ein neues Feld „Organisation“, auch im Excel-Import und -Export.
 
+### DIVERA-Rückmeldungen selbst festlegen
+- Unter **Einstellungen → Integration → DIVERA-Rückmeldungen** lädt „Aus DIVERA laden“ die Rückmeldestatus eurer Staffel (Name und Farbe wie in DIVERA).
+- Pro Status legt ihr fest, ob er als **Zusage** zählt und ob „Alle aus DIVERA einchecken“ ihn als **„Auf Anfahrt“** oder **„Im Verfügungsraum“** übernimmt. So werden auch eigene Status wie „30–60 Min.“ richtig erkannt.
+- Ohne Einstellung bleibt alles wie bisher: „Kommt“, „Kommt später“, „30 Minuten“, „1 Stunde“ sowie grüne und gelbe Status zählen als Zusage, eingecheckt wird „Auf Anfahrt“.
+
 ## Datenschutz
 
 ### Keine Schriften und Bibliotheken mehr von fremden Servern

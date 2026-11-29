@@ -21,6 +21,7 @@ public sealed class DiveraResourceSyncService : BackgroundService
     private readonly SemaphoreSlim _syncGate = new(1, 1);
     private readonly object _stateLock = new();
     private Dictionary<string, string> _positiveResponsesByPersonId = new(StringComparer.Ordinal);
+    private Dictionary<string, ResourceStatus> _checkInStatusByPersonId = new(StringComparer.Ordinal);
     private int? _loggedUnmappedAlarmId;
     private readonly Channel<bool> _syncSignals = Channel.CreateBounded<bool>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
@@ -79,6 +80,10 @@ public sealed class DiveraResourceSyncService : BackgroundService
             .Select(resource => resource.EntityId)
             .ToHashSet(StringComparer.Ordinal);
 
+        Dictionary<string, ResourceStatus> checkInStatus;
+        lock (_stateLock)
+            checkInStatus = _checkInStatusByPersonId;
+
         var checkedInCount = 0;
         foreach (var (personId, statusText) in responses)
         {
@@ -90,7 +95,7 @@ public sealed class DiveraResourceSyncService : BackgroundService
             {
                 EntityType = ResourceEntityType.Person,
                 EntityId = personId,
-                Status = ResourceStatus.AufAnfahrt,
+                Status = checkInStatus.GetValueOrDefault(personId, ResourceStatus.AufAnfahrt),
                 DiveraRueckmeldung = statusText
             });
             checkedInCount++;
@@ -99,7 +104,7 @@ public sealed class DiveraResourceSyncService : BackgroundService
         if (checkedInCount > 0)
         {
             _logger.LogInformation(
-                "{Count} Person(en) mit positiver DIVERA-Rückmeldung gesammelt als auf Anfahrt eingecheckt (Alarm {AlarmId}).",
+                "{Count} Person(en) mit positiver DIVERA-Rückmeldung gesammelt eingecheckt (Alarm {AlarmId}).",
                 checkedInCount,
                 einsatz.DiveraAlarmId);
         }
@@ -150,8 +155,9 @@ public sealed class DiveraResourceSyncService : BackgroundService
         try
         {
             var einsatz = _einsatzService.CurrentEinsatz;
-            var ressourcenAktiv = _settingsService is null
-                || (await _settingsService.GetAppSettingsAsync()).RessourcenverwaltungAktiv;
+            var appSettings = _settingsService is null ? null : await _settingsService.GetAppSettingsAsync();
+            var ressourcenAktiv = appSettings?.RessourcenverwaltungAktiv ?? true;
+            var regeln = appSettings?.DiveraRueckmeldungRegeln;
             if (!ressourcenAktiv
                 || !HasActiveLinkedEinsatz(einsatz)
                 || einsatz.DiveraAlarmId is not int alarmId
@@ -178,7 +184,7 @@ public sealed class DiveraResourceSyncService : BackgroundService
             }
 
             var positiveResponses = alarm.UcrDetails
-                .Where(response => response.IsPositive)
+                .Where(response => DiveraRueckmeldungen.IstZusage(response, regeln))
                 .GroupBy(response => response.MemberId)
                 .Select(group => group.First())
                 .ToList();
@@ -217,11 +223,17 @@ public sealed class DiveraResourceSyncService : BackgroundService
             }
 
             var nextResponses = new Dictionary<string, string>(StringComparer.Ordinal);
+            var nextCheckInStatus = new Dictionary<string, ResourceStatus>(StringComparer.Ordinal);
             foreach (var response in positiveResponses)
             {
                 if (personal.TryGetValue(response.MemberId, out var person))
+                {
                     nextResponses[person.Id] = response.StatusText;
+                    nextCheckInStatus[person.Id] = DiveraRueckmeldungen.CheckInStatus(response.Status, regeln);
+                }
             }
+            lock (_stateLock)
+                _checkInStatusByPersonId = nextCheckInStatus;
 
             UpdatePositiveResponses(nextResponses);
 

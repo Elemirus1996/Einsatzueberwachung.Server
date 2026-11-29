@@ -1,5 +1,6 @@
 using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
+using Einsatzueberwachung.Domain.Models.Divera;
 using Einsatzueberwachung.Domain.Services;
 using Einsatzueberwachung.Server.Security;
 using Einsatzueberwachung.Server.Services;
@@ -1267,6 +1268,55 @@ private async Task SetDesignModeAsync(bool darkMode)
         _systemPruefBusy = true;
         try { await SystemZustand.PruefenAsync(); }
         finally { _systemPruefBusy = false; }
+    }
+
+    private bool _diveraRueckmeldungenBusy;
+    private string _diveraRueckmeldungenStatus = string.Empty;
+    private bool _diveraRueckmeldungenFehler;
+
+    private async Task LadeDiveraRueckmeldungenAsync()
+    {
+        _diveraRueckmeldungenBusy = true;
+        _diveraRueckmeldungenStatus = string.Empty;
+        _diveraRueckmeldungenFehler = false;
+        try
+        {
+            if (!DiveraService.IsConfigured)
+            {
+                _diveraRueckmeldungenStatus = "DIVERA ist nicht eingerichtet: API-Key eintragen, speichern und Verbindung testen.";
+                _diveraRueckmeldungenFehler = true;
+                return;
+            }
+
+            var pull = await DiveraService.PullAllAsync();
+            if (pull is null || pull.StatusDefinitions.Count == 0)
+            {
+                _diveraRueckmeldungenStatus = "DIVERA hat keine Rückmeldestatus geliefert.";
+                _diveraRueckmeldungenFehler = true;
+                return;
+            }
+
+            var vorher = _appSettings.DiveraRueckmeldungRegeln.Select(r => r.StatusId).ToHashSet();
+            _appSettings.DiveraRueckmeldungRegeln = DiveraRueckmeldungen.Zusammenfuehren(
+                _appSettings.DiveraRueckmeldungRegeln, pull.StatusDefinitions.Values.OrderBy(d => d.Id));
+            var neu = _appSettings.DiveraRueckmeldungRegeln.Count(r => !vorher.Contains(r.StatusId));
+            _diveraRueckmeldungenStatus = $"{pull.StatusDefinitions.Count} Status geladen, davon {neu} neu. Bitte prüfen und speichern.";
+        }
+        catch (Exception ex)
+        {
+            _diveraRueckmeldungenStatus = $"Laden fehlgeschlagen: {ex.Message}";
+            _diveraRueckmeldungenFehler = true;
+        }
+        finally
+        {
+            _diveraRueckmeldungenBusy = false;
+        }
+    }
+
+    private static string FarbeCss(string farbe)
+    {
+        var hex = (farbe ?? string.Empty).TrimStart('#');
+        return hex.Length is 6 or 3 && hex.All(Uri.IsHexDigit) ? $"#{hex}" : "transparent";
     }
 
     private async Task TestDiveraConnectionAsync()
