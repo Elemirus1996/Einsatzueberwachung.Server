@@ -73,7 +73,7 @@ public sealed class ElAppEinsatzTests : IDisposable
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
-    private ElAppController Controller(IArchivService? archiv = null, IPdfExportService? pdfExport = null, string? token = null)
+    private ElAppController Controller(IArchivService? archiv = null, IPdfExportService? pdfExport = null, string? token = null, bool diveraKonfiguriert = true)
     {
         var settings = EinsatzAbschlussTests.Recorder<ISettingsService>.Create((m, _) => m.Name switch
         {
@@ -89,7 +89,7 @@ public sealed class ElAppEinsatzTests : IDisposable
         });
         var divera = EinsatzAbschlussTests.Recorder<IDiveraService>.Create((m, args) => m.Name switch
         {
-            "get_IsConfigured" => true,
+            "get_IsConfigured" => diveraKonfiguriert,
             nameof(IDiveraService.GetActiveAlarmsAsync) => Task.FromResult(new List<DiveraAlarm> { Alarm() }),
             nameof(IDiveraService.GetAlarmByIdAsync) => Task.FromResult((int)args![0]! == 7 ? Alarm() : null),
             _ => null
@@ -131,6 +131,18 @@ public sealed class ElAppEinsatzTests : IDisposable
 
         var ergebnisse = Json(Controller().GetErgebnisse()).EnumerateArray().ToList();
         Assert.Contains(ergebnisse, e => e.GetProperty("wert").GetString() == "Uebung abgeschlossen" && e.GetProperty("anzeige").GetString() == "Übung abgeschlossen");
+    }
+
+    [Fact]
+    public async Task Vorlage_UndStart_DiveraNochNichtGeladen()
+    {
+        // Frisch gestarteter Dienst: IsConfigured ist false, bis der erste Abruf die Einstellungen laedt
+        var vorlage = Json(await Controller(diveraKonfiguriert: false).GetEinsatzVorlage());
+        Assert.Equal(7, Assert.Single(vorlage.GetProperty("divera").EnumerateArray()).GetProperty("id").GetInt32());
+
+        var ok = await Controller(diveraKonfiguriert: false).EinsatzStarten(Start(ort: null, divera: 7, uebung: true));
+        Assert.True(Json(ok).GetProperty("einsatz").GetProperty("aktiv").GetBoolean());
+        Assert.Equal("Waldweg 1, Testdorf", _einsatz.CurrentEinsatz.Einsatzort);
     }
 
     [Fact]
