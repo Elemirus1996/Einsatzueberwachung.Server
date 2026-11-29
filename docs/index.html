@@ -415,6 +415,113 @@ sudo bash deploy/scripts/setup-zertifikat.sh dein-einsatz.example.org</pre>
 <!-- CHANGELOG_START -->
 <details class="changelog-entry" open>
   <summary>
+    <span class="changelog-version">v1.18.0</span>
+    <span class="changelog-date">29.11.2026</span>
+    <span class="changelog-name"></span>
+  </summary>
+  <div class="changelog-body"><h4>Wichtig vor dem Update</h4>
+<h4>Öffentliche Adresse selbst eintragen</h4>
+<ul>
+<li>Der Server bringt <strong>keine voreingestellte öffentliche Adresse</strong> mehr mit. Bisher stand dort die Adresse eines bestimmten Staffel-Servers. Wer sie nicht geändert hatte, dessen Team-QR-Codes zeigten auf diesen fremden Server.</li>
+<li>Tragt unter <strong>Einstellungen → Team-Mobile → Basis-URL</strong> die Adresse ein, unter der eure Teams euren Server erreichen (z. B. <code>https://staffel-musterstadt.mywire.org</code>). Wer dort schon eine Adresse hat, muss nichts tun.</li>
+<li>Ohne Adresse zeigt der Monitor statt des QR-Codes einen Hinweis.</li>
+</ul>
+<h4>Öffentlichen Zugang prüfen</h4>
+<ul>
+<li>Ist unter <strong>Einstellungen → Team-Mobile</strong> eine öffentliche Adresse eingetragen, der Server aber ohne eigenen öffentlichen Zugang (Port 5002) eingerichtet, zeigt die Seite jetzt eine Warnung. Dann trennt der Server Team- und Leitungszugang nicht, und die Einsatzleitung ist aus dem Internet nur durch das Passwort geschützt.</li>
+<li>Das automatische Update ändert die Einrichtung (systemd und Nginx) nicht. Wer die Warnung sieht, gleicht beides mit den Vorlagen in <code>deploy/</code> ab oder fragt nach.</li>
+</ul>
+<h4>Healthcheck an neuem Ort (einmalig, auf dem Server)</h4>
+<ul>
+<li>Der Healthcheck läuft ab dieser Version aus <code>/usr/local/sbin</code>, wie die anderen Hilfsprogramme. Das automatische Update verlegt ihn nicht, deshalb einmalig nach dem Update:</li>
+</ul>
+<pre><code>
+R=https://raw.githubusercontent.com/Elemirus1996/Einsatzueberwachung.Server/v1.18.0/deploy
+sudo curl -fsSo /usr/local/sbin/einsatz-health-check $R/scripts/health-check.sh
+sudo chown root:root /usr/local/sbin/einsatz-health-check
+sudo chmod 755 /usr/local/sbin/einsatz-health-check
+sudo curl -fsSo /etc/systemd/system/einsatzueberwachung-healthcheck.service $R/systemd/einsatzueberwachung-healthcheck.service
+sudo systemctl daemon-reload
+sudo rm -f /opt/einsatzueberwachung/scripts/health-check.sh
+</code></pre>
+<h4>Neu</h4>
+<h4>Amtliche Luftbilder der Länder</h4>
+<ul>
+<li>Neue Kartenebene <strong>„Luftbild (Länder)“</strong> auf der Karte, im Kartendruck und im Einsatzbericht: die amtlichen Luftbilder (20 cm Auflösung) der Landesvermessungen von <strong>14 Bundesländern</strong> – alle außer Hamburg und Sachsen-Anhalt, deren Dienste noch nicht passen.</li>
+<li>Alle Länder bilden <strong>eine</strong> Ebene. An Landesgrenzen erscheinen die Bilder der Nachbarländer automatisch mit, ihr könnt also im Ernstfall länderübergreifend arbeiten. Geladen werden nur die Länder im sichtbaren Ausschnitt.</li>
+<li>Die Luftbilder sind Open Data der Länder, ohne Konto und ohne Kosten. Der vorgeschriebene Quellenvermerk steht unten in der Karte und im Bericht, jeweils nur für die Länder im Ausschnitt.</li>
+<li>An Landesgrenzen können Bilder aus verschiedenen Jahren und Jahreszeiten aneinanderstoßen.</li>
+</ul>
+<h4>Esri-Satellitenbilder nur noch mit eigenem Schlüssel</h4>
+<ul>
+<li>„Satellit (Esri)“ gibt es nur noch, wenn eure Staffel einen <strong>eigenen, kostenlosen Esri-Schlüssel</strong> einträgt: <strong>Einstellungen → Einsatzbetrieb → Satellitenbilder (Esri)</strong>. Dort steht Schritt für Schritt, wie ihr ihn bei Esri bekommt, und ein Knopf „Prüfen“ testet ihn.</li>
+<li>Bisher wurden die Esri-Bilder ohne Konto geladen; ob das erlaubt ist, ist nicht geklärt.</li>
+<li>Ohne Schlüssel bekommt, wer bisher „Satellit (Esri)“ gewählt hatte, die Luftbilder der Länder. Die Esri-Beschriftungsebene („Hybrid“ in der mobilen Karte) entfällt.</li>
+</ul>
+<h4>Karten nach den Regeln von OpenStreetMap und OpenTopoMap</h4>
+<ul>
+<li>Kacheln von OpenStreetMap kommen nur noch von <code>tile.openstreetmap.org</code> (die alten Adressen a/b/c.tile… können wegfallen).</li>
+<li>Quellenvermerke wie von OpenStreetMap und OpenTopoMap verlangt, mit Link; auch die kleine Übersichtskarte zeigt ihn jetzt.</li>
+<li>Der Knopf <strong>„Für Funkloch sichern“</strong> auf der Karte entfällt. OpenStreetMap verbietet inzwischen das Vorabladen von Kartenkacheln. Bereits angesehene Kartenausschnitte bleiben weiter auf dem Gerät verfügbar.</li>
+</ul>
+<h4>Mitteilungen aufs gesperrte Handy ohne Push</h4>
+<ul>
+<li>Der Server sagt der Team-App bei jeder Positionsmeldung, ob es Neues gibt (Mitteilung, Ziel, Suchgebiet, Suche). Nur dann lädt die App die Lage nach und zeigt eine Mitteilung auf dem Sperrbildschirm. Das spart Akku und braucht keinen Push-Dienst. Dafür braucht es die neue App-Version.</li>
+<li>Auch die Einsatzleitung bekommt Warnungen aufs gesperrte Handy, solange ein Einsatz läuft und sie in der App als Einsatzleiter angemeldet ist: Zeitwarnung, Funkstille von Handy oder Halsband, Hund außerhalb des Suchgebiets, Fund, auf Wunsch auch Funk, Statusmeldungen, Akku und Einsatzende. Jede Art lässt sich in der App einzeln abschalten. Die Texte nennen nur das Team, nie Vermisste, Orte oder Funkinhalte. Dafür braucht es die neue App-Version.</li>
+</ul>
+<h4>Ressourcenverwaltung (wahlweise)</h4>
+<ul>
+<li>Neue Seite <strong>Ressourcenverwaltung</strong>: Personen und Hunde werden für den Einsatz oder die Übung eingecheckt und haben einen eigenen Status (z. B. Auf Anfahrt, Im Verfügungsraum, Pause, In Suche, Sonderauftrag).</li>
+<li>Ist jemand eingecheckt, prüft der Teamstart, ob alle Mitglieder verfügbar sind, und bietet sonst an, den Status anzupassen, jemanden aus dem Team zu nehmen oder trotzdem zu starten.</li>
+<li>Mit DIVERA: Zusagen zum verknüpften Alarm werden hervorgehoben und lassen sich einzeln oder gesammelt als „Auf Anfahrt“ einchecken. Ein lokaler Testalarm unter Einstellungen → Integration zeigt den Ablauf ohne echtes DIVERA.</li>
+<li><strong>Ab Werk ausgeschaltet.</strong> Wer sie nutzen will, schaltet sie unter <strong>Einstellungen → Einsatzbetrieb → Ressourcenverwaltung verwenden</strong> ein. Ohne Einschalten ändert sich nichts.</li>
+<li>Hunde und Personen haben ein neues Feld „Organisation“, auch im Excel-Import und -Export.</li>
+</ul>
+<h4>DIVERA-Rückmeldungen selbst festlegen</h4>
+<ul>
+<li>Unter <strong>Einstellungen → Integration → DIVERA-Rückmeldungen</strong> lädt „Aus DIVERA laden“ die Rückmeldestatus eurer Staffel (Name und Farbe wie in DIVERA).</li>
+<li>Pro Status legt ihr fest, ob er als <strong>Zusage</strong> zählt und ob „Alle aus DIVERA einchecken“ ihn als <strong>„Auf Anfahrt“</strong> oder <strong>„Im Verfügungsraum“</strong> übernimmt. So werden auch eigene Status wie „30–60 Min.“ richtig erkannt.</li>
+<li>Ohne Einstellung bleibt alles wie bisher: „Kommt“, „Kommt später“, „30 Minuten“, „1 Stunde“ sowie grüne und gelbe Status zählen als Zusage, eingecheckt wird „Auf Anfahrt“.</li>
+</ul>
+<h4>Neues Logo</h4>
+<ul>
+<li>Server und App zeigen ein neues Zeichen: Hundepfote im Suchkreis. Es erscheint im Browser-Tab und auf dem Startbildschirm, wenn die Seite als App angeheftet ist.</li>
+</ul>
+<h4>Behoben</h4>
+<h4>DIVERA-Alarm beim Einsatzstart in der App</h4>
+<ul>
+<li>Die App EinsatzSpur bot beim Einsatzstart keinen DIVERA-Alarm an, auch wenn einer aktiv war. Jetzt erscheint der Alarm wie im Browser unter „Neuer Einsatz“, und Ort, Stichwort und Alarmzeit werden übernommen.</li>
+</ul>
+<h4>Datenschutz</h4>
+<h4>Keine Schriften und Bibliotheken mehr von fremden Servern</h4>
+<ul>
+<li>Schriften (JetBrains Mono, Symbole) und Bibliotheken (Leaflet, Leaflet.draw, Proj4, hls.js) liefert der Server jetzt selbst aus. Bisher lud jeder Browser sie von Google Fonts, jsdelivr, cdnjs und unpkg; dabei gingen die IP-Adressen eurer Nutzer an diese Anbieter.</li>
+<li>Nebeneffekt: Symbole, Schriften und die Kartenbedienung funktionieren auch ohne Internet, z. B. nur im VPN. Die Kartenkacheln selbst kommen weiter aus dem Internet.</li>
+</ul>
+<h4>Google-Karten entfernt</h4>
+<ul>
+<li>Die Ebenen <strong>„Satellit (Google)“</strong> und <strong>„Hybrid (Google)“</strong> gibt es nicht mehr, weder auf der Karte noch im Kartendruck. Die Kacheln wurden ohne Vertrag direkt von Google geladen, das erlauben die Nutzungsbedingungen von Google nicht.</li>
+<li>Wer eine dieser Ebenen gewählt hatte, sieht stattdessen „Luftbild (Länder)“.</li>
+</ul>
+<h4>Sicherheit</h4>
+<h4>Update prüft die nötige .NET-Laufzeit</h4>
+<ul>
+<li>Braucht ein künftiges Update eine neuere .NET-Version, als auf dem Server installiert ist, lehnt der Server es vor der Installation ab und nennt unter <strong>Einstellungen → System → Updates</strong> das Paket, das zu installieren ist. Am laufenden Server wird dann nichts geändert.</li>
+</ul>
+<h4>Updates werden vor der Installation geprüft</h4>
+<ul>
+<li>Ab dieser Version installiert der Server ein Update nur, wenn das Paket die <strong>digitale Signatur der Entwickler</strong> trägt und die Prüfsumme stimmt. Ein verändertes oder untergeschobenes Paket wird abgelehnt; das steht dann unter Einstellungen → System → Updates und im Audit-Log.</li>
+<li>Das Update auf diese Version selbst wird noch nicht so geprüft, erst die folgenden.</li>
+</ul>
+<h4>Technik</h4>
+<ul>
+<li>Schnittstelle der App: Startvorlage liefert aktive DIVERA-Alarme jetzt zuverlässig. Mitteilungen für Team und Einsatzleitung (Lagestand) brauchen die neue App-Version.</li>
+<li>Läuft weiter auf .NET 9. Die nächste Version stellt auf .NET 10 um, dafür muss .NET 10 vorher auf dem Server installiert werden (Anleitung dann in den Hinweisen).</li>
+<li>nginx: keine Änderung. systemd: Healthcheck-Unit zeigt auf <code>/usr/local/sbin/einsatz-health-check</code> (siehe oben).</li>
+</ul></div>
+</details>
+<details class="changelog-entry">
+  <summary>
     <span class="changelog-version">v1.17.0</span>
     <span class="changelog-date">17.11.2026</span>
     <span class="changelog-name"></span>
@@ -752,33 +859,6 @@ sudo systemctl restart systemd-journald
 <p>4. Unter Einstellungen → Tracking-App die <strong>Datenschutzerklärung</strong> eintragen („Vorlage einfügen“, Platzhalter ausfüllen, speichern).</p>
 <p>5. Im selben Abschnitt die <strong>Löschfristen</strong> festlegen. Ohne Eintrag bleibt alles wie bisher, es wird nichts automatisch gelöscht.</p>
 <p>6. Prüfen, ob die Einstellung „Teams dürfen die Suche selbst steuern“ so gewollt ist (Standard ein).</p></div>
-</details>
-<details class="changelog-entry">
-  <summary>
-    <span class="changelog-version">v1.11.11</span>
-    <span class="changelog-date">29.10.2026</span>
-    <span class="changelog-name"></span>
-  </summary>
-  <div class="changelog-body"><h4>Neu (für die App „EinsatzSpur“)</h4>
-<ul>
-<li><strong>Heimatstaffel:</strong> Der Server hat eine feste Kennung und liefert der App Staffelname und Logo-Stand, damit sie die eigene Staffel erkennt und deren Logo zeigt, auch ohne Netz.</li>
-<li><strong>Staffellogo für die App</strong> als PNG, höchstens 512 px. Ein <strong>SVG-Logo</strong> wird auf dem Server umgewandelt. Vorher entfernt der Server Skripte und alle Verweise nach außen, es wird nichts nachgeladen oder ausgeführt.</li>
-<li><strong>Live-Verbindungen der App:</strong> Bis zu 10 Geräte je Team (vorher 3). Ein verdrängtes Gerät bleibt angemeldet und ortet weiter.</li>
-</ul>
-<h4>Korrekturen</h4>
-<ul>
-<li><strong>Live-Aktualisierung der App:</strong> Nach Stopp, Gebietswechsel, Start oder Pause bekam die App teilweise keine Meldung mehr. Jetzt meldet der Server jede Änderung der Suche, egal ob über Monitor, EL-Ansicht, Halsband oder App ausgelöst.</li>
-<li><strong>Pausen-Notizen nach Neustart:</strong> Nach einem Neustart des Servers wurden Pausen eines Teams nicht mehr in den Notizen vermerkt. Behoben.</li>
-</ul>
-<h4>Technik</h4>
-<ul>
-<li>SkiaSharp 3.116.1 → 3.119.2 (für PDF, Karten und Logo), dazu Svg.Skia 5.1.1 (MIT). Die passenden Linux-Bibliotheken liegen im Paket.</li>
-</ul>
-<h4>Einspielen</h4>
-<p><strong>Nur, wenn gerade kein Einsatz läuft.</strong></p>
-<p>1. Update wie gewohnt über den Browser (Einstellungen → System). Danach steht dort „1.11.11“.</p>
-<p>2. Keine Änderung an nginx nötig (gegenüber 1.11.10).</p>
-<p>3. Kurz prüfen, ob PDF und Karten weiter funktionieren, weil die Grafikbibliothek aktualisiert wurde: im Archiv bei einem Einsatz „PDF“ öffnen, die Karte muss erscheinen.</p></div>
 </details>
 <!-- CHANGELOG_END -->
       </div>
