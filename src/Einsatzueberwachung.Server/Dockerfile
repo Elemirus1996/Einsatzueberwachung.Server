@@ -1,9 +1,9 @@
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 5000
 RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY ["src/Einsatzueberwachung.Server/Einsatzueberwachung.Server.csproj", "src/Einsatzueberwachung.Server/"]
 COPY ["src/Einsatzueberwachung.Domain/Einsatzueberwachung.Domain.csproj", "src/Einsatzueberwachung.Domain/"]
