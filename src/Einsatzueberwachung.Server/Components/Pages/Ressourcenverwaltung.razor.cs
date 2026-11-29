@@ -242,8 +242,8 @@ public partial class Ressourcenverwaltung
             }
 
             SetMessage(checkedInCount == 1
-                ? "1 Person aus DIVERA wurde mit Status „Auf Anfahrt“ eingecheckt."
-                : $"{checkedInCount} Personen aus DIVERA wurden mit Status „Auf Anfahrt“ eingecheckt.");
+                ? "1 Person aus DIVERA wurde eingecheckt."
+                : $"{checkedInCount} Personen aus DIVERA wurden eingecheckt.");
         });
     }
 

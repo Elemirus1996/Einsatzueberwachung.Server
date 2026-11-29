@@ -178,6 +178,9 @@ namespace Einsatzueberwachung.Domain.Models
         /// <summary>Poll-Intervall wenn ein Alarm aktiv ist (Standard: 60 = 1 Minute)</summary>
         public int DiveraPollIntervalActiveSeconds { get; set; }
 
+        /// <summary>Rückmeldestatus der Staffel aus DIVERA mit Einstellung „zählt als Zusage“ und Check-in-Status; leer = eingebaute Erkennung</summary>
+        public List<Divera.DiveraRueckmeldungRegel> DiveraRueckmeldungRegeln { get; set; } = new();
+
         /// <summary>Zeitpunkt des letzten Daten-Backups (ZIP-Download). Null = noch nie.</summary>
         public DateTime? LastBackupAt { get; set; }
 
