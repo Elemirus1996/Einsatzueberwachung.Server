@@ -9,6 +9,19 @@
 - Ist unter **Einstellungen → Team-Mobile** eine öffentliche Adresse eingetragen, der Server aber ohne eigenen öffentlichen Zugang (Port 5002) eingerichtet, zeigt die Seite jetzt eine Warnung. Dann trennt der Server Team- und Leitungszugang nicht, und die Einsatzleitung ist aus dem Internet nur durch das Passwort geschützt.
 - Das automatische Update ändert die Einrichtung (systemd und Nginx) nicht. Wer die Warnung sieht, gleicht beides mit den Vorlagen in `deploy/` ab oder fragt nach.
 
+### Healthcheck an neuem Ort (einmalig, auf dem Server)
+- Der Healthcheck läuft ab dieser Version aus `/usr/local/sbin`, wie die anderen Hilfsprogramme. Das automatische Update verlegt ihn nicht, deshalb einmalig nach dem Update:
+
+```bash
+R=https://raw.githubusercontent.com/Elemirus1996/Einsatzueberwachung.Server/v1.18.0/deploy
+sudo curl -fsSo /usr/local/sbin/einsatz-health-check $R/scripts/health-check.sh
+sudo chown root:root /usr/local/sbin/einsatz-health-check
+sudo chmod 755 /usr/local/sbin/einsatz-health-check
+sudo curl -fsSo /etc/systemd/system/einsatzueberwachung-healthcheck.service $R/systemd/einsatzueberwachung-healthcheck.service
+sudo systemctl daemon-reload
+sudo rm -f /opt/einsatzueberwachung/scripts/health-check.sh
+```
+
 ## Neu
 
 ### Amtliche Luftbilder der Länder
