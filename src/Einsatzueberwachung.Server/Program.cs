@@ -105,6 +105,15 @@ if (publicAccess.Port > 0)
 {
     app.Logger.LogInformation("Oeffentlicher Team-Zugang auf Port {Port}: dort nur Team-Seiten erreichbar", publicAccess.Port);
 }
+else
+{
+    // Fail-open melden: oeffentliche Adresse eingetragen, aber kein eigener Port
+    var startEinstellungen = await app.Services.GetRequiredService<Einsatzueberwachung.Domain.Interfaces.ISettingsService>().GetAppSettingsAsync();
+    if (publicAccess.FehltOeffentlicherPort(startEinstellungen.MobileBaseUrl))
+        app.Logger.LogWarning("SICHERHEIT: Basis-URL {Url} ist oeffentlich, aber {Variable} ist nicht gesetzt. Jede Anfrage gilt als intern; " +
+            "die Leitung ist dann nur durch das Passwort geschuetzt. systemd-Unit (EINSATZUEBERWACHUNG_PUBLIC_PORT=5002, ASPNETCORE_URLS mit 5002) und oeffentliche Nginx-Config (Upstream 5002) pruefen, Vorlagen in deploy/.",
+            startEinstellungen.MobileBaseUrl, PublicAccess.PortVariable);
+}
 
 var leitungAuth = app.Services.GetRequiredService<LeitungAuthStore>();
 if (leitungAuth.SetupCode is { } setupCode)
