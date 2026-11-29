@@ -93,7 +93,9 @@ cp "$DEPLOY"/systemd/einsatzueberwachung-healthcheck.service /etc/systemd/system
 cp "$DEPLOY"/systemd/einsatzueberwachung-healthcheck.timer /etc/systemd/system/
 
 install -m 755 "$DEPLOY"/scripts/backup.sh "$APP_ROOT/scripts/backup.sh"
-install -m 755 "$DEPLOY"/scripts/health-check.sh "$APP_ROOT/scripts/health-check.sh"
+# Laeuft als root: gehoert root und liegt ausserhalb von $APP_ROOT, das dem Dienstbenutzer gehoert
+install -o root -g root -m 755 "$DEPLOY"/scripts/health-check.sh /usr/local/sbin/einsatz-health-check
+rm -f "$APP_ROOT/scripts/health-check.sh"
 install -m 755 "$DEPLOY"/scripts/apply-update.sh "$APP_ROOT/scripts/apply-update.sh"
 install -o root -g root -m 755 "$STAFFEL" /usr/local/sbin/einsatz-staffel
 
