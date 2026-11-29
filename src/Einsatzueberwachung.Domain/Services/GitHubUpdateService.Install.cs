@@ -85,6 +85,13 @@ namespace Einsatzueberwachung.Domain.Services
                 SetStatus(status => status.LastMessage = "Entpacke Update-Paket...");
                 await ExtractPackageAsync(packagePath, stagePath, cancellationToken);
 
+                if (UpdateLaufzeitPruefung.FehlendeLaufzeit(stagePath) is { } fehlt)
+                {
+                    _logger.LogWarning("Update abgelehnt: {Grund}", fehlt);
+                    SetStatus(status => { status.LastError = fehlt; status.LastMessage = "Update nicht möglich: .NET-Laufzeit fehlt"; });
+                    return new UpdateInstallResult { Success = false, Message = fehlt };
+                }
+
                 SetStatus(status => status.LastMessage = "Wende Update an...");
                 var applyResult = await ApplyUpdateAsync(stagePath, packagePath, check.LatestVersion, cancellationToken);
 
