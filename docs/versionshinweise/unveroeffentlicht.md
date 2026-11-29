@@ -60,6 +60,9 @@
 
 ## Sicherheit
 
+### Update prüft die nötige .NET-Laufzeit
+- Braucht ein künftiges Update eine neuere .NET-Version, als auf dem Server installiert ist, lehnt der Server es vor der Installation ab und nennt unter **Einstellungen → System → Updates** das Paket, das zu installieren ist. Am laufenden Server wird dann nichts geändert.
+
 ### Updates werden vor der Installation geprüft
 - Ab dieser Version installiert der Server ein Update nur, wenn das Paket die **digitale Signatur der Entwickler** trägt und die Prüfsumme stimmt. Ein verändertes oder untergeschobenes Paket wird abgelehnt; das steht dann unter Einstellungen → System → Updates und im Audit-Log.
 - Das Update auf diese Version selbst wird noch nicht so geprüft, erst die folgenden.
