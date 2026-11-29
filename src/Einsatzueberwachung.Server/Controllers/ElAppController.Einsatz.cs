@@ -24,7 +24,8 @@ public sealed partial class ElAppController
         var personal = stammdaten is null ? [] : (await stammdaten.GetPersonalListAsync()).Where(p => p.IsActive)
             .OrderBy(p => p.Nachname).ThenBy(p => p.Vorname).ToList();
         List<Einsatzueberwachung.Domain.Models.Divera.DiveraAlarm> alarme = [];
-        try { if (divera is { IsConfigured: true }) alarme = await divera.GetActiveAlarmsAsync(); }
+        // Nicht vorab IsConfigured fragen: der Dienst laedt seine Einstellungen erst beim Abruf und liefert ohne Einrichtung nichts
+        try { if (divera is not null) alarme = await divera.GetActiveAlarmsAsync(); }
         catch { /* Divera nicht erreichbar: Start von Hand geht trotzdem */ }
 
         return Ok(new
@@ -70,7 +71,7 @@ public sealed partial class ElAppController
         var koordinate = false;
         if (a.DiveraAlarmId is { } alarmId)
         {
-            var alarm = divera is { IsConfigured: true } ? await divera.GetAlarmByIdAsync(alarmId) : null;
+            var alarm = divera is null ? null : await divera.GetAlarmByIdAsync(alarmId);
             if (alarm is null) return NotFound(new { error = "Divera-Alarm nicht gefunden." });
             koordinate = EinsatzStartHelper.ApplyDiveraAlarm(modell, alarm);
         }

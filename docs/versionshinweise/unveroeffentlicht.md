@@ -39,6 +39,11 @@
 - Pro Status legt ihr fest, ob er als **Zusage** zählt und ob „Alle aus DIVERA einchecken“ ihn als **„Auf Anfahrt“** oder **„Im Verfügungsraum“** übernimmt. So werden auch eigene Status wie „30–60 Min.“ richtig erkannt.
 - Ohne Einstellung bleibt alles wie bisher: „Kommt“, „Kommt später“, „30 Minuten“, „1 Stunde“ sowie grüne und gelbe Status zählen als Zusage, eingecheckt wird „Auf Anfahrt“.
 
+## Behoben
+
+### DIVERA-Alarm beim Einsatzstart in der App
+- Die App EinsatzSpur bot beim Einsatzstart keinen DIVERA-Alarm an, auch wenn einer aktiv war. Jetzt erscheint der Alarm wie im Browser unter „Neuer Einsatz“, und Ort, Stichwort und Alarmzeit werden übernommen.
+
 ## Datenschutz
 
 ### Keine Schriften und Bibliotheken mehr von fremden Servern
