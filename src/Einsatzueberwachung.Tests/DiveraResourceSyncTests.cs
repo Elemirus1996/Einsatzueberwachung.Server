@@ -91,6 +91,8 @@ public sealed class DiveraResourceSyncTests
         await sync.StartAsync(CancellationToken.None);
         try
         {
+            // Ab .NET 10 laeuft ExecuteAsync im Hintergrund an: auf den ersten Abgleich warten
+            for (var i = 0; i < 100 && responsesChangedCount == 0; i++) await Task.Delay(20);
             Assert.Empty(einsatz.GetEinsatzResources());
             Assert.Equal(1, responsesChangedCount);
 

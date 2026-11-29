@@ -113,7 +113,7 @@ Details: [`docs/GPS_TRACKING_WORKFLOW.md`](docs/GPS_TRACKING_WORKFLOW.md)
 
 ## 🛠️ Technik
 
-- **Anwendung:** Blazor Server (.NET 9), SignalR für alle Live-Updates, Bootstrap 5 mit Hell- und Dunkelmodus
+- **Anwendung:** Blazor Server (.NET 10), SignalR für alle Live-Updates, Bootstrap 5 mit Hell- und Dunkelmodus
 - **Karten:** Leaflet mit OpenStreetMap, OpenTopoMap und Esri-Satellit. PDF-Karten mit SkiaSharp
 - **Daten:** SQLite (EF Core) für den laufenden Einsatz, JSON-Dateien für Stammdaten und Einstellungen
 - **PDF / Excel:** QuestPDF, ClosedXML

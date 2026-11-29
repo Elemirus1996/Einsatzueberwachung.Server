@@ -39,9 +39,15 @@ public sealed class TeamHandyUeberwachungService : BackgroundService
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    // Vor dem Start anmelden: ab .NET 10 laeuft ExecuteAsync im Hintergrund an, Positionen direkt nach dem Start gingen sonst verloren
+    public override Task StartAsync(CancellationToken cancellationToken)
     {
         _einsatzService.TeamPhoneLocationChanged += OnPosition;
+        return base.StartAsync(cancellationToken);
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
         try
         {
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(PruefSekunden));
