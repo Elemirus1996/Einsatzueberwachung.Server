@@ -4,7 +4,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 44px;
+    min-width: var(--control-size);
+    height: var(--control-size);
     padding: 0;
     margin-top: 0.1rem;
     background: transparent;
@@ -16,7 +17,7 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-    font-size: 0.8rem;
+    font-size: var(--control-caption-font-size);
     line-height: 1;
 }
 
@@ -113,11 +114,11 @@
 }
 
 .tc-edit-button {
-    flex: 0 0 32px;
-    width: 32px;
-    min-width: 32px;
-    height: 32px;
-    min-height: 32px;
+    flex: 0 0 var(--control-size);
+    width: var(--control-size);
+    min-width: var(--control-size);
+    height: var(--control-size);
+    min-height: var(--control-size);
     padding: 0;
     opacity: 0;
     pointer-events: none;
@@ -131,11 +132,6 @@
 
 @media (hover: none), (pointer: coarse) {
     .tc-edit-button {
-        flex-basis: 44px;
-        width: 44px;
-        min-width: 44px;
-        height: 44px;
-        min-height: 44px;
         opacity: 1;
         pointer-events: auto;
     }
@@ -337,8 +333,9 @@
 .tc-ctx-chip--action {
     font-family: inherit;
     font-weight: inherit;
+    font-size: var(--control-caption-font-size);
     line-height: inherit;
-    min-height: 44px;
+    min-height: var(--control-size);
     text-align: left;
     appearance: none;
     -webkit-appearance: none;
@@ -383,19 +380,19 @@
 
 .tc-controls .btn,
 .tc-secondary-actions .btn {
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .tc-controls .tc-icon-button,
 .tc-secondary-actions .tc-icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
 }
 
 /* The expand-toggle sits at the end of the footer, never wraps */
 .tc-expand-toggle {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     flex-shrink: 0;
 }
 

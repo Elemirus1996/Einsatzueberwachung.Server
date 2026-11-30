@@ -251,8 +251,8 @@
    ======================================== */
 
 .color-swatch {
-    width: 22px;
-    height: 22px;
+    width: var(--control-size);
+    height: var(--control-size);
     border-radius: 3px;
     border: 2px solid transparent;
     cursor: pointer;

@@ -46,12 +46,15 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.5rem 1rem;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     background: var(--primary-color);
     color: var(--theme-on-accent);
     border: none;
     border-radius: 6px;
-    font-size: 0.92rem;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.12s ease;
@@ -92,12 +95,14 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.55rem 0.7rem;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     background: transparent;
     border: 1px solid transparent;
     border-radius: 6px;
     color: var(--ui-text);
-    font-size: 0.92rem;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     text-align: left;
     cursor: pointer;
     transition: all 0.12s ease;
@@ -294,8 +299,10 @@
 
 ::deep .cfg-input {
     width: 100%;
-    padding: 0.45rem 0.7rem;
-    font-size: 0.92rem;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-input-font-size);
+    line-height: var(--control-line-height);
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
     border-radius: 6px;
@@ -315,7 +322,7 @@
     min-height: 100px;
     line-height: 1.4;
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.85rem;
+    font-size: var(--control-input-font-size);
 }
 
 ::deep .cfg-input-with-action {
@@ -340,15 +347,18 @@
 ::deep .cfg-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--control-gap);
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     color: var(--ui-text);
 }
 
 ::deep .cfg-toggle input[type=checkbox] {
-    width: 1rem;
-    height: 1rem;
+    width: var(--checkbox-indicator-size);
+    height: var(--checkbox-indicator-size);
     accent-color: var(--primary-color);
     cursor: pointer;
 }
@@ -365,10 +375,13 @@
 
 ::deep .cfg-pill {
     flex: 1;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
     background: transparent;
     border: none;
-    padding: 0.45rem 0.7rem;
-    font-size: 0.88rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     color: var(--ui-muted);
     cursor: pointer;
     display: inline-flex;
@@ -397,7 +410,7 @@
 ::deep .cfg-range {
     width: 100%;
     accent-color: var(--primary-color);
-    height: 28px;
+    height: var(--control-size);
 }
 
 /* ---------- Buttons ------------------------------------------------- */
@@ -406,9 +419,12 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.4rem 0.85rem;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border-radius: 6px;
-    font-size: 0.88rem;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     font-weight: 500;
     cursor: pointer;
     transition: all 0.12s ease;
@@ -470,7 +486,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
+    width: var(--control-size);
+    min-height: var(--control-size);
     background: var(--ui-surface);
     color: var(--ui-muted);
     border: 1px solid var(--ui-border);
@@ -596,8 +613,8 @@
 }
 
 ::deep .cfg-btn-touch {
-    min-height: 44px;
-    padding: 0.45rem 0.9rem;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
 }
 
 /* ---------- Logo Cards --------------------------------------------- */
@@ -991,8 +1008,9 @@
 }
 
 ::deep .cfg-btn-sm {
-    padding: 2px 6px;
-    font-size: .85rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
 }
 
 /* Programm-Logo im Bereich System, je nach Farbschema helle oder dunkle Fassung */

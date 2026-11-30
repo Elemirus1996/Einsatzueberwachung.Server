@@ -6,7 +6,7 @@ html, body {
 }
 
 :root {
-    --sidebar-control-size: 44px;
+    --sidebar-control-size: var(--control-size);
     --sidebar-header-height: 5rem;
 }
 
@@ -104,7 +104,7 @@ main {
 
 .page.sidebar-collapsed .nav-item .nav-link {
     justify-content: center;
-    padding: 0.5rem 0;
+    padding: var(--control-padding-block) 0;
     width: 100%;
     max-width: 60px;
 }
@@ -132,8 +132,8 @@ main {
 .page.sidebar-collapsed .navbar-brand {
     justify-content: center;
     margin: 0;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     font-size: 0;
 }
 
@@ -205,8 +205,9 @@ main {
 
 .eu-reconnect button {
     margin-left: 8px;
-    min-height: 32px;
-    padding: 2px 12px;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border: 1px solid #14181f;
     border-radius: 4px;
     background: transparent;
@@ -234,12 +235,12 @@ main {
         align-items: center;
         justify-content: center;
         margin-left: auto;
-        min-width: 44px;
-        min-height: 44px;
+        min-width: var(--control-size);
+        min-height: var(--control-size);
         border: 0;
         background: transparent;
         color: inherit;
-        font-size: 1.5rem;
+        font-size: var(--control-font-size);
     }
 
     main {
@@ -439,7 +440,7 @@ main {
 }
 
 .btn-theme-toggle i {
-    font-size: 1.2rem;
+    font-size: var(--control-font-size);
 }
 
 /* Theme-Modus-Label im Topbar (Auto/Plan) */
@@ -484,7 +485,7 @@ main,
 }
 
 .mission-topbar {
-    min-height: 52px;
+    min-height: var(--control-toolbar-min-size);
     background: var(--ui-topbar-bg);
     border-bottom: 1px solid var(--ui-topbar-border);
     display: grid;
@@ -499,8 +500,8 @@ main,
 
 .mission-topbar-close {
     justify-self: center;
-    width: 34px;
-    height: 34px;
+    width: var(--control-size);
+    height: var(--control-size);
     border-radius: 50%;
     border: 1px solid var(--ui-topbar-btn-border);
     background: var(--ui-topbar-btn-bg);
@@ -575,7 +576,7 @@ main,
 }
 
 .mission-topbar-actions-trigger {
-    min-height: 44px;
+    min-height: var(--control-size);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -627,12 +628,14 @@ main,
 
 .mission-topbar-actions-menu .btn {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-size);
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: var(--control-gap);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     text-align: left;
 }
 
@@ -649,13 +652,13 @@ main,
 
 .mission-topbar-actions-menu .monitor-szenario-btn {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-size);
     justify-content: space-between;
     border: 1px solid var(--ui-border);
     border-radius: 8px;
     background: var(--ui-surface-2);
     color: var(--ui-text);
-    padding: 8px 12px;
+    padding: var(--control-padding-block) var(--control-padding-inline);
 }
 
 .mission-topbar-actions-menu .monitor-szenario-btn > i:first-child {
@@ -676,8 +679,8 @@ main,
 }
 
 .mission-topbar-actions-menu .monitor-szenario-item {
-    min-height: 44px;
-    padding: 8px 12px;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
 }
 
 .mission-topbar-actions-menu .monitor-panels-menu {
@@ -687,7 +690,7 @@ main,
 
 .mission-topbar-actions-menu .monitor-panels-menu > button {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-size);
     justify-content: flex-start;
 }
 
@@ -941,8 +944,8 @@ main,
 
     .mission-topbar-actions-trigger {
         justify-content: center;
-        width: 44px;
-        padding: 8px;
+        width: var(--control-size);
+        padding: var(--control-padding-block);
     }
 
     .mission-status-location {

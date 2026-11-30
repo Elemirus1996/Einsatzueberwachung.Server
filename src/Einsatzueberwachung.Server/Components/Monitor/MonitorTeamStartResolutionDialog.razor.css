@@ -19,7 +19,9 @@
 
 .modal-modern--resource-resolution .modal-modern-footer .btn {
     flex: 0 1 auto;
-    padding: 0.5rem 0.85rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
 }
 
 @media (max-width: 575.98px) {

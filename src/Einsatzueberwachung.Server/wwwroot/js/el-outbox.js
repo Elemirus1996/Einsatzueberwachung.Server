@@ -106,31 +106,33 @@
         var css =
             // Ueber der Tab-Leiste der EL-Ansicht (ca. 60 px), damit deren Beschriftung lesbar bleibt
             '.elo-pill{position:fixed;left:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:3001;display:none;' +
-            'align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:0;border-radius:22px;background:#b8821a;color:#14181f;' +
-            'font:600 14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
+            'align-items:center;gap:var(--control-gap);min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:0;border-radius:22px;background:#b8821a;color:#14181f;' +
+            'font:600 var(--control-font-size)/var(--control-line-height) system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
             '.elo-pill.is-error{background:#a72920;color:#fff}' +
             '.elo-dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:10px;' +
             'background:#faf7f0;color:#14181f;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}' +
             '.elo-dialog::backdrop{background:rgba(10,13,18,.6)}' +
             '.elo-head{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#14181f;color:#f0e9d8;font-weight:700}' +
-            '.elo-head span{flex:1}.elo-head button{min-width:44px;min-height:44px;border:0;background:none;color:inherit;font-size:20px}' +
+            '.elo-head span{flex:1}.elo-head button{min-width:var(--control-size);min-height:var(--control-size);border:0;background:none;color:inherit;font-size:var(--control-font-size)}' +
             '.elo-body{display:flex;flex-direction:column;gap:10px;padding:16px}' +
             '.elo-hint{margin:0;font-size:13px;color:#4a525e}' +
             '.elo-seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(20,24,31,.4);border-radius:6px;overflow:hidden}' +
-            '.elo-seg button{min-height:48px;border:0;background:#faf7f0;color:#14181f;font:inherit;font-weight:700}' +
+            '.elo-seg button{min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:0;background:#faf7f0;color:#14181f;font:inherit;font-size:var(--control-font-size);font-weight:700}' +
             '.elo-seg button[aria-pressed="true"]{background:#14181f;color:#f0e9d8}' +
-            '.elo-input{width:100%;min-height:48px;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(20,24,31,.4);' +
-            'border-radius:6px;background:#fff;color:#14181f;font:16px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+            '.elo-input{width:100%;min-height:var(--control-size);box-sizing:border-box;padding:var(--control-padding-block) var(--control-padding-inline);border:1px solid rgba(20,24,31,.4);' +
+            'border-radius:6px;background:#fff;color:#14181f;font:var(--control-input-font-size)/var(--control-line-height) system-ui,-apple-system,"Segoe UI",sans-serif}' +
+            'select.elo-input{height:var(--control-size)}' +
             'textarea.elo-input{min-height:110px;resize:vertical}' +
-            '.elo-send{min-height:56px;border:0;border-radius:6px;background:#a72920;color:#fff;font:inherit;font-weight:700;font-size:16px}' +
+            '.elo-send{min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:0;border-radius:6px;background:#a72920;color:#fff;font:inherit;font-weight:700;font-size:var(--control-font-size)}' +
             '.elo-send:disabled{opacity:.5}' +
             '.elo-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}' +
             '.elo-item{padding:8px 10px;border:1px solid rgba(20,24,31,.22);border-radius:6px;background:#fff;font-size:14px}' +
             '.elo-item.is-error{border-color:#a72920}' +
             '.elo-meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#4a525e}' +
             '.elo-err{color:#a72920;font-weight:600;font-size:13px}' +
-            '.elo-item button{margin-top:6px;min-height:36px;padding:4px 12px;border:1px solid rgba(20,24,31,.4);border-radius:4px;' +
-            'background:none;font:inherit;font-size:13px}';
+            '.elo-item button{margin-top:6px;min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:1px solid rgba(20,24,31,.4);border-radius:4px;' +
+            'background:none;font:inherit;font-size:var(--control-font-size)}' +
+            '.elo-dialog button{box-sizing:border-box;line-height:var(--control-line-height)}';
         var style = document.createElement('style');
         style.id = 'el-outbox-style';
         style.textContent = css;

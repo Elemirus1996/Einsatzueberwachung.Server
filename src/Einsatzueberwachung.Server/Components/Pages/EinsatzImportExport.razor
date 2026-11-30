@@ -508,10 +508,10 @@
                                 <div class="note-preview-list" style="max-height: 300px; overflow-y: auto;">
                                     @foreach (var noteItem in _newNotes)
                                     {
-                                        <div class="d-flex align-items-start gap-2 mb-2 p-2 border rounded @(noteItem.ShouldImport ? "" : "opacity-50")">
+                                        <label class="d-flex align-items-start gap-2 mb-2 p-2 border rounded @(noteItem.ShouldImport ? "" : "opacity-50")">
                                             <input type="checkbox" class="form-check-input mt-1"
                                                    @bind="noteItem.ShouldImport" />
-                                            <div>
+                                            <span class="d-block">
                                                 <span class="text-muted small me-2">
                                                     @noteItem.Note.Timestamp.ToString("dd.MM. HH:mm")
                                                 </span>
@@ -519,8 +519,8 @@
                                                     @noteItem.Note.SourceTeamName
                                                 </span>
                                                 @noteItem.Note.Text
-                                            </div>
-                                        </div>
+                                            </span>
+                                        </label>
                                     }
                                 </div>
                             }

@@ -20,7 +20,7 @@
 
 .monitor-weather-link {
     align-self: stretch;
-    min-height: 44px;
+    min-height: var(--control-size);
     color: var(--ui-tile-muted-text);
     text-decoration: none;
 }

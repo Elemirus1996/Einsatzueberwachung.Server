@@ -132,8 +132,8 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     display: inline-grid;
     place-items: center;
     flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
+    width: var(--control-size);
+    height: var(--control-size);
     margin: 0 6px 6px auto;
     padding: 0;
     border: 0;
@@ -170,7 +170,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 .monitor-summary-grid.is-collapsed {
     flex-direction: row;
     align-items: center;
-    min-height: 36px;
+    min-height: var(--control-size);
     padding-left: 12px;
 }
 
@@ -184,14 +184,6 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 .monitor-summary-grid.is-collapsed .monitor-summary-toggle {
     margin: 0 6px 0 auto;
-}
-
-@media (hover: none), (pointer: coarse) {
-    .monitor-summary-toggle {
-        width: 44px;
-        height: 44px;
-        margin-bottom: 0;
-    }
 }
 
 /* Keep the currently running pre-restart Razor page in its original layout. */
@@ -236,9 +228,8 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     align-items: center;
     justify-content: space-between;
     gap: 0.35rem;
-    flex: 0 0 44px;
-    min-height: 44px;
-    overflow: hidden;
+    flex: 0 0 auto;
+    min-height: var(--control-size);
 }
 
 .monitor-info-tile-label {
@@ -252,9 +243,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     font-weight: 500;
     line-height: 1.15;
     overflow-wrap: anywhere;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
 }
 
 .monitor-info-tile-label i {
@@ -293,7 +282,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 .monitor-info-actions {
     align-self: start;
-    min-height: 2rem;
+    min-height: var(--control-size);
 }
 
 .monitor-info-details {
@@ -389,7 +378,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 2.75rem;
+    min-height: var(--control-size);
     padding: 0.4rem 0.75rem;
     background: var(--ui-card-header-bg);
     border-bottom: 1px solid var(--ui-card-header-border);
@@ -414,7 +403,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     align-items: center;
     gap: 0.4rem;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--control-size);
     color: inherit;
     text-decoration: none;
 }
@@ -465,7 +454,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 }
 
 .dashboard-panel-wrapper--summary .dashboard-panel-header {
-    min-height: 2.5rem;
+    min-height: var(--control-size);
     padding: 0.25rem 0.65rem 0;
     background: transparent;
     border-bottom: 0;
@@ -492,7 +481,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     justify-content: space-between;
     gap: 0.5rem;
     width: 100%;
-    min-height: 2.5rem;
+    min-height: var(--control-size);
     padding: 0;
     border: 0;
     background: transparent;
@@ -505,7 +494,8 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 .monitor-summary-title-toggle--inline {
     justify-content: flex-start;
     width: auto;
-    min-height: 2.75rem;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
 }
 
 .monitor-summary-title-toggle:focus-visible {
@@ -515,21 +505,23 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 .monitor-summary-title-toggle i {
     flex: 0 0 auto;
-    font-size: 0.8rem;
+    font-size: var(--control-caption-font-size);
 }
 
 .monitor-summary-edit-button {
     display: inline-grid;
     place-items: center;
-    flex: 0 0 auto;
-    width: 2.75rem;
-    height: 2.75rem;
+    flex: 0 0 var(--control-size);
+    width: var(--control-size);
+    min-width: var(--control-size);
+    height: var(--control-size);
+    min-height: var(--control-size);
     padding: 0;
     border: 0;
     border-radius: 0.375rem;
     background: transparent;
     color: var(--ui-tile-muted-text);
-    font-size: 0.8rem;
+    font-size: var(--control-caption-font-size);
 }
 
 .monitor-summary-edit-button:hover {
@@ -641,8 +633,8 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 }
 
 .monitor-summary-empty .btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
 }
 
 .monitor-summary-person {
@@ -723,7 +715,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--control-size);
     margin: 0;
     color: var(--ui-tile-strong-text);
     font-size: 0.875rem;
@@ -754,8 +746,8 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 }
 
 .monitor-summary-person-tabs .vermissten-panel-tab {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
 }
 
 .monitor-summary-alerts {
@@ -837,8 +829,8 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 .monitor-tablet-tab {
     min-width: 0;
-    min-height: 44px;
-    padding: 8px 12px;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border: 1px solid transparent;
     border-radius: 8px;
     background: transparent;
@@ -867,11 +859,11 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 .monitor-dashboard-grid .dashboard-panel-header .btn-sm,
 .monitor-dashboard-grid .dashboard-panel-body .btn-sm {
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .monitor-dashboard-grid .dashboard-panel-header .btn-sm:not(.teams-filter-trigger) {
-    min-width: 44px;
+    min-width: var(--control-size);
 }
 
 /* Tablet workspace: switch modules instead of stacking scrollable panels */
@@ -962,10 +954,10 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     }
 
     .monitor-tablet-tab {
-        min-height: 48px;
-        padding: 4px 2px;
-        font-size: 0.8rem;
-        line-height: 1.15;
+        min-height: var(--control-size);
+        padding: var(--control-padding-block) var(--control-padding-inline);
+        font-size: var(--control-font-size);
+        line-height: var(--control-line-height);
         white-space: normal;
     }
 
@@ -999,7 +991,6 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 @media (min-width: 360px) and (max-width: 575px) {
     .monitor-summary-grid-tiles {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
         padding: 8px;
     }
@@ -1036,13 +1027,13 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     gap: 4px;
 }
 .vermissten-panel-tab {
-    width: 28px;
-    height: 28px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     border-radius: 50%;
     border: 1px solid var(--ui-border);
     background: var(--ui-surface);
     color: var(--ui-text);
-    font-size: 12px;
+    font-size: var(--control-font-size);
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -1077,7 +1068,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 }
 
 :is([data-panel-id="teams"], [data-panel-id="suchgebiete"], [data-panel-id="notizen"], [data-panel-id="ressourcen"]) > .dashboard-panel .dashboard-panel-header {
-    min-height: 2.75rem;
+    min-height: var(--control-size);
     padding: 0.65rem 0.875rem 0.2rem;
     border-bottom: 0;
     background: transparent;

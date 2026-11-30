@@ -604,6 +604,14 @@ private async Task SetDesignModeAsync(bool darkMode)
         await ApplyThemeStateAsync(BrowserPrefs.Preferences.IsDarkMode);
     }
 
+    private async Task SetControlSizeModeAsync(ChangeEventArgs e)
+    {
+        var selected = ControlSizeModes.Normalize(e.Value?.ToString());
+        BrowserPrefs.Update(p => p.ControlSizeMode = selected);
+        await BrowserPrefs.SaveAsync();
+        await JS.InvokeVoidAsync("themeSync.setControlSizeMode", selected);
+    }
+
     private async Task ApplyThemeStateAsync(bool isDark)
     {
         await JS.InvokeVoidAsync("themeSync.setThemeState", new

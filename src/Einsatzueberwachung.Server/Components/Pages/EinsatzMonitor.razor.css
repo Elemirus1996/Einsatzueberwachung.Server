@@ -92,13 +92,14 @@
     align-items: center;
     gap: 0.5rem;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-size);
     border: 0;
     background: transparent;
     color: var(--ui-text);
-    font-size: 0.8rem;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     font-weight: 500;
-    padding: 0.4rem 0.5rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border-radius: 5px;
     cursor: pointer;
     text-align: left;
@@ -157,7 +158,7 @@
 
     .monitor-team-filter .btn {
         flex: 1 1 calc(50% - 0.25rem);
-        min-height: 2.3rem;
+        min-height: var(--control-size);
     }
 }
 
@@ -166,9 +167,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
+    flex: 0 0 var(--control-size);
+    width: var(--control-size);
+    height: var(--control-size);
     padding: 0;
 }
 
@@ -215,7 +216,7 @@
 
 .resource-monitor-filter-controls .form-select {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-size);
     border-color: var(--ui-border);
     background-color: var(--ui-surface);
     color: var(--ui-text);
@@ -226,7 +227,7 @@
     align-items: center;
     flex: 0 1 auto;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--control-size);
     padding: 0 0.35rem;
     color: var(--ui-text);
     cursor: pointer;
@@ -240,7 +241,7 @@
 
 .resource-monitor-filter-reset {
     flex: 0 0 auto;
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .resource-monitor-context {
@@ -382,7 +383,7 @@
 
 @media (hover: none), (pointer: coarse) {
     .resource-monitor-status-chip {
-        min-height: 44px;
+        min-height: var(--control-size);
     }
 }
 

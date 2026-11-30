@@ -24,8 +24,8 @@ main {
 }
 
 .top-row .btn {
-    min-height: 2rem;
-    line-height: 1;
+    min-height: var(--control-size);
+    line-height: var(--control-line-height);
 }
 
     .top-row ::deep a, .top-row ::deep .btn-link {
@@ -119,6 +119,15 @@ main {
 }
 
 .monitor-szenario-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--control-gap);
+    min-width: var(--control-size);
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     cursor: pointer;
     background: color-mix(in srgb, var(--monitor-szenario-color, var(--theme-primary)) 78%, var(--theme-secondary) 22%);
     color: var(--theme-on-accent);
@@ -155,14 +164,16 @@ main {
 .monitor-szenario-item {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--control-gap);
     width: 100%;
-    padding: 6px 12px;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border: 0;
     background: transparent;
     text-align: left;
     color: inherit;
-    font-size: 14px;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     cursor: pointer;
 }
 

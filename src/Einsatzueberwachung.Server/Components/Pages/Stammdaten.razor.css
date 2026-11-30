@@ -3,9 +3,9 @@
    ======================================== */
 
 .nav-tabs-lg .nav-link {
-    font-size: 1.25rem;
-    padding: 1rem 2rem;
-    min-height: 56px;
+    font-size: var(--control-font-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    min-height: var(--control-size);
 }
 
 .table-lg {
@@ -57,7 +57,7 @@
 }
 
 .skills-checkboxes .form-check {
-    padding-left: 2.5rem;
+    padding-left: calc(var(--checkbox-indicator-size) + var(--control-gap));
 }
 
 /* Import picker & tabs (moved from app.css .stammdaten-* prefix) */
@@ -67,7 +67,7 @@
 
 .import-picker input[type="file"] {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-size);
     background: var(--ui-form-bg);
     color: var(--ui-form-text);
     border: 1px solid var(--ui-form-border);
@@ -81,9 +81,9 @@
 }
 
 .content-tabs .btn {
-    min-height: 42px;
+    min-height: var(--control-size);
     min-width: 120px;
-    padding: 0.5rem 1rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
 }
 
 /* -- Scrollable checkbox list (Hundeführer-Auswahl) ----------------- */

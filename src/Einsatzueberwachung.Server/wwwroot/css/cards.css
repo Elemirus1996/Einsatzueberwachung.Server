@@ -148,13 +148,13 @@
 }
 
 .btn-close-modern {
-    width: 40px;
-    height: 40px;
+    width: var(--control-size);
+    height: var(--control-size);
     border-radius: 50%;
     border: none;
     background: rgba(255, 255, 255, 0.2);
 
-    font-size: 1.5rem;
+    font-size: var(--control-font-size);
     cursor: pointer;
     transition: all 0.2s;
     display: flex;

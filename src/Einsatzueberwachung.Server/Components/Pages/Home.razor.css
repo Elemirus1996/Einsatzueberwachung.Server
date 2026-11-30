@@ -160,13 +160,20 @@
 }
 
 .home-note-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-size);
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     background: transparent;
     border: none;
     color: var(--ui-muted);
-    padding: .15rem .35rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border-radius: .3rem;
     cursor: pointer;
-    line-height: 1;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     transition: color .12s ease, background .12s ease;
     flex-shrink: 0;
 }

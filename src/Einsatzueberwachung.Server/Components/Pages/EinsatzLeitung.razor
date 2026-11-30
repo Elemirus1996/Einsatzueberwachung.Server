@@ -26,7 +26,7 @@
                             title="Szenario wechseln"
                             @onclick="() => _szenarioMenuOpen = !_szenarioMenuOpen">
                         <i class="bi bi-diagram-3 me-1"></i>@_e.Szenario.GetDisplayName()
-                        <i class="bi bi-caret-down-fill ms-1" style="font-size: 9px;"></i>
+                        <i class="bi bi-caret-down-fill ms-1 el-szenario-caret"></i>
                     </button>
                     @if (_szenarioMenuOpen)
                     {

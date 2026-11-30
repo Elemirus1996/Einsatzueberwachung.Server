@@ -66,7 +66,7 @@
     padding: 1rem;
     border: 2px solid rgba(0, 0, 0, 0.1);
     border-radius: 8px;
-    font-size: 1.1rem;
+    font-size: var(--control-input-font-size);
     margin-bottom: 1rem;
     resize: vertical;
     transition: all 0.2s;
@@ -171,7 +171,7 @@
 }
 
 .monitor-note-source-select {
-    min-height: 44px;
+    min-height: var(--control-size);
     width: 100%;
 }
 
@@ -188,7 +188,7 @@
 .monitor-note-submit-row > .btn,
 .note-input-section .btn,
 .monitor-note-content > .btn-sm {
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .monitor-note-type-switch {
@@ -197,8 +197,8 @@
 }
 
 .monitor-note-type-button {
-    min-height: 44px;
-    padding-inline: 0.75rem;
+    min-height: var(--control-size);
+    padding-inline: var(--control-padding-inline);
 }
 
 .monitor-note-type-button.active {
@@ -211,7 +211,7 @@
 
 .monitor-note-content > .btn-sm,
 .mon-anchor-quicknote > .btn {
-    min-width: 44px;
+    min-width: var(--control-size);
 }
 
 @media (max-width: 575.98px) {
@@ -273,8 +273,8 @@
 }
 
 .note-source-chip {
-    min-height: 40px;
-    padding: 0.35rem 0.9rem;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border-radius: 20px;
     font-size: 0.9rem;
     font-weight: 500;

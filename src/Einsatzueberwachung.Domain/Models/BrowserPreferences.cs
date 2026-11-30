@@ -16,6 +16,7 @@ namespace Einsatzueberwachung.Domain.Models
         public string DarkModeEndTime { get; set; } = "06:00";   // HH:mm
         public string ThemePreset { get; set; } = ThemePresets.Nrw;
         public string VisualIntensity { get; set; } = VisualIntensityLevels.Ausgewogen;
+        public string ControlSizeMode { get; set; } = ControlSizeModes.Auto;
         public List<CustomTheme> CustomThemes { get; set; } = new();
 
         // --- Sound ---
@@ -43,6 +44,20 @@ namespace Einsatzueberwachung.Domain.Models
         public const string Dezent = "Dezent";
         public const string Ausgewogen = "Ausgewogen";
         public const string Lebhaft = "Lebhaft";
+    }
+
+    public static class ControlSizeModes
+    {
+        public const string Auto = "auto";
+        public const string Compact = "compact";
+        public const string Touch = "touch";
+
+        public static string Normalize(string? value) => value?.Trim().ToLowerInvariant() switch
+        {
+            Compact => Compact,
+            Touch => Touch,
+            _ => Auto
+        };
     }
 
     public class CustomTheme
