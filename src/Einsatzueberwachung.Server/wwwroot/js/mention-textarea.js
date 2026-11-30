@@ -4,7 +4,7 @@ window.mentionTextarea = window.mentionTextarea || {};
  * Attaches a keydown interceptor to the textarea that handles dropdown navigation.
  * ArrowUp/Down, Enter and Escape are intercepted when the dropdown is open.
  */
-window.mentionTextarea.init = function (element, dotNetRef) {
+window.mentionTextarea.init = function (element, dotNetRef, focusOnContainerClick) {
     if (!element) return;
 
     element._mentionDropdownOpen = false;
@@ -36,6 +36,23 @@ window.mentionTextarea.init = function (element, dotNetRef) {
     };
 
     element.addEventListener('keydown', element._mentionKeyHandler);
+
+    if (focusOnContainerClick) {
+        element._mentionFocusContainer = element.closest('.note-composer, .el-note-composer');
+        if (element._mentionFocusContainer) {
+            element._mentionContainerClickHandler = function (e) {
+                if (!(e.target instanceof Element)) return;
+
+                const interactiveTarget = e.target.closest(
+                    'button, input, select, textarea, a[href], [role="button"], [role="combobox"], [role="listbox"], [role="option"], [contenteditable="true"], .panel-picker-dropdown'
+                );
+                if (!interactiveTarget) {
+                    element.focus();
+                }
+            };
+            element._mentionFocusContainer.addEventListener('click', element._mentionContainerClickHandler);
+        }
+    }
 };
 
 /**
@@ -76,6 +93,11 @@ window.mentionTextarea.dispose = function (element) {
     if (element._mentionKeyHandler) {
         element.removeEventListener('keydown', element._mentionKeyHandler);
         element._mentionKeyHandler = null;
+    }
+    if (element._mentionFocusContainer && element._mentionContainerClickHandler) {
+        element._mentionFocusContainer.removeEventListener('click', element._mentionContainerClickHandler);
+        element._mentionFocusContainer = null;
+        element._mentionContainerClickHandler = null;
     }
     element._mentionDotNet = null;
 };

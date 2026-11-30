@@ -60,6 +60,9 @@ public partial class MentionTextarea : ComponentBase, IAsyncDisposable
     /// <summary>Renders the textarea without its own border, background, shadow, or resize handle for unified composer containers.</summary>
     [Parameter] public bool Borderless { get; set; }
 
+    /// <summary>Focuses this textarea when unused space in its composer container is clicked.</summary>
+    [Parameter] public bool FocusOnContainerClick { get; set; }
+
     /// <summary>Optional callback invoked when the user presses Ctrl+Enter (or Cmd+Enter) while the mention dropdown is closed.</summary>
     [Parameter] public EventCallback OnSubmit { get; set; }
 
@@ -78,7 +81,7 @@ public partial class MentionTextarea : ComponentBase, IAsyncDisposable
         if (firstRender)
         {
             _dotNetRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("mentionTextarea.init", _textareaRef, _dotNetRef);
+            await JS.InvokeVoidAsync("mentionTextarea.init", _textareaRef, _dotNetRef, FocusOnContainerClick);
             _jsInitialized = true;
         }
     }

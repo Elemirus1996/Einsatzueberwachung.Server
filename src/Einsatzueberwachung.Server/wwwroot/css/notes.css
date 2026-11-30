@@ -377,9 +377,13 @@
 
 .monitor-note-type-switch {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0;
+    border: 1px solid var(--ui-border);
+    border-radius: 999px;
+    background: var(--ui-surface-2);
 }
 
 .note-composer-pill {
@@ -431,6 +435,38 @@
     background: transparent;
     border-color: color-mix(in srgb, var(--theme-primary) 45%, var(--ui-border));
     color: color-mix(in srgb, var(--theme-primary) 18%, var(--ui-text));
+}
+
+.monitor-note-type-switch .monitor-note-type-button {
+    border: 1px solid transparent;
+    border-radius: 0;
+}
+
+.monitor-note-type-switch .monitor-note-type-button:first-child {
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+}
+
+.monitor-note-type-switch .monitor-note-type-button:last-child {
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+}
+
+.monitor-note-type-switch .monitor-note-type-button:hover:not(.active) {
+    background: color-mix(in srgb, var(--theme-primary) 9%, var(--ui-surface-2));
+    color: var(--ui-text);
+}
+
+.monitor-note-type-switch .monitor-note-type-button.active {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--theme-primary) var(--theme-button-fill), var(--ui-surface-2));
+    color: var(--theme-on-accent);
+    box-shadow: none;
+}
+
+[data-intensity="dezent"] .monitor-note-type-switch .monitor-note-type-button.active {
+    background: color-mix(in srgb, var(--theme-primary) 22%, var(--ui-surface-2));
+    color: var(--theme-primary-text);
 }
 
 .note-composer-icon-btn {
