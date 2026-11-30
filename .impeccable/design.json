@@ -78,7 +78,7 @@
       { "name": "mention-pulse", "value": "mention-pulse 2.5s ease-out (expanding ring)", "purpose": "Scroll-to-mention highlight in notes/radio." }
     ],
     "breakpoints": [
-      { "name": "mobile", "value": "768px", "note": "max-width: touch spacing, sidebar collapse, mobile field views." }
+      { "name": "mobile", "value": "768px", "note": "max-width: sidebar collapse and mobile layout; control sizing follows the primary pointer." }
     ]
   },
   "components": [
@@ -86,9 +86,9 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Default primary action; brand-filled, theme- and intensity-aware, ≥44px touch target.",
+      "description": "Default primary action; brand-filled and input-aware: 32px for a fine pointer, at least 44×44px for a coarse pointer.",
       "html": "<button class=\"ds-btn-primary\"><i class=\"bi bi-play-fill\" aria-hidden=\"true\"></i> Team starten</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 12px 24px; border: 1px solid var(--theme-primary-border, #8a231d); border-radius: 0.55rem; background: color-mix(in srgb, var(--theme-primary, #A72920) 76%, var(--ui-surface, #ffffff)); color: var(--theme-on-accent, #ffffff); font: 600 1rem 'Segoe UI', sans-serif; cursor: pointer; transition: all 0.2s ease; } .ds-btn-primary:hover, .ds-btn-primary:focus-visible { background: var(--theme-primary, #A72920); box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--theme-primary, #A72920) 20%, transparent); outline: none; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: var(--control-gap); min-width: var(--control-size); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--theme-primary-border); border-radius: 0.55rem; background: color-mix(in srgb, var(--theme-primary) var(--theme-button-fill), var(--ui-surface)); color: var(--theme-on-accent); font-size: var(--control-font-size); font-weight: 600; cursor: pointer; } .ds-btn-primary:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }"
     },
     {
       "name": "Secondary Button",
@@ -96,7 +96,7 @@
       "refersTo": "button-secondary",
       "description": "Neutral secondary action; ink text kept off the accent so tinted fills stay legible.",
       "html": "<button class=\"ds-btn-secondary\">Abbrechen</button>",
-      "css": ".ds-btn-secondary { min-height: 44px; padding: 12px 24px; border: 1px solid var(--ui-border, #d5deea); border-radius: 0.55rem; background: color-mix(in srgb, var(--secondary-color, #404040) 12%, var(--ui-surface, #ffffff)); color: var(--ui-text, #1f2937); font: 600 1rem 'Segoe UI', sans-serif; cursor: pointer; transition: all 0.2s ease; } .ds-btn-secondary:hover, .ds-btn-secondary:focus-visible { background: color-mix(in srgb, var(--secondary-color, #404040) 20%, var(--ui-surface, #ffffff)); outline: none; }"
+      "css": ".ds-btn-secondary { min-width: var(--control-size); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--ui-border); border-radius: 0.55rem; background: color-mix(in srgb, var(--secondary-color) var(--theme-button-fill), var(--ui-surface)); color: var(--ui-text); font-size: var(--control-font-size); font-weight: 600; cursor: pointer; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }"
     },
     {
       "name": "Theme Accent Button",
@@ -104,15 +104,23 @@
       "refersTo": "button-primary",
       "description": "Signature expressive control: a primary→signal-red gradient with a tinted shadow. Flattens to a soft tint in 'dezent'.",
       "html": "<button class=\"ds-accent-btn\">Einsatz starten</button>",
-      "css": ".ds-accent-btn { min-height: 44px; padding: 12px 24px; border: 1px solid var(--theme-tertiary-border, #a8040d); border-radius: 8px; background: linear-gradient(135deg, color-mix(in srgb, var(--theme-primary, #A72920) 76%, #fff) 0%, color-mix(in srgb, var(--theme-tertiary, #E3000F) 22%, #fff) 100%); color: var(--theme-on-accent, #ffffff); font: 600 1rem 'Segoe UI', sans-serif; cursor: pointer; box-shadow: 0 2px 10px color-mix(in srgb, var(--theme-tertiary, #E3000F) 14%, transparent); transition: all 0.2s ease; } .ds-accent-btn:hover { background: linear-gradient(135deg, var(--theme-primary, #A72920) 0%, color-mix(in srgb, var(--theme-tertiary, #E3000F) 58%, #fff) 100%); }"
+      "css": ".ds-accent-btn { min-width: var(--control-size); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--theme-tertiary-border); border-radius: 8px; background: linear-gradient(135deg, color-mix(in srgb, var(--theme-primary) var(--theme-button-fill), var(--ui-surface)) 0%, color-mix(in srgb, var(--theme-tertiary) 22%, var(--ui-surface)) 100%); color: var(--theme-on-accent); font-size: var(--control-font-size); font-weight: 600; cursor: pointer; box-shadow: 0 2px 10px var(--theme-tertiary-shadow); } .ds-accent-btn:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }"
     },
     {
       "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Touch-optimized field with a blue focus glow.",
+      "description": "Input-aware field with a blue focus glow; touch input text is at least 16 CSS px.",
       "html": "<label class=\"ds-label\">Einsatzort<input class=\"ds-input\" type=\"text\" placeholder=\"Adresse oder Koordinaten\" /></label>",
-      "css": ".ds-label { display: block; font: 600 1rem 'Segoe UI', sans-serif; color: var(--ui-text, #1f2937); } .ds-input { display: block; width: 100%; margin-top: 8px; min-height: 44px; padding: 12px 16px; border: 1px solid var(--ui-form-border, #c6d2e4); border-radius: 8px; background: var(--ui-form-bg, #ffffff); color: var(--ui-form-text, #1f2937); font: 400 1.1rem 'Segoe UI', sans-serif; } .ds-input::placeholder { color: var(--ui-muted, #617083); } .ds-input:focus-visible { outline: none; border-color: var(--ui-form-focus-border, #4a88c7); box-shadow: 0 0 0 0.2rem rgba(74,168,255,0.2); }"
+      "css": ".ds-label { display: block; color: var(--ui-text); font-weight: 600; } .ds-input { display: block; width: 100%; margin-top: var(--control-gap); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--ui-form-border); border-radius: 8px; background: var(--ui-form-bg); color: var(--ui-form-text); font-size: var(--control-input-font-size); } .ds-input:focus-visible { outline: 2px solid var(--ui-form-focus-border); outline-offset: 2px; }"
+    },
+    {
+      "name": "Checkbox",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Compact 18px visual indicator on every device; the associated label supplies the 32px fine-pointer or at least 44px touch/no-pointer target. Switch controls retain their separate pattern.",
+      "html": "<label class=\"form-check\"><input class=\"form-check-input\" type=\"checkbox\"><span class=\"form-check-label\">Suchgebiet abgeschlossen</span></label>",
+      "css": ".form-check-input[type=\"checkbox\"] { width: var(--checkbox-indicator-size); height: var(--checkbox-indicator-size); } .form-check-label { min-width: var(--control-size); min-height: var(--control-size); } .form-check-input[type=\"checkbox\"]:focus-visible { outline: 2px solid var(--ui-focus-outline); outline-offset: 2px; }"
     },
     {
       "name": "Card",
@@ -144,7 +152,7 @@
       "refersTo": "navigation",
       "description": "Command-rail link in active state: inset brand-tinted left bar + tinted background.",
       "html": "<a class=\"ds-nav-item ds-nav-item--active\" href=\"#\"><i class=\"bi bi-broadcast\" aria-hidden=\"true\"></i><span>EinsatzMonitor</span></a>",
-      "css": ".ds-nav-item { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.5rem 1rem; color: var(--ui-sidebar-text, #1f2937); text-decoration: none; font: 500 1rem 'Segoe UI', sans-serif; transition: background 0.2s ease; } .ds-nav-item:hover { background: color-mix(in srgb, currentColor 12%, transparent); } .ds-nav-item--active { font-weight: 600; background: color-mix(in srgb, currentColor 18%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, currentColor 75%, transparent); }"
+      "css": ".ds-nav-item { display: inline-flex; align-items: center; gap: var(--control-gap); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); color: var(--ui-sidebar-text); text-decoration: none; font-size: var(--control-font-size); font-weight: 500; } .ds-nav-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } .ds-nav-item--active { font-weight: 600; background: color-mix(in srgb, currentColor 18%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, currentColor 75%, transparent); }"
     },
     {
       "name": "Theme Alert",
@@ -163,12 +171,13 @@
       "Intensity-tunable — dezent / ausgewogen / lebhaft gate color, motion, shadow, and radius.",
       "Glanceable — status is shape and position before it is prose.",
       "Quiet by default — saturated color, motion, and audio are scarce escalation, not decoration.",
-      "Field-ready — ≥44px touch targets, legible outdoors, full dark mode."
+      "Field-ready — pointer-aware 32px desktop / ≥44px touch targets, compact checkbox indicators, legible outdoors, full dark mode."
     ],
     "rules": [
       { "name": "The Re-Derivation Rule", "body": "Never hardcode a hex value in a component. Every color comes from a token (--theme-*, --ui-*, --signal-*). If a new element breaks when the operator switches preset, toggles dark mode, or changes intensity, it is wrong.", "section": "colors" },
       { "name": "The Reserved-Brand Rule", "body": "The saturated brand primary appears on primary actions, current selection, and active state only — never as decoration. Headings use Heading Blue, not the brand.", "section": "colors" },
       { "name": "The Fixed-Scale Rule", "body": "Type sizes are a fixed rem scale, never clamp()-fluid. Users work at a consistent DPI across desktop and mounted tablets.", "section": "typography" },
+      { "name": "The Input-Aware Control Rule", "body": "Use central --control-* size, padding, spacing and type tokens; do not hardcode component dimensions or enlarge text to enlarge targets. The primary fine pointer uses a 32 CSS-px standard height; coarse and no pointer use at least 44×44 CSS-px targets. The browser-local Appearance preference can override automatic sizing with compact (32px) or touch (at least 44px) tokens. Standard checkbox indicators stay at --checkbox-indicator-size (18 CSS px) while the associated label/wrapper provides the pointer-aware target; switches retain their own pattern. Touch input text is at least 16 CSS px. WCAG 2.2 AA SC 2.5.8 requires 24×24 CSS px or sufficient spacing unless an exception applies.", "section": "components" },
       { "name": "The Supporting-Text Tiers Rule", "body": "Use shared monitor-text-secondary and monitor-text-caption roles for supporting details, metric labels, compact metadata, and transient status. Component styles control layout, not duplicate typography.", "section": "typography" },
       { "name": "The Mono-For-Data Rule", "body": "JetBrains Mono is for machine-readable values only (times, coords, IDs, radio traffic). Never for prose, buttons, or non-data labels.", "section": "typography" },
       { "name": "The Intensity-Gated Depth Rule", "body": "Any new shadow or glow must be expressed through the intensity tokens so dezent stays flat and lebhaft can amplify it.", "section": "elevation" }
@@ -178,11 +187,13 @@
       "Do pair every status color with a second channel — icon, shape, label, or position — so red/green-deficient users and a phone in sunlight read the same state. The Grün→Orange→Rot timer is the test case.",
       "Do keep the saturated brand primary scarce: actions, current selection, and alarm only.",
       "Do gate new shadows and motion behind the intensity engine so dezent stays flat and silent.",
-      "Do keep touch targets ≥44px and body/muted text ≥4.5:1, especially in the mobile field views.",
+      "Do keep pointer-aware targets on the central size tokens; allow the browser-local Appearance preference to override automatic sizing, while keeping body/muted text ≥4.5:1.",
+      "Do keep checkbox indicators compact and use the associated label/wrapper to supply the active pointer's target size.",
       "Do use JetBrains Mono for data (times, coordinates, IDs, radio log) and the system sans for everything else."
     ],
     "donts": [
       "Don't hardcode hex values in components or bypass the token layers; it breaks theming and dark mode.",
+      "Don't scale checkbox indicators to the button/control size; use --checkbox-indicator-size for the indicator and --control-size for its hit area.",
       "Don't rely on color alone to convey team, dog, or timer state.",
       "Don't use the brand red (or any seed) as decoration, or color headings with it — headings are blue.",
       "Don't ship blinking/pulsing alerts without a prefers-reduced-motion equivalent that mirrors dezent.",

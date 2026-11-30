@@ -74,6 +74,19 @@
                 }
             };
 
+            try {
+                const browserPrefs = JSON.parse(localStorage.getItem("browser-prefs") || "{}");
+                const controlSizeMode = (browserPrefs.controlSizeMode ?? browserPrefs.ControlSizeMode ?? "")
+                    .toString()
+                    .trim()
+                    .toLowerCase();
+                if (controlSizeMode === "compact" || controlSizeMode === "touch") {
+                    setAttributeOnRoots("data-control-size-mode", controlSizeMode);
+                }
+            } catch (e) {
+                console.error("Error loading control size preference", e);
+            }
+
             const setStyleOnRoots = (name, value) => {
                 document.documentElement.style.setProperty(name, value);
                 if (document.body) {

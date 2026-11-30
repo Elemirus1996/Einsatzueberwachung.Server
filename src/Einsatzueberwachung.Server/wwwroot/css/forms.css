@@ -1,9 +1,10 @@
-/* Touch-optimierte Buttons - WCAG 2.1 Standard (min 44x44px) */
+/* Control density follows the primary pointer, not the viewport. */
 .btn {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 12px 24px;
-    font-size: 1.1rem;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     border-radius: 8px;
     transition: all 0.2s;
     touch-action: manipulation;
@@ -12,51 +13,90 @@
 }
 
 .btn-lg {
-    min-height: 56px;
-    min-width: 56px;
-    padding: 16px 32px;
-    font-size: 1.25rem;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
 }
 
 .btn-sm {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 8px 16px;
-    font-size: 0.95rem;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
 }
 
 /* Icon-Only Buttons */
 .btn-icon,
 .btn-close {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
-/* Form-Elemente touch-optimiert */
+/* Form controls use the same size, with a touch-safe input font. */
 .form-control,
-.form-select {
-    min-height: 44px;
-    font-size: 1.1rem;
-    padding: 12px 16px;
+.form-select,
+.input-group-sm > .form-control,
+.input-group-sm > .form-select,
+input[type="file"] {
+    min-height: var(--control-size);
+    font-size: var(--control-input-font-size);
+    line-height: var(--control-line-height);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border-radius: 8px;
     touch-action: manipulation;
 }
 
 .form-control-lg,
 .form-select-lg {
-    min-height: 56px;
-    font-size: 1.25rem;
-    padding: 16px 20px;
+    min-height: var(--control-size);
+    font-size: var(--control-input-font-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+}
+
+.form-select {
+    padding-inline-end: calc(var(--control-padding-inline) + 1.5rem);
+}
+
+.dropdown-item {
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
+}
+
+.list-group-item-action {
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
+}
+
+.form-control-color,
+.form-control-color.form-control-sm,
+.form-control-color.form-control-lg {
+    width: var(--control-size);
+    min-width: var(--control-size);
+    height: var(--control-size);
+    min-height: var(--control-size);
+    padding: var(--control-inset);
 }
 
 /* Checkboxen und Radio Buttons */
-input[type="checkbox"],
+input[type="checkbox"] {
+    width: var(--checkbox-indicator-size);
+    height: var(--checkbox-indicator-size);
+    min-width: var(--checkbox-indicator-size);
+    min-height: var(--checkbox-indicator-size);
+    cursor: pointer;
+}
+
 input[type="radio"] {
-    min-width: 24px;
-    min-height: 24px;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     cursor: pointer;
 }
 
@@ -65,7 +105,7 @@ a.btn,
 a.nav-link,
 a.navbar-brand,
 a.list-group-item {
-    min-height: 44px;
+    min-height: var(--control-size);
     display: inline-flex;
     align-items: center;
 }
@@ -79,28 +119,70 @@ a.list-group-item {
     --bs-list-group-active-color: var(--theme-on-accent);
 }
 
-/* Mobile Spacing für bessere Touch-Bereiche */
-@media (max-width: 768px) {
-    .btn {
-        margin: 4px;
-    }
-    
-    .form-control,
-    .form-select {
-        margin-bottom: 12px;
-    }
-}
-
 .form-label {
     font-weight: 600;
-    margin-bottom: 8px;
-    font-size: 1rem;
+    margin-bottom: var(--control-gap);
+    font-size: var(--control-label-font-size);
 }
 
 .form-check-input {
-    width: 1.5em;
-    height: 1.5em;
-    margin-top: 0.15em;
+    width: var(--control-size);
+    height: var(--control-size);
+    margin-top: 0;
+}
+
+.form-check-input[type="checkbox"] {
+    width: var(--checkbox-indicator-size);
+    height: var(--checkbox-indicator-size);
+    min-width: var(--checkbox-indicator-size);
+    min-height: var(--checkbox-indicator-size);
+}
+
+.form-switch .form-check-input[type="checkbox"] {
+    width: 2em;
+    height: 1em;
+    min-width: 2em;
+    min-height: 1em;
+}
+
+.form-check {
+    min-height: var(--control-size);
+    padding-left: calc(var(--control-size) + var(--control-gap));
+}
+
+.form-check:has(> input[type="checkbox"]):not(.form-switch) {
+    padding-left: calc(var(--checkbox-indicator-size) + var(--control-gap));
+}
+
+.form-check .form-check-input {
+    margin-left: calc(-1 * (var(--control-size) + var(--control-gap)));
+}
+
+.form-check:has(> input[type="checkbox"]):not(.form-switch) > input[type="checkbox"] {
+    margin-left: calc(-1 * (var(--checkbox-indicator-size) + var(--control-gap)));
+}
+
+.form-check-label {
+    display: inline-block;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+label:has(> input[type="checkbox"]) {
+    min-width: var(--control-size);
+    min-height: var(--control-size);
+    cursor: pointer;
+}
+
+label:has(> input[type="checkbox"]:disabled) {
+    cursor: default;
+}
+
+input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--ui-focus-outline);
+    outline-offset: 2px;
 }
 
 .text-muted,
@@ -140,7 +222,7 @@ textarea:focus {
 
 .btn {
     border-radius: 0.55rem;
-    font-size: 1rem;
+    font-size: var(--control-font-size);
 }
 
 .btn-primary {

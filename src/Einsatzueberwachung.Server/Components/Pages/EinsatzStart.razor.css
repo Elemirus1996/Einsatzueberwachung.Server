@@ -24,9 +24,10 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 1.25rem;
     font-weight: 600;
     color: var(--ui-text);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     letter-spacing: -0.01em;
 }
 
@@ -38,8 +39,14 @@
 ::deep .es-back {
     color: var(--ui-muted);
     text-decoration: none;
-    font-size: 0.85rem;
-    padding: 0.35rem 0.7rem;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border: 1px solid var(--ui-border);
     border-radius: 6px;
     transition: all 0.12s ease;
@@ -138,8 +145,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.35rem;
-    padding: 0.7rem 0.85rem;
+    gap: var(--control-gap);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     background: var(--ui-tile-bg, var(--ui-surface));
     border: 1px solid var(--ui-border);
     border-top: 3px solid transparent;
@@ -148,8 +155,10 @@
     cursor: pointer;
     transition: all 0.14s ease;
     position: relative;
-    min-height: 86px;
+    min-height: var(--control-size);
     color: var(--ui-text);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
 }
 
 ::deep .es-tile > i {
@@ -159,12 +168,12 @@
 
 ::deep .es-tile-name {
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: var(--control-label-font-size);
     letter-spacing: -0.01em;
 }
 
 ::deep .es-tile-desc {
-    font-size: 0.74rem;
+    font-size: var(--control-caption-font-size);
     color: var(--ui-muted);
     line-height: 1.3;
     display: -webkit-box;
@@ -273,8 +282,10 @@
 
 ::deep .es-input {
     width: 100%;
-    padding: 0.45rem 0.7rem;
-    font-size: 0.92rem;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-input-font-size);
+    line-height: var(--control-line-height);
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
     border-radius: 6px;
@@ -296,7 +307,7 @@
 
 ::deep .es-textarea {
     resize: vertical;
-    min-height: 56px;
+    min-height: var(--control-multiline-min-size);
     line-height: 1.35;
 }
 
@@ -324,22 +335,24 @@
     border-radius: 6px;
     overflow: hidden;
     background: var(--ui-surface);
-    height: 36px;
+    min-height: var(--control-size);
 }
 
 ::deep .es-pill {
     flex: 1;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     background: transparent;
     border: none;
-    padding: 0 0.5rem;
-    font-size: 0.85rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
     font-weight: 500;
     color: var(--ui-muted);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
+    gap: var(--control-gap);
     transition: all 0.12s ease;
 }
 
@@ -371,15 +384,17 @@
     border-radius: 6px;
     overflow: hidden;
     background: var(--ui-surface);
-    height: 36px;
+    min-height: var(--control-size);
 }
 
 ::deep .es-stepper-btn {
-    width: 32px;
+    flex: 0 0 var(--control-size);
+    width: var(--control-size);
+    min-height: var(--control-size);
     background: transparent;
     border: none;
     color: var(--ui-text);
-    font-size: 1.1rem;
+    font-size: var(--control-font-size);
     font-weight: 600;
     cursor: pointer;
     transition: background 0.12s ease;
@@ -391,13 +406,15 @@
 
 ::deep .es-stepper-input {
     flex: 1;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     border: none;
     border-left: 1px solid var(--ui-border);
     border-right: 1px solid var(--ui-border);
     text-align: center;
     background: transparent;
     color: var(--ui-text);
-    font-size: 0.95rem;
+    font-size: var(--control-input-font-size);
     font-weight: 600;
     -moz-appearance: textfield;
 }
@@ -411,18 +428,8 @@
 
 ::deep .es-input-group {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-}
-
-::deep .es-input-group .es-input-select {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-}
-::deep .es-input-group .es-input-text {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    border-left-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--control-gap);
 }
 ::deep .es-input-group .es-input:focus {
     z-index: 1;
@@ -457,15 +464,18 @@
     color: var(--danger-on-fill);
     border: none;
     border-radius: 8px;
-    padding: 0.85rem 1rem;
-    font-size: 1rem;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     font-weight: 600;
     letter-spacing: 0.01em;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: var(--control-gap);
     transition: all 0.12s ease;
     box-shadow: 0 1px 0 color-mix(in srgb, var(--danger-color) 60%, transparent);
 }
@@ -481,15 +491,21 @@
     cursor: not-allowed;
 }
 ::deep .es-start-btn i {
-    font-size: 1.15rem;
+    font-size: var(--control-font-size);
 }
 
 ::deep .es-cancel-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     text-align: center;
     color: var(--ui-muted);
-    font-size: 0.8rem;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     text-decoration: none;
-    padding: 0.25rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
 }
 ::deep .es-cancel-link:hover {
     color: var(--ui-text);
@@ -514,8 +530,9 @@
     align-self: stretch;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.55rem 0.95rem;
+    gap: var(--control-gap);
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     background: color-mix(in srgb, var(--danger-color) 14%, var(--ui-surface));
     border: 1px solid color-mix(in srgb, var(--danger-color) 35%, var(--ui-border));
     border-radius: 8px;
@@ -530,7 +547,7 @@
     transform: translateY(-1px);
 }
 ::deep .es-divera-strip > i:first-child {
-    font-size: 1.1rem;
+    font-size: var(--control-font-size);
     color: var(--danger-color);
 }
 ::deep .es-divera-strip-hint {
@@ -581,13 +598,20 @@
     font-size: 1.1rem;
 }
 ::deep .es-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     margin-left: auto;
     background: transparent;
     border: none;
     color: var(--ui-muted);
     cursor: pointer;
-    padding: 0.25rem 0.5rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
     border-radius: 4px;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
 }
 ::deep .es-drawer-close:hover {
     color: var(--ui-text);
@@ -608,11 +632,14 @@
 
 ::deep .es-drawer-item {
     width: 100%;
+    min-height: var(--control-size);
     text-align: left;
     background: var(--ui-tile-bg, var(--ui-surface));
     border: 1px solid var(--ui-border);
     border-radius: 8px;
-    padding: 0.6rem 0.8rem;
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
     cursor: pointer;
     transition: all 0.12s ease;
     color: var(--ui-text);

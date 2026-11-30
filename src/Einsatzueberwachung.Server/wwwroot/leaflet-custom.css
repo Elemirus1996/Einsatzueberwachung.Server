@@ -32,6 +32,30 @@
     overflow: hidden;
 }
 
+.leaflet-control-zoom a,
+.leaflet-touch .leaflet-control-zoom a,
+.leaflet-draw-toolbar a,
+.leaflet-touch .leaflet-draw-toolbar a {
+    width: var(--control-size);
+    height: var(--control-size);
+    line-height: var(--control-size);
+}
+
+/* Leaflet assigns separate icon sizes to its touch controls; keep them input-aware. */
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out,
+.leaflet-touch .leaflet-control-zoom-in,
+.leaflet-touch .leaflet-control-zoom-out {
+    font-size: var(--control-font-size);
+}
+
+/* The vendor stylesheet hardcodes 36px and 44px for this toggle. */
+.leaflet-control-layers-toggle,
+.leaflet-touch .leaflet-control-layers-toggle {
+    width: var(--control-size);
+    height: var(--control-size);
+}
+
 /* Popup Styling */
 .leaflet-popup-content-wrapper {
     border-radius: 8px;

@@ -3,13 +3,13 @@
    ======================================== */
 
 .sidebar-vtab-strip {
-    width: 44px;
+    width: calc(var(--control-size) + 2 * var(--control-inset));
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 6px 4px;
+    gap: var(--control-inset);
+    padding: var(--control-inset);
     border-right: 1px solid var(--ui-border);
 }
 
@@ -18,9 +18,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    min-height: 52px;
-    padding: 6px 2px;
+    width: var(--control-size);
+    min-height: var(--control-size);
+    gap: 0;
+    padding: 0;
     border: 1px solid transparent;
     border-radius: 6px;
     background: transparent;
@@ -43,12 +44,12 @@
 }
 
 .sidebar-vtab i {
-    font-size: 1rem;
+    font-size: var(--control-font-size);
     line-height: 1;
 }
 
 .vtab-label {
-    font-size: 0.68rem;
+    font-size: var(--control-caption-font-size);
     font-weight: 600;
     font-family: inherit;
     writing-mode: vertical-rl;
@@ -77,7 +78,7 @@
 }
 
 .vtab-collapse {
-    min-height: 32px;
+    min-height: var(--control-size);
     color: var(--ui-muted);
 }
 
@@ -152,6 +153,8 @@
     display: flex;
     align-items: flex-start;
     gap: 0.55rem;
+    min-width: var(--control-size);
+    min-height: var(--control-size);
     padding: 0.4rem 0.5rem;
     border-radius: 6px;
     cursor: pointer;
@@ -172,10 +175,10 @@
 }
 
 .print-dialog .print-option .form-check-input {
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
-    min-height: 16px;
+    width: var(--checkbox-indicator-size);
+    height: var(--checkbox-indicator-size);
+    min-width: var(--checkbox-indicator-size);
+    min-height: var(--checkbox-indicator-size);
     margin: 0.15rem 0 0 0;
     flex-shrink: 0;
     cursor: pointer;

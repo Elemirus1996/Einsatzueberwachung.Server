@@ -20,8 +20,8 @@
 }
 
 .marker-input-tabs .btn-xs {
-    font-size: 0.72rem;
-    padding: 2px 8px;
+    font-size: var(--control-font-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
     flex: 1;
 }
 
@@ -31,7 +31,7 @@
 }
 
 .marker-coord-input .form-control {
-    font-size: 0.8rem;
+    font-size: var(--control-input-font-size);
 }
 
 .marker-list-section {

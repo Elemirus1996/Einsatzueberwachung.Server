@@ -777,6 +777,18 @@
                             </select>
                             <span class="cfg-help">Steuert Flächen, Kontrast und Akzentstärke in der gesamten UI.</span>
                         </div>
+                        <div class="cfg-field">
+                            <label class="cfg-label" for="control-size-mode">Bedienelementgröße</label>
+                            <select id="control-size-mode"
+                                    class="cfg-input"
+                                    value="@BrowserPrefs.Preferences.ControlSizeMode"
+                                    @onchange="SetControlSizeModeAsync">
+                                <option value="auto">Automatisch (Eingabegerät)</option>
+                                <option value="compact">Kompakt (32 px)</option>
+                                <option value="touch">Groß (mindestens 44 px)</option>
+                            </select>
+                            <span class="cfg-help">Automatisch folgt dem primären Pointer. Diese Auswahl gilt nur in diesem Browser.</span>
+                        </div>
                     </div>
 
                     @if (BrowserPrefs.Preferences.ThemeMode == "Scheduled")

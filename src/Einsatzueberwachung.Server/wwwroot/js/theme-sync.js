@@ -111,6 +111,24 @@ window.themeSync = (() => {
         }
     }
 
+    function normalizeControlSizeMode(value) {
+        const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+        return normalized === "compact" || normalized === "touch" ? normalized : "auto";
+    }
+
+    function setControlSizeMode(value) {
+        const mode = normalizeControlSizeMode(value);
+        if (mode === "auto") {
+            document.documentElement.removeAttribute("data-control-size-mode");
+            if (document.body) {
+                document.body.removeAttribute("data-control-size-mode");
+            }
+            return;
+        }
+
+        setAttributeOnThemeRoots("data-control-size-mode", mode);
+    }
+
     function setStyleVariableOnThemeRoots(name, value) {
         document.documentElement.style.setProperty(name, value);
         if (document.body) {
@@ -134,6 +152,7 @@ window.themeSync = (() => {
         const value = resolved.isDark ? "dark" : "light";
 
         let palette = themePalette[resolved.preset] || themePalette.nrw;
+        let controlSizeMode = "auto";
 
         // Check custom themes in local storage or server bootstrap state
         try {
@@ -143,6 +162,7 @@ window.themeSync = (() => {
                  : [];
              if (raw) {
                  const parsed = JSON.parse(raw);
+                 controlSizeMode = normalizeControlSizeMode(parsed.controlSizeMode ?? parsed.ControlSizeMode);
                  const customThemes = parsed.customThemes || parsed.CustomThemes;
                  const customTheme = findCustomTheme(customThemes, resolved.preset)
                      ?? findCustomTheme(serverThemes, resolved.preset);
@@ -169,6 +189,7 @@ window.themeSync = (() => {
             console.error("Error loading custom themes", e);
         }
 
+        setControlSizeMode(controlSizeMode);
         setAttributeOnThemeRoots("data-bs-theme", value);
         setAttributeOnThemeRoots("data-theme-preset", resolved.preset);
         setAttributeOnThemeRoots("data-intensity", resolved.intensity);
@@ -375,6 +396,7 @@ window.themeSync = (() => {
         init,
         setTheme,
         setThemeState,
+        setControlSizeMode,
         watchSystemTheme,
         stopWatchingSystemTheme,
         dispose

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#14181f" />
     <title>Keine Verbindung – Einsatzüberwachung</title>
+    <link rel="stylesheet" href="/css/theme-tokens.css" />
     <style>
         :root { color-scheme: dark; }
         body {
@@ -23,13 +24,17 @@
         h1 { font-size: 1.25rem; margin: 16px 0 8px; }
         p { margin: 0 0 16px; color: #c9c2b0; }
         button {
-            min-height: 52px;
-            padding: 12px 24px;
+            box-sizing: border-box;
+            min-width: var(--control-size);
+            min-height: var(--control-size);
+            padding: var(--control-padding-block) var(--control-padding-inline);
             border: 0;
             border-radius: 8px;
             background: #a72920;
             color: #fff;
             font: inherit;
+            font-size: var(--control-font-size);
+            line-height: var(--control-line-height);
             font-weight: 700;
         }
         .status { font-size: 0.85rem; color: #98a0ad; margin-top: 12px; }

@@ -7,6 +7,22 @@
     --dark-bg: #1e1e1e;
     --light-bg: #ffffff;
 
+    /* Touch-safe fallback also covers devices without a primary pointing device. */
+    --control-size: 44px;
+    --checkbox-indicator-size: 18px;
+    --control-padding-block: 0.5rem;
+    --control-padding-inline: 1rem;
+    --control-gap: 0.5rem;
+    --control-inset: 4px;
+    --control-font-size: 1rem;
+    --control-label-font-size: 0.875rem;
+    --control-caption-font-size: 0.8125rem;
+    --control-input-font-size: max(1rem, 16px);
+    --control-line-height: 1.25;
+    --control-target-min: 24px;
+    --control-multiline-min-size: 56px;
+    --control-toolbar-min-size: 52px;
+
     /* Semantic z-index scale — never use bare magic numbers.
        dropdown sits just below Bootstrap's modal (1055) so it stacks
        correctly over page content but never over an open modal. */
@@ -16,6 +32,29 @@
     --z-modal: 1055;
     --z-toast: 1090;
     --z-tooltip: 1100;
+}
+
+@media (pointer: fine) {
+    :root {
+        --control-size: 32px;
+        --control-padding-block: 0.25rem;
+        --control-padding-inline: 0.75rem;
+        --control-input-font-size: var(--control-font-size);
+    }
+}
+
+:root[data-control-size-mode="compact"] {
+    --control-size: 32px;
+    --control-padding-block: 0.25rem;
+    --control-padding-inline: 0.75rem;
+    --control-input-font-size: var(--control-font-size);
+}
+
+:root[data-control-size-mode="touch"] {
+    --control-size: 44px;
+    --control-padding-block: 0.5rem;
+    --control-padding-inline: 1rem;
+    --control-input-font-size: max(1rem, 16px);
 }
 
 /* ========================================

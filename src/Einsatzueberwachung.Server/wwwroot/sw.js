@@ -3,9 +3,9 @@
 // Einsatzdaten kommen immer frisch vom Server (Blazor), angemeldete Inhalte bleiben aus dem Speicher des Geraets.
 // Ausnahme: Kartenkacheln (oeffentliche Karten, keine Einsatzdaten) – damit die Karte bei schwachem Netz/Funkloch
 // fuer bereits angesehene Gebiete weiter angezeigt wird. Vorabladen gibt es nicht (OSM-Nutzungsregeln, Issue 210).
-const CACHE = 'einsatz-offline-v2';
+const CACHE = 'einsatz-offline-v3';
 const TILE_CACHE = 'einsatz-kacheln-v1';
-const OFFLINE_FILES = ['/offline.html', '/icons/icon-192.png', '/js/el-outbox.js'];
+const OFFLINE_FILES = ['/offline.html', '/icons/icon-192.png', '/js/el-outbox.js', '/css/theme-tokens.css'];
 
 // Nur Kartenanbieter mit CORS (Antworten lassen sich normal speichern), dazu die Luftbild-Dienste der Laender mit CORS
 // (wwwroot/data/luftbild-laender.json, "cors": true).
@@ -33,7 +33,13 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    if (request.method === 'GET' && TILE_HOSTS.test(new URL(request.url).hostname)) {
+    const url = new URL(request.url);
+    if (request.method === 'GET' && url.origin === self.location.origin && OFFLINE_FILES.includes(url.pathname)) {
+        event.respondWith(fetch(request).catch(() => caches.match(request)));
+        return;
+    }
+
+    if (request.method === 'GET' && TILE_HOSTS.test(url.hostname)) {
         event.respondWith(tile(request));
     }
 });

@@ -25,7 +25,8 @@ colors:
   muted: "#617083"
   heading: "#163253"
   link-blue: "#1f6fbe"
-  sidebar-navy: "#0d1f3c"
+  sidebar-light: "#eef3fb"
+  sidebar-dark: "#1c1f26"
   # ── Neutrals (dark) ──
   dark-bg: "#05070c"
   dark-surface: "#1a1d24"
@@ -47,7 +48,7 @@ typography:
   label:
     fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"
     fontWeight: 600
-    fontSize: "1rem"
+    fontSize: "var(--control-label-font-size)"
   data:
     fontFamily: "'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace"
     fontWeight: 500
@@ -71,8 +72,8 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-accent}"
     rounded: "{rounded.button}"
-    padding: "12px 24px"
-    height: "44px"
+    padding: "var(--control-padding-block) var(--control-padding-inline)"
+    height: "var(--control-size)"
   button-primary-hover:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-accent}"
@@ -80,19 +81,18 @@ components:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.ink}"
     rounded: "{rounded.button}"
-    padding: "12px 24px"
-    height: "44px"
+    padding: "var(--control-padding-block) var(--control-padding-inline)"
+    height: "var(--control-size)"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
-    padding: "12px 16px"
-    height: "44px"
+    padding: "var(--control-padding-block) var(--control-padding-inline)"
+    height: "var(--control-size)"
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.card}"
-    padding: "24px"
   badge:
     rounded: "{rounded.pill}"
     padding: "0.35em 0.65em"
@@ -100,7 +100,7 @@ components:
 
 # Design System: Einsatzüberwachung
 
-## 1. Overview
+## Overview
 
 **Creative North Star: "Das Lagezentrum" (The Situation Room)**
 
@@ -111,12 +111,17 @@ to a Hundeführer's phone in daylight without losing its vocabulary. Design serv
 operation; it is a tool in a high-stakes moment, never a destination.
 
 The system's identity is **not a fixed brand color** — it is the architecture beneath it.
-Operators choose a theme preset (NRW deep red, Ruhr blue) or define a custom one, and the
-entire surface re-derives from two seed colors (`--theme-primary`, `--theme-secondary`)
-through `color-mix`. On top of that sits a **visual-intensity engine** with three presets —
-`dezent` (zero noise: flat, no motion, 3px radii), `ausgewogen` (the balanced default), and
-`lebhaft` (saturated fills, glows, 14px radii) — plus full light/dark theming. A screen
-must look right across every combination. That re-derivation discipline is the design system.
+Operators choose a theme preset (NRW deep red, Ruhr blue) or define a custom one. Shared
+surfaces derive colors from the two seeds (`--theme-primary`, `--theme-secondary`) through
+`color-mix`. A visual-intensity engine supplies three presets: `dezent` (3px tokenized
+radii, no tokenized card shadow or transition), `ausgewogen` (8px radii and soft shadow),
+and `lebhaft` (14px radii and stronger fills and shadows). Light and dark themes are also
+supported. These tokens affect components that consume them, not every feature-specific
+surface.
+
+The dedicated Einsatzleitung console keeps its own high-contrast, instrument-panel palette
+while using selected theme colors for action and alarm accents. Independent feature styles
+may retain their own values and treatments.
 
 It explicitly rejects the **generic Bootstrap admin template** (stock card grids, no voice)
 and the **playful, gamified consumer app** (mascots, confetti, toy-rounded everything).
@@ -124,12 +129,13 @@ Nothing here should add cognitive load or cry wolf in a high-stakes moment.
 
 **Key Characteristics:**
 - **Token-derived, not hue-fixed** — operator-themable primary/secondary, fixed signal anchors.
-- **Intensity-tunable** — dezent / ausgewogen / lebhaft gate color, motion, shadow, and radius.
+- **Intensity-tunable** — token-backed surfaces vary color, radius, shadow, and selected transitions.
 - **Glanceable** — status is shape and position before it is prose.
 - **Quiet by default** — saturated color, motion, and audio are scarce escalation, not decoration.
-- **Field-ready** — ≥44px touch targets, legible outdoors, full dark mode.
+- **Field-ready** — pointer-aware controls (32px for a fine pointer; at least 44×44 CSS px
+  for touch or no-pointer devices), legible outdoors, full dark mode.
 
-## 2. Colors
+## Colors
 
 A disciplined two-layer palette: an operator-themable **brand slot** over a fixed
 **semantic signal vocabulary**, both resolved through a neutral system that flips for dark mode.
@@ -147,8 +153,8 @@ A disciplined two-layer palette: an operator-themable **brand slot** over a fixe
 
 ### Tertiary
 - **Status seeds** mixed at runtime with Signal Red: Warning `#d97706` (amber), Danger `#e12431`,
-  Info `#6c7a8b` (slate), Success (a muted green). Exposed as `--success/-warning/-danger/-info`
-  in text, border, fill, soft, and shadow strengths — all intensity-scaled.
+  Info `#6c7a8b` (slate), Success (a muted green). Exposed through `--success-*`, `--warning-*`,
+  `--danger-*`, and `--info-*` tokens for text, border, fill, soft, and shadow strengths.
 
 ### Neutral
 - **Paper** (`#f5f7fb` light / `#05070c` dark, `--ui-bg`): the app background.
@@ -160,26 +166,28 @@ A disciplined two-layer palette: an operator-themable **brand slot** over a fixe
 - **Muted Ink** (`#617083` / `#9aa4b5`, `--ui-muted`): secondary text — must still clear 4.5:1.
 - **Heading Blue** (`#163253` / `#4aa8ff`, `--ui-heading-text`): headings and links read **blue**,
   deliberately separate from the brand slot so red stays reserved for action and alarm.
-- **Sidebar Navy** (`#0d1f3c`): the command-rail base.
+- **Sidebar surface** (`#eef3fb` light / `#1c1f26` dark, `--ui-sidebar-bg`): a neutral,
+  theme-aware navigation rail rather than a fixed navy surface.
 
 ### Named Rules
-**The Re-Derivation Rule.** Never hardcode a hex value in a component. Every color comes from a
-token (`--theme-*`, `--ui-*`, `--signal-*`, `--success/-warning/-danger/-info-*`). If a new element
-breaks when the operator switches preset, toggles dark mode, or changes intensity, it is wrong.
+**The Re-Derivation Rule.** For shared application surfaces, use the appropriate color tokens
+(`--theme-*`, `--ui-*`, `--signal-*`, and status `--*-*` tokens) rather than hardcoding palette
+colors. Keep feature-specific palettes explicit where the existing surface requires them.
 
 **The Reserved-Brand Rule.** The saturated brand primary appears on primary actions, current
 selection, and active state only — never as decoration. Headings use Heading Blue, not the brand.
 
-## 3. Typography
+## Typography
 
 **Display / Heading Font:** 'Segoe UI' (with Tahoma, Geneva, Verdana fallback)
 **Body Font:** 'Segoe UI' (same system stack)
-**Label / Data Font:** 'JetBrains Mono' (with ui-monospace, SF Mono, Cascadia Code fallback)
+**Label Font:** 'Segoe UI' (with Tahoma, Geneva, Verdana fallback)
+**Data Font:** 'JetBrains Mono' (with ui-monospace, SF Mono, Cascadia Code fallback)
 
-**Character:** A neutral, ubiquitous system sans does the talking so the interface stays
-invisible and fast; JetBrains Mono is the *funktisch* counterpoint — it carries operational
-data, coordinates, timers, labels, and the Funkstammbuch, where tabular alignment and digit
-clarity matter. One UI family, one data family, paired on a clear sans-vs-mono contrast axis.
+**Character:** The shared application uses a neutral system sans for UI and reading. Monospaced
+type distinguishes operational data such as timers and coordinates. The Einsatzleitung console
+is an intentional exception: its dedicated instrument-panel surface uses JetBrains Mono for
+both its controls and operational data.
 
 ### Hierarchy
 - **Heading (h1)** (700, blue `--ui-heading-text`, letter-spacing 0.01em): page and section titles.
@@ -187,48 +195,87 @@ clarity matter. One UI family, one data family, paired on a clear sans-vs-mono c
 - **Body** (400, 16px, line-height 1.6): default reading text; cap prose at 65–75ch.
 - **Secondary** (400, 0.8rem, line-height 1.2, `--ui-tile-muted-text`): supporting details and metric labels.
 - **Caption** (400, 0.72rem, line-height 1.2, `--ui-tile-muted-text`): compact metadata and transient status.
-- **Label** (600, 1rem): form labels and control captions.
+- **Label** (600, `--control-label-font-size`, currently 0.875rem): form labels. Control
+  captions use `--control-caption-font-size` (currently 0.8125rem).
 - **Data / Mono** (JetBrains Mono 400–700): timers, coordinates, IDs, radio log — tabular data.
 
 ### Named Rules
-**The Fixed-Scale Rule.** Type sizes are a fixed rem scale, never `clamp()`-fluid. Users work at a
-consistent DPI across desktop and mounted tablets; a heading that shrinks in a sidebar reads worse.
+**The Fixed-Scale Rule.** Ordinary interface text uses role-based fixed sizes rather than
+viewport scaling. The home-page clock is a deliberate responsive display exception; control
+text remains tied to the control typography tokens.
 
 **The Supporting-Text Tiers Rule.** Use the shared `.monitor-text-secondary` and
 `.monitor-text-caption` roles for secondary details and compact metadata; component styles should
 control layout, not redefine their typography.
 
-**The Mono-For-Data Rule.** JetBrains Mono is for machine-readable values only (times, coords, IDs,
-radio traffic). Never use it for prose, buttons, or UI labels that aren't data.
+**The Mono-For-Data Rule.** In the shared application, use JetBrains Mono for machine-readable
+values (times, coordinates, IDs, radio traffic), not generic prose or controls. The dedicated
+Einsatzleitung console is the existing intentional exception and uses the mono face throughout.
 
-## 4. Elevation
+## Layout
 
-**Flat by default, depth on demand.** Surfaces are flat at rest; elevation is a state response and
-scales with the chosen intensity preset. In `dezent`, `--theme-card-shadow` is `none` and depth comes
-from tonal layering (Paper → Cool Panel → Surface) alone. In `ausgewogen`, soft ambient shadows
-appear. In `lebhaft`, shadows deepen and brand-tinted glows animate on active/alarm elements.
+The application shell uses a full-height sidebar and a flexible, independently scrolling main
+area. On desktop, the sidebar is 250px wide and can collapse to 56px; mobile navigation expands
+to the full available width when opened. Control sizing follows the primary pointer, not the
+viewport: fine-pointer devices use a 32px minimum control height, while coarse-pointer and
+no-pointer devices use at least 44×44 CSS px targets for compact controls. Hybrid devices follow
+their primary pointer. A browser-local override in Einstellungen → Erscheinungsbild can force
+automatic, compact (32px), or large (44px) sizing.
+
+WCAG 2.2 AA SC 2.5.8 requires targets of at least 24×24 CSS px or sufficient spacing, subject
+to its exceptions. Multi-line fields may grow; focus indicators must remain visible.
+
+Use the central `--control-size`, `--control-padding-block`, `--control-padding-inline`,
+`--control-gap`, `--control-inset`, `--control-font-size`,
+`--control-label-font-size`, `--control-caption-font-size`, `--control-line-height`, and
+`--control-input-font-size` tokens rather than local fixed sizes. Multi-line fields use
+`--control-multiline-min-size`; toolbar controls may use `--control-toolbar-min-size`.
+The override changes these central tokens, not component-local dimensions. Increase target
+areas through padding, height, or a non-overlapping hit area, never by increasing text size.
+Touch input, select, and textarea text is at least 16 CSS px to prevent iOS focus zoom.
+
+Standard checkboxes keep a compact visual indicator sized by `--checkbox-indicator-size`
+(18 CSS px) on every device. Their associated label or wrapper supplies a 32×32 CSS px target
+for fine pointers and at least 44×44 CSS px for coarse/no-pointer devices. Switch controls keep
+their separate switch appearance and sizing.
+
+## Elevation & Depth
+
+**Flat by default, depth on demand.** The shared dashboard panels use `--theme-card-shadow` and
+flatten in `dezent`; the theme tokens also adjust shared fills, borders, and transitions. Some
+feature-specific surfaces retain independent shadows or motion, so intensity behavior is not
+universal across every existing component. New shared surfaces should use the intensity tokens.
 
 ### Shadow Vocabulary
-- **Card ambient** (`box-shadow: 0 2px 8px rgba(0,0,0,0.08–0.1)`): resting elevation for cards/panels
-  (suppressed entirely in `dezent`).
+- **Panel ambient** (`--theme-card-shadow`): resting elevation for dashboard panels; suppressed
+  in `dezent`. Generic `.card` styling currently retains its own baseline shadow.
 - **Modal lift** (`box-shadow: 0 20px 60px rgba(0,0,0,0.3)`): dialogs above a `blur(4px)` backdrop.
-- **Active glow** (`box-shadow: 0 6px 24px var(--theme-primary-shadow)`): `lebhaft`-only emphasis and
-  the running/alarm pulse keyframes.
+- **Active glow** (`box-shadow: 0 6px 24px var(--theme-primary-shadow)`): intensity-scaled emphasis,
+  strongest in `lebhaft` and suppressed in `dezent`, including running/alarm treatments.
 
 ### Named Rules
 **The Intensity-Gated Depth Rule.** Any new shadow or glow must be expressed through the intensity
 tokens (`--theme-card-shadow`, `--theme-intensity-shadow`) so `dezent` stays truly flat and `lebhaft`
 can amplify it. Don't bolt on a literal `box-shadow` that ignores the engine.
 
-## 5. Components
+## Shapes
 
-Refined and restrained: calm, legible, generous touch targets, standard affordances done well. Every
-interactive element is sized for the field first (WCAG ≥44×44px) and themed through tokens.
+Surfaces using `--theme-border-radius` resolve to 3px / 8px / 14px by intensity. Standard buttons
+use a fixed `0.55rem` radius, form controls use 8px, and the signature `.theme-accent-btn` uses
+8px. Modern modals use a fixed 20px radius; many tiles use a fixed 10px radius. Chips and badges
+use a full pill shape (`999px`).
+
+**The Adaptive-Radius Rule.** Use `--theme-border-radius` for shared surfaces that participate in
+the intensity system. Preserve fixed radii on established controls and feature-specific surfaces
+unless their implementation is deliberately being changed.
+
+## Components
+
+Refined and restrained: calm, legible, input-aware targets, standard affordances done well.
 
 ### Buttons
-- **Shape:** rounded `0.55rem` (~9px); intensity can shift the themed radius 3px→14px.
-- **Sizing:** min 44×44px, padding `12px 24px`, 1rem / weight 600. `.btn-lg` 56px / `16px 32px`;
-  `.btn-sm` 44px / `8px 16px`.
+- **Sizing:** normal, small, and large variants use the same control size, padding, and font
+  tokens. Standard single-line controls use the active size and grow for their content.
 - **Primary:** `color-mix(--theme-primary, surface)` fill scaled by `--theme-button-fill`, `--theme-on-accent`
   text, `--theme-primary-border`. **Hover/Focus:** full-strength primary fill + `0 0 0 0.2rem` brand focus ring.
 - **Secondary:** secondary-seed fill with `--ui-text` (kept off the accent so heavily-tinted fills stay legible).
@@ -240,41 +287,57 @@ interactive element is sized for the field first (WCAG ≥44×44px) and themed t
   pull from the signal vocabulary and re-tune per intensity (faint in `dezent`, solid in `lebhaft`).
 
 ### Cards / Containers
-- **Corner Style:** `--theme-border-radius` (3px / 8px / 14px by intensity; modals `20px`, tiles `10px`).
 - **Background:** `--ui-surface`; headers use the `--ui-card-header-bg` gradient + `--ui-card-header-text`.
-- **Shadow Strategy:** Card ambient (see Elevation); flat in `dezent`.
-- **Border:** 1px `--ui-border`. **Padding:** header `1.25rem`, body `1.5rem`.
+- **Shadow Strategy:** Dashboard panels use the intensity-aware panel shadow; generic cards and
+  feature-specific surfaces can have independent shadows (see Elevation).
+- **Border:** usually 1px `--ui-border`. Padding is component-specific rather than one shared
+  header/body value.
 - **Monitor Surface:** `.monitor-surface` shares the token border and adaptive radius across the
   summary frame, work panels, and team cards. Choose `--ui-surface` or `--ui-surface-2` by hierarchy;
   use separators rather than nested cards for compact lists.
 
 ### Inputs / Fields
-- **Style:** `--ui-form-bg`, 1px `--ui-form-border`, `8px` radius, min-height 44px, padding `12px 16px`, 1.1rem.
-- **Focus:** border shifts to `--ui-form-focus-border` (blue) with a `rgba(74,168,255,0.2)` glow ring.
-- **Labels:** weight 600, 8px gap. Checkboxes/radios ≥24px for touch.
+- **Style:** `--ui-form-bg`, 1px `--ui-form-border`, and the control size, padding, and input-font
+  tokens. Form controls currently use an 8px radius.
+- **Focus:** border shifts to `--ui-form-focus-border`; the shared form focus halo is a fixed
+  pale-blue glow. Keyboard-focused checkboxes retain a visible outline using `--ui-focus-outline`.
+- **Labels:** weight 600; checkbox indicators use `--checkbox-indicator-size`, while their
+  associated labels/wrappers and radio controls retain the active pointer-aware target size.
 
 ### Navigation
-- **Sidebar:** 250px rail (collapses to 60px, icon-only), navy base, theme-aware text. **Active item:**
-  inset 3px brand-tinted left bar + tinted background + weight 600. Section headers hide when collapsed.
+- **Sidebar:** 250px rail (collapses to a 56px icon-only rail on desktop), neutral light/dark
+  surface with theme-aware text. **Active item:** tinted background and border with weight 600;
+  `dezent` reduces contrast and weight. There is no decorative active-state glow.
 
 ### Signature — Status & Timer
 Team timers ramp Grün → Orange → Rot with optional blink at critical. This is the system's most
 load-bearing signal: it **must** carry a second channel (icon/label/position), never hue alone.
 
-## 6. Do's and Don'ts
+## Do's and Don'ts
 
 ### Do:
-- **Do** drive every color from tokens (`--theme-*`, `--ui-*`, `--signal-*`) so operator presets, custom
-  themes, dark mode, and intensity all keep working. Test a new screen under NRW + Ruhr + dark + each intensity.
+- **Do** drive shared application colors from tokens (`--theme-*`, `--ui-*`, `--signal-*`) so operator
+  presets, custom themes, dark mode, and intensity keep working. Preserve explicit feature palettes
+  where already established. Test new shared screens under NRW + Ruhr + dark + each intensity.
 - **Do** pair every status color with a second channel — icon, shape, label, or position — so red/green-deficient
   users and a phone in sunlight read the same state. The Grün→Orange→Rot timer is the test case.
 - **Do** keep the saturated brand primary scarce: actions, current selection, and alarm only.
-- **Do** gate new shadows and motion behind the intensity engine so `dezent` stays flat and silent.
-- **Do** keep touch targets ≥44px and body/muted text ≥4.5:1, especially in the mobile field views.
-- **Do** use JetBrains Mono for data (times, coordinates, IDs, radio log) and the system sans for everything else.
+- **Do** gate new shared-surface shadows and motion behind the intensity engine so `dezent` stays flat and quiet.
+- **Do** keep touch targets ≥44×44 CSS px; for fine pointers keep standard controls at 32px
+  and meet WCAG 2.2 AA's 24×24 CSS px minimum or spacing exception. Maintain body/muted text
+  ≥4.5:1, especially in the mobile field views.
+- **Do** keep standard checkbox indicators compact and enlarge their associated clickable labels
+  or wrappers instead; preserve a visible keyboard-focus indicator.
+- **Do** use JetBrains Mono for data (times, coordinates, IDs, radio log) and the system sans
+  for shared UI; the dedicated Einsatzleitung console is the existing mono UI exception.
 
 ### Don't:
-- **Don't** hardcode hex values in components or bypass the token layers; it breaks theming and dark mode.
+- **Don't** hardcode shared application palette colors in components or bypass the token layers;
+  it breaks theming and dark mode. Preserve established feature-specific palettes.
+- **Don't** hardcode control sizes, padding or font sizes in components, or enlarge text
+  to enlarge a control; use the central control and typography tokens.
+- **Don't** scale a checkbox indicator to the full button/control size; use
+  `--checkbox-indicator-size` for its appearance and `--control-size` for its hit area.
 - **Don't** rely on color alone to convey team, dog, or timer state.
 - **Don't** use the brand red (or any seed) as decoration, or color headings with it — headings are blue.
 - **Don't** ship blinking/pulsing alerts without a `prefers-reduced-motion` equivalent that mirrors `dezent`.

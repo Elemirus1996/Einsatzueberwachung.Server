@@ -61,6 +61,7 @@ public sealed class BrowserPreferencesService
 
             await ApplyServerThemeAsync();
             NormalizeThemeValues();
+            NormalizeControlSizeMode();
             _loaded = true;
         }
         catch
@@ -72,6 +73,7 @@ public sealed class BrowserPreferencesService
     /// <summary>Speichert die aktuellen Preferences in localStorage.</summary>
     public async Task SaveAsync()
     {
+        NormalizeControlSizeMode();
         _loaded = true;
         var json = JsonSerializer.Serialize(_prefs, JsonOpts);
         await _js.InvokeVoidAsync("localStorage.setItem", LocalStorageKey, json);
@@ -167,6 +169,11 @@ public sealed class BrowserPreferencesService
     {
         _prefs.ThemePreset = NormalizePreset(_prefs.ThemePreset);
         _prefs.VisualIntensity = NormalizeIntensity(_prefs.VisualIntensity);
+    }
+
+    private void NormalizeControlSizeMode()
+    {
+        _prefs.ControlSizeMode = ControlSizeModes.Normalize(_prefs.ControlSizeMode);
     }
 
     private static string NormalizePreset(string? preset)

@@ -50,7 +50,7 @@
 .resource-suggestion-checkin-btn,
 .resource-quick-create-button,
 .resource-row-actions .btn {
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .resource-checkin-section,
@@ -170,7 +170,7 @@
 }
 
 .resource-search-input-wrap .form-control {
-    min-height: 44px;
+    min-height: var(--control-size);
     padding-left: 2.5rem;
     background: var(--ui-form-bg);
     border-color: var(--ui-form-border);
@@ -178,7 +178,7 @@
 
 .resource-initial-status .form-select,
 .resource-status-select {
-    min-height: 44px;
+    min-height: var(--control-size);
     background-color: var(--ui-form-bg);
 }
 
@@ -311,7 +311,7 @@
 }
 
 .resource-quick-create-grid .form-control {
-    min-height: 44px;
+    min-height: var(--control-size);
     background: var(--ui-form-bg);
 }
 
@@ -343,7 +343,7 @@
 }
 
 .resource-quick-create-dialog .modal-modern-footer .btn {
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .resource-quick-create-dialog .modal-modern-footer .btn:first-child {
@@ -383,7 +383,7 @@
 }
 
 .resource-removal-dialog .modal-modern-footer .btn {
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .resource-counts {
@@ -413,9 +413,9 @@
     position: relative;
     display: grid;
     place-items: center;
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
+    flex: 0 0 var(--control-size);
+    width: var(--control-size);
+    height: var(--control-size);
     padding: 0;
 }
 
@@ -462,7 +462,7 @@
 
 .resource-roster-filter-controls .form-select {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-size);
     border-color: var(--ui-border);
     background-color: var(--ui-surface);
     color: var(--ui-text);
@@ -473,7 +473,7 @@
     align-items: center;
     flex: 0 1 auto;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--control-size);
     padding: 0 0.35rem;
     color: var(--ui-text);
     cursor: pointer;
@@ -487,7 +487,7 @@
 
 .resource-roster-filter-reset {
     flex: 0 0 auto;
-    min-height: 44px;
+    min-height: var(--control-size);
 }
 
 .resource-roster-context {
@@ -594,13 +594,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    min-height: 36px;
-}
-
-@media (hover: none), (pointer: coarse) {
-    .resource-dog-add-btn {
-        min-height: 44px;
-    }
+    min-height: var(--control-size);
 }
 
 .resource-assignment-note {
@@ -620,7 +614,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 32px;
+    min-height: var(--control-size);
     padding: 0.35rem 0.65rem;
     border: 1px solid currentColor;
     border-radius: 999px;
@@ -673,9 +667,9 @@
 .resource-remove-button {
     display: grid;
     place-items: center;
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
+    flex: 0 0 var(--control-size);
+    width: var(--control-size);
+    height: var(--control-size);
     padding: 0;
 }
 
@@ -753,7 +747,7 @@
 
     .resource-suggestion > .btn {
         width: 100%;
-        min-height: 44px;
+        min-height: var(--control-size);
     }
 
     .resource-quick-create-prompt {
