@@ -140,9 +140,9 @@ a.list-group-item {
 
 .form-switch .form-check-input[type="checkbox"] {
     width: 2em;
-    height: var(--control-size);
+    height: 1em;
     min-width: 2em;
-    min-height: var(--control-size);
+    min-height: 1em;
 }
 
 .form-check {
