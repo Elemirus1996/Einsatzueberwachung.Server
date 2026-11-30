@@ -1,72 +1,125 @@
 @using Einsatzueberwachung.Server.Components
 @using Einsatzueberwachung.Domain.Models.Enums
 
-<div id="note-expander-form" class="note-input-section mb-3">
-    <div class="monitor-note-compose-controls mb-2">
-        <div class="monitor-note-source-field">
-            <select id="monitor-note-source" class="form-select monitor-note-source-select" aria-label="Quelle der Nachricht" @bind="_newNoteSourceId">
-                <option value="einsatzleitung">Einsatzleitung (EL)</option>
-                @foreach (var team in Teams.OrderBy(team => team.TeamName))
-                {
-                    <option value="@team.TeamId">@team.TeamName</option>
-                }
-            </select>
-        </div>
-        <div class="monitor-note-type-switch" role="group" aria-label="Art der Nachricht">
+@{
+    var sourceOptions = GetSourceOptions();
+}
+
+<div id="note-expander-form" class="note-input-section note-composer mb-3">
+    <div class="note-composer-context">
+        @if (_sourceMenuOpen)
+        {
             <button type="button"
-                    class="btn btn-outline-secondary monitor-note-type-button @(_newNoteType == "Notiz" ? "active" : "")"
-                    aria-pressed="@(_newNoteType == "Notiz")"
-                    @onclick='() => _newNoteType = "Notiz"'>
-                <i class="bi bi-sticky" aria-hidden="true"></i> Notiz
-            </button>
-            <button type="button"
-                    class="btn btn-outline-secondary monitor-note-type-button @(_newNoteType == "Funk" ? "active" : "")"
-                    aria-pressed="@(_newNoteType == "Funk")"
-                    @onclick='() => _newNoteType = "Funk"'>
-                <i class="bi bi-broadcast" aria-hidden="true"></i> Funk
-            </button>
+                    class="note-composer-source-backdrop"
+                    tabindex="-1"
+                    aria-label="Quellenauswahl schließen"
+                    @onclick="() => _sourceMenuOpen = false"></button>
+        }
+        <div class="note-composer-source-chip @(_sourceMenuOpen ? "open" : "")"
+             role="combobox"
+             tabindex="0"
+             aria-label="Quelle der Nachricht"
+             aria-haspopup="listbox"
+             aria-expanded="@_sourceMenuOpen"
+             aria-controls="@(_sourceMenuOpen ? "monitor-note-source-options" : null)"
+             aria-activedescendant="@(_sourceMenuOpen ? $"monitor-note-source-option-{_activeSourceIndex}" : null)"
+             @onclick="ToggleSourceMenu"
+             @onkeydown="HandleSourceKeyDown">
+            <i class="bi bi-person-badge note-composer-source-icon" aria-hidden="true"></i>
+            <span class="note-composer-source-label">@GetSelectedSourceName()</span>
+            <i class="bi bi-chevron-down note-composer-source-caret" aria-hidden="true"></i>
+            @if (_sourceMenuOpen)
+            {
+                <div id="monitor-note-source-options"
+                     class="note-composer-source-menu"
+                     role="listbox"
+                     aria-label="Quelle der Nachricht">
+                    @for (var index = 0; index < sourceOptions.Count; index++)
+                    {
+                        var option = sourceOptions[index];
+                        <div id="monitor-note-source-option-@index"
+                             class="note-composer-source-option @(index == _activeSourceIndex ? "active" : "")"
+                             role="option"
+                             aria-selected="@(option.Id == _newNoteSourceId)"
+                             @onclick="() => SelectSource(option.Id)"
+                             @onclick:stopPropagation="true">
+                            <span>@option.Name</span>
+                            @if (option.Id == _newNoteSourceId)
+                            {
+                                <i class="bi bi-check2" aria-hidden="true"></i>
+                            }
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
     <MentionTextarea Id="monitor-new-note"
                      @bind-Value="_newNoteText"
                      Mentions="Mentions"
-                     Rows="3"
+                     Rows="2"
+                     Borderless="true"
+                     OnSubmit="SubmitNoteAsync"
                      AccessibleLabel="Inhalt der Notiz oder des Funkspruchs"
-                     Placeholder="Inhalt der Notiz oder des Funkspruchs"
-                     AdditionalClass="mb-2" />
-    <div class="monitor-note-submit-row">
-        <button class="btn btn-primary flex-grow-1"
-                @onclick="SubmitNoteAsync"
-                disabled="@(string.IsNullOrWhiteSpace(_newNoteText) || string.IsNullOrWhiteSpace(_newNoteSourceId))">
-            <i class="bi bi-send-fill"></i> Hinzufügen
-        </button>
-        @if (QuickNoteTemplates.Count > 0)
-        {
-            <div class="monitor-panel-picker-wrapper mon-anchor-quicknote flex-shrink-0">
-                <button class="btn btn-outline-success" type="button"
-                        @onclick="() => _showQuickNoteDropdown = !_showQuickNoteDropdown"
-                        title="Schnell-Notiz" aria-label="Schnell-Notiz einfügen">
-                    <i class="bi bi-lightning-fill" aria-hidden="true"></i>
+                     Placeholder="Inhalt der Notiz oder des Funkspruchs" />
+    <div class="note-composer-toolbar">
+        <div class="note-composer-actions">
+            <div class="monitor-note-type-switch" role="group" aria-label="Art der Nachricht">
+                <button type="button"
+                        class="note-composer-pill monitor-note-type-button @(_newNoteType == "Notiz" ? "active" : "")"
+                        aria-pressed="@(_newNoteType == "Notiz")"
+                        @onclick='() => _newNoteType = "Notiz"'>
+                    <i class="bi bi-sticky" aria-hidden="true"></i>
+                    <span>Notiz</span>
                 </button>
-                @if (_showQuickNoteDropdown)
-                {
-                    <div class="panel-picker-dropdown">
-                        @foreach (var quickTemplate in QuickNoteTemplates)
-                        {
-                            <button class="btn btn-sm w-100 text-start mb-1"
-                                    @onclick="() => AddQuickNoteAsync(quickTemplate)"
-                                    @onclick:stopPropagation="true">
-                                @quickTemplate
-                            </button>
-                        }
-                    </div>
-                    <button type="button"
-                            class="panel-picker-backdrop"
-                            @onclick="() => _showQuickNoteDropdown = false"
-                            aria-label="Schließen"></button>
-                }
+                <button type="button"
+                        class="note-composer-pill monitor-note-type-button @(_newNoteType == "Funk" ? "active" : "")"
+                        aria-pressed="@(_newNoteType == "Funk")"
+                        @onclick='() => _newNoteType = "Funk"'>
+                    <i class="bi bi-broadcast" aria-hidden="true"></i>
+                    <span>Funk</span>
+                </button>
             </div>
-        }
+            @if (QuickNoteTemplates.Count > 0)
+            {
+                <div class="monitor-panel-picker-wrapper mon-anchor-quicknote flex-shrink-0">
+                    <button class="note-composer-icon-btn"
+                            type="button"
+                            @onclick="() => _showQuickNoteDropdown = !_showQuickNoteDropdown"
+                            aria-expanded="@_showQuickNoteDropdown"
+                            title="Schnell-Notiz einfügen"
+                            aria-label="Schnell-Notiz einfügen">
+                        <i class="bi bi-lightning-fill" aria-hidden="true"></i>
+                    </button>
+                    @if (_showQuickNoteDropdown)
+                    {
+                        <div class="panel-picker-dropdown">
+                            @foreach (var quickTemplate in QuickNoteTemplates)
+                            {
+                                <button class="btn btn-sm w-100 text-start mb-1"
+                                        type="button"
+                                        @onclick="() => AddQuickNoteAsync(quickTemplate)"
+                                        @onclick:stopPropagation="true">
+                                    @quickTemplate
+                                </button>
+                            }
+                        </div>
+                        <button type="button"
+                                class="panel-picker-backdrop"
+                                @onclick="() => _showQuickNoteDropdown = false"
+                                aria-label="Schließen"></button>
+                    }
+                </div>
+            }
+        </div>
+        <button type="button"
+                class="note-composer-send"
+                @onclick="SubmitNoteAsync"
+                disabled="@(string.IsNullOrWhiteSpace(_newNoteText) || string.IsNullOrWhiteSpace(_newNoteSourceId))"
+                title="Hinzufügen (Strg+Enter)"
+                aria-label="Notiz oder Funkspruch hinzufügen">
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+        </button>
     </div>
 </div>
 
@@ -160,7 +213,91 @@
     private string _newNoteText = string.Empty;
     private string _newNoteType = "Notiz";
     private string _newNoteSourceId = "einsatzleitung";
+    private bool _sourceMenuOpen;
+    private int _activeSourceIndex;
     private bool _showQuickNoteDropdown;
+
+    private List<(string Id, string Name)> GetSourceOptions()
+    {
+        var options = new List<(string Id, string Name)> { ("einsatzleitung", "Einsatzleitung (EL)") };
+        options.AddRange(Teams
+            .OrderBy(team => team.TeamName)
+            .Select(team => (team.TeamId, team.TeamName)));
+        return options;
+    }
+
+    private string GetSelectedSourceName() =>
+        _newNoteSourceId == "einsatzleitung"
+            ? "Einsatzleitung (EL)"
+            : Teams.FirstOrDefault(team => team.TeamId == _newNoteSourceId)?.TeamName ?? "Quelle wählen";
+
+    private void ToggleSourceMenu()
+    {
+        if (_sourceMenuOpen)
+        {
+            _sourceMenuOpen = false;
+            return;
+        }
+
+        SetActiveSourceToSelected();
+        _sourceMenuOpen = true;
+    }
+
+    private void SetActiveSourceToSelected()
+    {
+        var selectedIndex = GetSourceOptions().FindIndex(option => option.Id == _newNoteSourceId);
+        _activeSourceIndex = Math.Max(0, selectedIndex);
+    }
+
+    private void HandleSourceKeyDown(KeyboardEventArgs args)
+    {
+        var options = GetSourceOptions();
+        if (options.Count == 0)
+            return;
+
+        switch (args.Key)
+        {
+            case "ArrowDown":
+                if (!_sourceMenuOpen)
+                {
+                    SetActiveSourceToSelected();
+                    _sourceMenuOpen = true;
+                }
+                else
+                {
+                    _activeSourceIndex = (_activeSourceIndex + 1) % options.Count;
+                }
+                break;
+            case "ArrowUp":
+                if (!_sourceMenuOpen)
+                {
+                    SetActiveSourceToSelected();
+                    _sourceMenuOpen = true;
+                }
+                else
+                {
+                    _activeSourceIndex = (_activeSourceIndex + options.Count - 1) % options.Count;
+                }
+                break;
+            case "Enter":
+            case " ":
+                if (_sourceMenuOpen)
+                    SelectSource(options[Math.Clamp(_activeSourceIndex, 0, options.Count - 1)].Id);
+                else
+                    ToggleSourceMenu();
+                break;
+            case "Escape":
+            case "Tab":
+                _sourceMenuOpen = false;
+                break;
+        }
+    }
+
+    private void SelectSource(string sourceId)
+    {
+        _newNoteSourceId = sourceId;
+        _sourceMenuOpen = false;
+    }
 
     private async Task SubmitNoteAsync()
     {

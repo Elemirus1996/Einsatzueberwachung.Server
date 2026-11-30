@@ -1314,38 +1314,77 @@
     margin-bottom: var(--s3);
 }
 
+.el-note-composer-toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s1);
+}
+
 .el-note-prefix-row {
     display: flex;
-    gap: var(--s1);
+    gap: 3px;
     flex-wrap: wrap;
-    margin-bottom: var(--s2);
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
 }
 
 .el-prefix-btn {
-    padding: var(--control-padding-block) var(--control-padding-inline);
-    border-radius: var(--r-sm);
-    border: 1px solid var(--funk-bezel-stark);
-    background: var(--funk-platte-tief);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
     font-family: inherit;
-    font-size: var(--control-font-size);
-    line-height: var(--control-line-height);
+    font-size: 10.5px;
+    line-height: 1.2;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
     cursor: pointer;
-    min-width: var(--control-size);
-    min-height: var(--control-size);
+    min-width: var(--el-composer-tool-size, 26px);
+    min-height: var(--el-composer-tool-size, 26px);
     color: var(--funk-vermerk);
     -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-.el-prefix-active {
+.el-prefix-btn:hover {
+    background: var(--funk-bezel-soft);
+    color: var(--funk-inschrift);
+}
+
+.el-prefix-btn:focus-visible {
+    outline: 2px solid var(--funk-aktion);
+    outline-offset: 1px;
+}
+
+.el-prefix-active,
+.el-prefix-btn.el-prefix-active {
     background: var(--funk-anthrazit);
     border-color: var(--funk-anthrazit);
     color: var(--funk-on-anthrazit);
 }
 
-.el-note-input-row { display: flex; gap: var(--s2); align-items: stretch; }
+[data-bs-theme="dark"] .el-dashboard .el-prefix-btn.el-prefix-active,
+.el-dashboard.el-dark .el-prefix-btn.el-prefix-active {
+    background: color-mix(in srgb, var(--funk-aktion) 22%, var(--funk-anthrazit));
+    border-color: var(--funk-aktion);
+    color: var(--funk-on-anthrazit);
+}
+
+@media (prefers-color-scheme: dark) {
+    .el-dashboard:not(.el-light) .el-prefix-btn.el-prefix-active {
+        background: color-mix(in srgb, var(--funk-aktion) 22%, var(--funk-anthrazit));
+        border-color: var(--funk-aktion);
+        color: var(--funk-on-anthrazit);
+    }
+}
 
 .el-textarea {
     flex: 1;
@@ -1369,10 +1408,41 @@
 }
 
 .el-btn-send {
-    padding: var(--control-padding-block) var(--control-padding-inline);
-    min-width: var(--control-size);
-    min-height: var(--control-size);
-    border-radius: var(--r-sm);
+    flex: 0 0 auto;
+    margin-left: auto;
+    align-self: flex-end;
+    padding: 0;
+    width: var(--el-composer-tool-size, 26px);
+    height: var(--el-composer-tool-size, 26px);
+    min-width: var(--el-composer-tool-size, 26px);
+    min-height: var(--el-composer-tool-size, 26px);
+    border-radius: var(--r-md);
+    font-size: 12px;
+}
+
+.el-note-composer .el-btn-send:disabled {
+    background: transparent;
+    border-color: transparent;
+    color: var(--funk-randnotiz);
+    opacity: 0.45;
+    box-shadow: none;
+}
+
+.el-note-composer .el-btn-send:not(:disabled) {
+    background: var(--funk-aktion);
+    border-color: var(--funk-aktion);
+    color: var(--theme-on-accent, #ffffff);
+}
+
+[data-intensity="dezent"] .el-note-composer .el-btn-send:not(:disabled) {
+    background: color-mix(in srgb, var(--funk-aktion) 12%, transparent);
+    border-color: color-mix(in srgb, var(--funk-aktion) 48%, var(--funk-bezel-stark));
+    color: var(--funk-aktion);
+}
+
+.el-note-composer .el-btn-send:focus-visible {
+    outline: 2px solid var(--funk-aktion);
+    outline-offset: 1px;
 }
 
 .el-notes-list { display: flex; flex-direction: column; gap: var(--s2); }
@@ -1826,24 +1896,27 @@
     background: color-mix(in srgb, currentColor 22%, transparent);
 }
 
-/* Mention-Input Override (::deep) */
-::deep .el-mention-input {
-    border: 1px solid var(--funk-bezel-stark) !important;
-    border-radius: var(--r-sm) !important;
-    padding: var(--control-padding-block) var(--control-padding-inline) !important;
+/* Mention-Input Override (::deep) im einheitlichen Composer */
+::deep .el-mention-input,
+::deep .el-mention-input:focus {
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 2px 4px !important;
     font-size: var(--control-input-font-size) !important;
-    line-height: var(--control-line-height) !important;
-    background: var(--funk-platte-tief) !important;
+    line-height: 1.4 !important;
+    background: transparent !important;
     color: var(--funk-inschrift) !important;
     font-family: inherit !important;
-    min-height: var(--control-size) !important;
+    min-height: calc(2 * 1.4em + 4px) !important;
     box-shadow: none !important;
-}
-::deep .el-mention-input:focus {
     outline: none !important;
-    border-color: var(--funk-aktion) !important;
-    background: var(--funk-platte) !important;
-    box-shadow: 0 0 0 2px var(--funk-aktion-glow) !important;
+    resize: none !important;
+    caret-color: var(--funk-aktion);
+}
+
+::deep .el-mention-input::placeholder {
+    color: var(--funk-vermerk) !important;
+    opacity: 1;
 }
 
 /* Empty States */
@@ -2419,10 +2492,50 @@
 .notizblock-mein-kopf i { color: var(--kreide); font-size: 12px; }
 
 .notizblock-mein-eingabe {
+    --el-composer-tool-size: 34px;
     display: flex;
     flex-direction: column;
-    gap: var(--s2);
+    gap: var(--s1);
     margin-left: 32px;
+    padding: var(--s2) var(--s2);
+    background: var(--funk-platte-tief);
+    border: 1px solid var(--funk-bezel-stark);
+    border-radius: var(--r-md);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+@media (pointer: fine) {
+    .notizblock-mein-eingabe {
+        --el-composer-tool-size: 26px;
+    }
+}
+
+:root[data-control-size-mode="compact"] .notizblock-mein-eingabe {
+    --el-composer-tool-size: 26px;
+}
+
+:root[data-control-size-mode="touch"] .notizblock-mein-eingabe {
+    --el-composer-tool-size: 36px;
+}
+
+.notizblock-mein-eingabe:focus-within {
+    background: var(--funk-platte);
+    border-color: var(--funk-aktion);
+    box-shadow: 0 0 0 2px var(--funk-aktion-glow);
+}
+
+[data-intensity="dezent"] .notizblock-mein-eingabe {
+    transition: none;
+}
+
+[data-intensity="dezent"] .notizblock-mein-eingabe:focus-within {
+    box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notizblock-mein-eingabe {
+        transition: none;
+    }
 }
 
 .notizblock-mein-liste {

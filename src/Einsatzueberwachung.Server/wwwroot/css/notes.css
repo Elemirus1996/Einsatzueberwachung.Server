@@ -158,66 +158,376 @@
     background: transparent;
 }
 
-.monitor-note-compose-controls {
-    align-items: end;
+/* ── Unified Note Composer (MonitorNotesPanel) ──────────────────────── */
+
+.note-composer {
+    --composer-tool-size: 34px;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.4rem 0.55rem;
+    background: var(--ui-form-bg);
+    border: 1px solid var(--ui-form-border);
+    border-radius: 8px;
+    color: var(--ui-form-text);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.monitor-note-source-field {
-    flex: 1 1 12rem;
+@media (pointer: fine) {
+    .note-composer {
+        --composer-tool-size: 26px;
+    }
+}
+
+:root[data-control-size-mode="compact"] .note-composer {
+    --composer-tool-size: 26px;
+}
+
+:root[data-control-size-mode="touch"] .note-composer {
+    --composer-tool-size: 36px;
+}
+
+.note-composer:focus-within {
+    background: var(--ui-form-focus-bg);
+    border-color: var(--ui-form-focus-border);
+    box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--ui-form-focus-border) 22%, transparent);
+}
+
+[data-intensity="dezent"] .note-composer {
+    transition: none;
+}
+
+[data-intensity="dezent"] .note-composer:focus-within {
+    box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .note-composer {
+        transition: none;
+    }
+}
+
+.note-composer-context {
+    display: flex;
+    align-items: center;
     min-width: 0;
 }
 
-.monitor-note-source-select {
+.note-composer-source-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    min-height: calc(var(--composer-tool-size) - 2px);
+    padding: 0.1rem 0.45rem;
+    border: 1px dashed var(--ui-border);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--ui-surface-2) 60%, transparent);
+    color: var(--ui-muted);
+    transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.note-composer-source-chip.open {
+    z-index: 21;
+}
+
+.note-composer-source-backdrop {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: default;
+}
+
+.note-composer-source-chip:hover,
+.note-composer-source-chip:focus-visible {
+    border-style: solid;
+    border-color: var(--ui-form-border);
+    background: var(--ui-surface-2);
+    color: var(--ui-text);
+}
+
+.note-composer-source-chip:focus-visible {
+    outline: 2px solid var(--ui-focus-outline);
+    outline-offset: 1px;
+}
+
+.note-composer-source-icon {
+    flex: 0 0 auto;
+    font-size: 0.78rem;
+    color: var(--ui-muted);
+    pointer-events: none;
+}
+
+.note-composer-source-caret {
+    flex: 0 0 auto;
+    font-size: 0.65rem;
+    color: var(--ui-muted);
+    pointer-events: none;
+}
+
+.note-composer-source-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ui-text);
+    font-size: var(--control-input-font-size);
+    font-weight: 500;
+    line-height: 1.25;
+    min-width: 0;
+    max-width: 100%;
+    cursor: pointer;
+}
+
+@media (pointer: fine) {
+    .note-composer-source-label {
+        font-size: var(--control-caption-font-size);
+    }
+}
+
+:root[data-control-size-mode="compact"] .note-composer-source-label {
+    font-size: var(--control-caption-font-size);
+}
+
+:root[data-control-size-mode="touch"] .note-composer-source-label {
+    font-size: max(0.875rem, 16px);
+}
+
+.note-composer-source-menu {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 0.3rem);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 100%;
+    width: max-content;
+    max-width: min(20rem, calc(100vw - 2rem));
+    max-height: min(18rem, 50vh);
+    padding: 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--ui-border);
+    border-radius: 7px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+}
+
+.note-composer-source-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     min-height: var(--control-size);
-    width: 100%;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--ui-text);
+    font-size: var(--control-caption-font-size);
+    line-height: 1.3;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.note-composer-source-option:hover,
+.note-composer-source-option.active {
+    background: var(--ui-surface-2);
+}
+
+.note-composer-source-option[aria-selected="true"] {
+    color: var(--theme-primary-text);
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .note-composer-source-option[aria-selected="true"] {
+    color: color-mix(in srgb, var(--theme-primary) 22%, var(--ui-text));
+}
+
+.note-composer-source-option:focus-visible {
+    outline: 2px solid var(--ui-focus-outline);
+    outline-offset: -2px;
 }
 
 .monitor-source-select {
     max-width: 12rem;
 }
 
-.monitor-note-submit-row {
-    align-items: stretch;
+.note-composer-toolbar {
     display: flex;
-    gap: 0.5rem;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.375rem;
 }
 
-.monitor-note-submit-row > .btn,
-.note-input-section .btn,
-.monitor-note-content > .btn-sm {
-    min-height: var(--control-size);
+.note-composer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .monitor-note-type-switch {
-    display: flex;
-    flex: 0 0 auto;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
 }
 
-.monitor-note-type-button {
-    min-height: var(--control-size);
-    padding-inline: var(--control-padding-inline);
+.note-composer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    min-height: var(--composer-tool-size);
+    min-width: var(--composer-tool-size);
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ui-muted);
+    font-size: var(--control-caption-font-size);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-.monitor-note-type-button.active {
+.note-composer-pill:hover {
+    background: var(--ui-surface-2);
+    color: var(--ui-text);
+}
+
+.note-composer-pill.active {
     border-color: var(--theme-primary-border);
-    background: var(--theme-primary-soft);
+    background: color-mix(in srgb, var(--theme-primary) 14%, var(--ui-surface-2));
     color: var(--theme-primary-text);
     font-weight: 600;
-    box-shadow: inset 0 0 0 1px var(--theme-primary-border);
 }
 
-.monitor-note-content > .btn-sm,
-.mon-anchor-quicknote > .btn {
+[data-bs-theme="dark"] .note-composer-pill.active {
+    background: color-mix(in srgb, var(--theme-primary) 22%, var(--ui-surface-2));
+    border-color: color-mix(in srgb, var(--theme-primary) 58%, var(--ui-border));
+    color: color-mix(in srgb, var(--theme-primary) 22%, var(--ui-text));
+}
+
+[data-intensity="dezent"] .note-composer-pill.active {
+    background: transparent;
+    border-color: var(--theme-primary-border);
+    color: var(--theme-primary-text);
+}
+
+[data-bs-theme="dark"][data-intensity="dezent"] .note-composer-pill.active,
+[data-intensity="dezent"] [data-bs-theme="dark"] .note-composer-pill.active {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--theme-primary) 45%, var(--ui-border));
+    color: color-mix(in srgb, var(--theme-primary) 18%, var(--ui-text));
+}
+
+.note-composer-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--composer-tool-size);
+    height: var(--composer-tool-size);
+    min-width: var(--composer-tool-size);
+    min-height: var(--composer-tool-size);
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--success-color);
+    font-size: 0.85rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.note-composer-icon-btn:hover,
+.note-composer-icon-btn[aria-expanded="true"] {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success-color);
+}
+
+.note-composer-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    margin-left: auto;
+    align-self: flex-end;
+    width: var(--composer-tool-size);
+    height: var(--composer-tool-size);
+    min-width: var(--composer-tool-size);
+    min-height: var(--composer-tool-size);
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 0.82rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.note-composer-send:disabled {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ui-muted);
+    opacity: 0.45;
+    cursor: default;
+    box-shadow: none;
+}
+
+.note-composer-send:not(:disabled) {
+    background: color-mix(in srgb, var(--theme-primary) var(--theme-button-fill), var(--ui-surface, #ffffff));
+    border-color: var(--theme-primary-border);
+    color: var(--theme-on-accent);
+}
+
+.note-composer-send:not(:disabled):hover {
+    background: color-mix(in srgb, var(--theme-primary) 100%, var(--ui-surface, #ffffff));
+    border-color: var(--theme-primary);
+    color: var(--theme-on-accent);
+}
+
+[data-intensity="dezent"] .note-composer-send:not(:disabled) {
+    background: color-mix(in srgb, var(--theme-primary) 12%, transparent);
+    border-color: var(--theme-primary-border);
+    color: var(--theme-primary-text);
+    box-shadow: none;
+}
+
+[data-bs-theme="dark"][data-intensity="dezent"] .note-composer-send:not(:disabled),
+[data-intensity="dezent"] [data-bs-theme="dark"] .note-composer-send:not(:disabled) {
+    background: color-mix(in srgb, var(--theme-primary) 20%, transparent);
+    border-color: color-mix(in srgb, var(--theme-primary) 52%, var(--ui-border));
+    color: color-mix(in srgb, var(--theme-primary) 20%, var(--ui-text));
+}
+
+[data-intensity="lebhaft"] .note-composer-send:not(:disabled) {
+    box-shadow: 0 2px 8px var(--theme-primary-shadow);
+}
+
+.note-composer-pill:focus-visible,
+.note-composer-icon-btn:focus-visible,
+.note-composer-send:focus-visible {
+    outline: 2px solid var(--ui-focus-outline);
+    outline-offset: 1px;
+}
+
+.monitor-note-content > .btn-sm {
+    min-height: var(--control-size);
     min-width: var(--control-size);
-}
-
-@media (max-width: 575.98px) {
-    .monitor-note-source-field {
-        flex-basis: 100%;
-    }
 }
 
 .note-header {
@@ -320,6 +630,33 @@
 
 .mention-container {
     position: relative;
+}
+
+textarea.mention-textarea-bare,
+textarea.mention-textarea-bare:focus {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    resize: none;
+}
+
+textarea.mention-textarea-bare {
+    width: 100%;
+    display: block;
+    padding: 0.125rem 0.2rem;
+    margin: 0;
+    min-height: calc(2 * 1.4em + 0.25rem);
+    font-size: var(--control-input-font-size);
+    line-height: 1.4;
+    color: inherit;
+    caret-color: var(--theme-primary);
+}
+
+textarea.mention-textarea-bare::placeholder {
+    color: var(--ui-muted);
+    opacity: 1;
 }
 
 .mention-dropdown {

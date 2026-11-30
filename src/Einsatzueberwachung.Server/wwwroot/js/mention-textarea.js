@@ -11,7 +11,13 @@ window.mentionTextarea.init = function (element, dotNetRef) {
     element._mentionDotNet = dotNetRef;
 
     element._mentionKeyHandler = function (e) {
-        if (!element._mentionDropdownOpen) return;
+        if (!element._mentionDropdownOpen) {
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === 'Enter') {
+                e.preventDefault();
+                dotNetRef.invokeMethodAsync('SubmitFromKeyboardAsync', element.value || '');
+            }
+            return;
+        }
 
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();

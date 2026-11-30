@@ -1,10 +1,10 @@
 @using Einsatzueberwachung.Server.Components
 
-<div class="mention-container">
+<div class="mention-container @(Borderless ? "mention-container-bare" : string.Empty)">
     <textarea @ref="_textareaRef"
               id="@Id"
               aria-label="@AccessibleLabel"
-              class="form-control @AdditionalClass"
+              class="@GetTextareaCssClass()"
               rows="@Rows"
               placeholder="@Placeholder"
               value="@Value"

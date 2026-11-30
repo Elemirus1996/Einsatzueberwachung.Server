@@ -57,6 +57,12 @@ public partial class MentionTextarea : ComponentBase, IAsyncDisposable
     /// <summary>Additional CSS class(es) applied to the textarea element.</summary>
     [Parameter] public string AdditionalClass { get; set; } = string.Empty;
 
+    /// <summary>Renders the textarea without its own border, background, shadow, or resize handle for unified composer containers.</summary>
+    [Parameter] public bool Borderless { get; set; }
+
+    /// <summary>Optional callback invoked when the user presses Ctrl+Enter (or Cmd+Enter) while the mention dropdown is closed.</summary>
+    [Parameter] public EventCallback OnSubmit { get; set; }
+
     private ElementReference _textareaRef;
     private DotNetObjectReference<MentionTextarea>? _dotNetRef;
 
@@ -196,6 +202,38 @@ public partial class MentionTextarea : ComponentBase, IAsyncDisposable
     public Task EscapeAsync()
     {
         return CloseSuggestionsAsync();
+    }
+
+    [JSInvokable]
+    public async Task SubmitFromKeyboardAsync(string currentValue)
+    {
+        if (_showDropdown || !OnSubmit.HasDelegate)
+            return;
+
+        var normalized = currentValue ?? string.Empty;
+        if (!string.Equals(Value, normalized, StringComparison.Ordinal))
+        {
+            Value = normalized;
+            await ValueChanged.InvokeAsync(normalized);
+        }
+
+        if (string.IsNullOrWhiteSpace(normalized))
+            return;
+
+        await OnSubmit.InvokeAsync();
+
+        if (_jsInitialized && string.IsNullOrEmpty(Value))
+        {
+            await JS.InvokeVoidAsync("mentionTextarea.setValueAndCaret", _textareaRef, string.Empty, 0);
+        }
+    }
+
+    internal string GetTextareaCssClass()
+    {
+        var baseClass = Borderless ? "form-control mention-textarea-bare" : "form-control";
+        return string.IsNullOrWhiteSpace(AdditionalClass)
+            ? baseClass
+            : $"{baseClass} {AdditionalClass.Trim()}";
     }
 
     // ── Private helpers ─────────────────────────────────────────────────────

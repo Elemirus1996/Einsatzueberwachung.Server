@@ -15,7 +15,8 @@
 }
 
 @supports (anchor-name: --a) {
-    .mon-anchor-quicknote > .btn { anchor-name: --picker-quicknote; }
+    .mon-anchor-quicknote > .btn,
+    .mon-anchor-quicknote > .note-composer-icon-btn { anchor-name: --picker-quicknote; }
 
     .mon-anchor-quicknote .panel-picker-dropdown {
         width: min(20rem, calc(100vw - 1rem));
