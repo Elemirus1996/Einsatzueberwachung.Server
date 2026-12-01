@@ -116,7 +116,7 @@
         <button type="button"
                 class="note-composer-send"
                 @onclick="SubmitNoteAsync"
-                disabled="@(string.IsNullOrWhiteSpace(_newNoteText) || string.IsNullOrWhiteSpace(_newNoteSourceId))"
+                disabled="@(string.IsNullOrWhiteSpace(_newNoteText) || !HasSelectedSource)"
                 title="Hinzufügen (Strg+Enter)"
                 aria-label="Notiz oder Funkspruch hinzufügen">
             <i class="bi bi-send-fill" aria-hidden="true"></i>
@@ -218,6 +218,17 @@
     private int _activeSourceIndex;
     private bool _showQuickNoteDropdown;
 
+    private bool HasSelectedSource => GetSourceOptions().Any(option => option.Id == _newNoteSourceId);
+
+    protected override void OnParametersSet()
+    {
+        if (!HasSelectedSource)
+            _newNoteSourceId = "einsatzleitung";
+
+        if (_sourceMenuOpen)
+            SetActiveSourceToSelected();
+    }
+
     private List<(string Id, string Name)> GetSourceOptions()
     {
         var options = new List<(string Id, string Name)> { ("einsatzleitung", "Einsatzleitung (EL)") };
@@ -302,7 +313,7 @@
 
     private async Task SubmitNoteAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newNoteText) || string.IsNullOrWhiteSpace(_newNoteSourceId))
+        if (string.IsNullOrWhiteSpace(_newNoteText) || !HasSelectedSource)
             return;
 
         await OnAddNote.InvokeAsync(new MonitorNoteSubmission(_newNoteText.Trim(), _newNoteSourceId, _newNoteType));
@@ -311,7 +322,7 @@
 
     private async Task AddQuickNoteAsync(string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text) || !HasSelectedSource)
             return;
 
         await OnAddQuickNote.InvokeAsync(new MonitorQuickNoteSubmission(text, _newNoteSourceId));

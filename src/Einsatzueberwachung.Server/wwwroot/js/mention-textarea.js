@@ -1,5 +1,17 @@
 window.mentionTextarea = window.mentionTextarea || {};
 
+// Keep handled combobox keys from also scrolling the page, while leaving Tab untouched.
+document.addEventListener('keydown', function (e) {
+    if (!(e.target instanceof Element) ||
+        !e.target.closest('.note-composer-source-chip[role="combobox"]')) {
+        return;
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === ' ') {
+        e.preventDefault();
+    }
+}, true);
+
 /**
  * Attaches a keydown interceptor to the textarea that handles dropdown navigation.
  * ArrowUp/Down, Enter and Escape are intercepted when the dropdown is open.

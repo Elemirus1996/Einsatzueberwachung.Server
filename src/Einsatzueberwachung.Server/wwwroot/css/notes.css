@@ -161,7 +161,7 @@
 /* ── Unified Note Composer (MonitorNotesPanel) ──────────────────────── */
 
 .note-composer {
-    --composer-tool-size: 34px;
+    --composer-tool-size: var(--control-size);
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -171,20 +171,6 @@
     border-radius: 8px;
     color: var(--ui-form-text);
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-@media (pointer: fine) {
-    .note-composer {
-        --composer-tool-size: 26px;
-    }
-}
-
-:root[data-control-size-mode="compact"] .note-composer {
-    --composer-tool-size: 26px;
-}
-
-:root[data-control-size-mode="touch"] .note-composer {
-    --composer-tool-size: 36px;
 }
 
 .note-composer:focus-within {
