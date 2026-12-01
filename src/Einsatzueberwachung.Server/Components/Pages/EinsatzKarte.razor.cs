@@ -92,6 +92,7 @@ public partial class EinsatzKarte
     // ELW-Position
     private bool _hasElwPosition = false;
     private bool _sidebarMinimized = false;
+    private bool _mobileMapOptionsOpen;
 
     // Collar-Tracking
     private List<Collar> _collars = new();
@@ -684,6 +685,7 @@ public partial class EinsatzKarte
 
     private async Task ToggleSidebar()
     {
+        _mobileMapOptionsOpen = false;
         _sidebarMinimized = !_sidebarMinimized;
         // CSS-Transition dauert 250ms – danach Kartengröße aktualisieren
         await Task.Delay(300);
@@ -867,6 +869,8 @@ public partial class EinsatzKarte
 
     private async Task SetSidebarTabAsync(string tab)
     {
+        _mobileMapOptionsOpen = false;
+
         // Aktiven Tab erneut klicken → Sidebar ein-/ausklappen
         if (tab == _activeSidebarTab && !_sidebarMinimized)
         {
@@ -883,6 +887,24 @@ public partial class EinsatzKarte
             await Task.Delay(300);
             await JSRuntime.InvokeVoidAsync("LeafletMap.invalidateSize", "einsatzMap");
         }
+        await ApplySidebarTabSelectionAsync(tab);
+    }
+
+    private void ToggleMobileMapOptions()
+    {
+        if (!_mobileMapOptionsOpen)
+        {
+            _mapContentMenuExpanded = false;
+            _mapTileMenuExpanded = false;
+            _mapGridMenuExpanded = false;
+        }
+
+        _mobileMapOptionsOpen = !_mobileMapOptionsOpen;
+        _sidebarMinimized = true;
+    }
+
+    private async Task ApplySidebarTabSelectionAsync(string tab)
+    {
         if (tab == "gps" && !_trackingVisible)
         {
             await ToggleTrackingLayer();
