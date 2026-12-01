@@ -148,6 +148,7 @@ public partial class EinsatzMonitor
     // Dashboard-Layout
     private List<DashboardPanelConfig> _currentLayout = new();
     private string? _tabletActivePanelId;
+    private bool _mobileSummaryActive;
     private bool _summaryGridCollapsed;
     private readonly HashSet<string> _expandedTeamIds = new();
     private TeamStatusFilter _teamStatusFilter = TeamStatusFilter.All;

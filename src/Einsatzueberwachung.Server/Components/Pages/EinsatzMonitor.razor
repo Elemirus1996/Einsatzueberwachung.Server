@@ -37,16 +37,38 @@
     }
     else
     {
+        var summaryPanels = _currentLayout
+            .Where(panel => panel.IsVisible && IsSummaryPanel(panel.PanelId))
+            .ToArray();
+        var workPanels = _currentLayout
+            .Where(panel => panel.IsVisible && !IsSummaryPanel(panel.PanelId))
+            .Where(panel => panel.PanelId != KnownPanels.Ressourcen || _appSettings.RessourcenverwaltungAktiv)
+            .ToArray();
+        var tabletPanels = workPanels
+            .OrderBy(panel => TabletPanelOrder(panel.PanelId))
+            .ToArray();
+        var activeTabletPanelId = tabletPanels
+            .FirstOrDefault(panel => panel.PanelId == _tabletActivePanelId)?.PanelId
+            ?? tabletPanels.FirstOrDefault(panel => panel.PanelId == KnownPanels.Teams)?.PanelId
+            ?? tabletPanels.FirstOrDefault()?.PanelId;
+        var mobileSummaryActive = summaryPanels.Length > 0
+            && (_mobileSummaryActive || tabletPanels.Length == 0);
+        var dashboardViewClass = summaryPanels.Length == 0
+            ? string.Empty
+            : mobileSummaryActive
+                ? "monitor-dashboard-grid--summary-active"
+                : "monitor-dashboard-grid--summary-work-active";
 
-    <main id="monitor-dashboard-grid" class="monitor-dashboard-grid" aria-label="Einsatz-Dashboard">
-        @if (_currentLayout.Any(p => p.IsVisible && IsSummaryPanel(p.PanelId)))
+    <main id="monitor-dashboard-grid" class="monitor-dashboard-grid @dashboardViewClass" aria-label="Einsatz-Dashboard">
+        @if (summaryPanels.Length > 0)
         {
-            <section class="monitor-summary-grid monitor-surface @(_summaryGridCollapsed ? "is-collapsed" : "")"
+            <section id="monitor-tablet-panel-info"
+                     class="monitor-summary-grid monitor-surface @(_summaryGridCollapsed ? "is-collapsed" : "") @(!mobileSummaryActive ? "monitor-summary-grid--mobile-hidden" : "")"
                      aria-label="Einsatzinformationen">
                 <div id="monitor-summary-tiles"
                      class="monitor-summary-grid-tiles"
                      hidden="@_summaryGridCollapsed">
-                    @foreach (var summaryPanel in _currentLayout.Where(panel => panel.IsVisible && IsSummaryPanel(panel.PanelId)))
+                    @foreach (var summaryPanel in summaryPanels)
                     {
                         @if (summaryPanel.PanelId == KnownPanels.EinsatzInfo)
                         {
@@ -108,33 +130,41 @@
             </section>
         }
 
-        @{
-            var workPanels = _currentLayout
-                .Where(panel => panel.IsVisible && !IsSummaryPanel(panel.PanelId))
-                .Where(panel => panel.PanelId != KnownPanels.Ressourcen || _appSettings.RessourcenverwaltungAktiv)
-                .ToArray();
-            var tabletPanels = workPanels
-                .OrderBy(panel => TabletPanelOrder(panel.PanelId))
-                .ToArray();
-            var activeTabletPanelId = tabletPanels
-                .FirstOrDefault(panel => panel.PanelId == _tabletActivePanelId)?.PanelId
-                ?? tabletPanels.FirstOrDefault(panel => panel.PanelId == KnownPanels.Teams)?.PanelId
-                ?? tabletPanels.FirstOrDefault()?.PanelId;
-        }
-
-        @if (tabletPanels.Length > 1)
+        @if (tabletPanels.Length > 1 || (summaryPanels.Length > 0 && tabletPanels.Length > 0))
         {
             <div class="monitor-tablet-tabs" role="group" aria-label="Lagebereiche">
+                @if (summaryPanels.Length > 0 && tabletPanels.Length > 0)
+                {
+                    <button id="monitor-tablet-tab-info"
+                            class="monitor-tablet-tab monitor-tablet-tab--summary @(mobileSummaryActive ? "is-active" : "")"
+                            type="button"
+                            aria-label="Einsatzinformationen"
+                            aria-pressed="@mobileSummaryActive.ToString().ToLowerInvariant()"
+                            aria-controls="monitor-tablet-panel-info"
+                            @onclick="() => SelectTabletPanel(MobileSummaryPanelId)">
+                        Info
+                    </button>
+                }
                 @foreach (var tabletPanel in tabletPanels)
                 {
-                    var isActive = tabletPanel.PanelId == activeTabletPanelId;
+                    var isActive = !mobileSummaryActive && tabletPanel.PanelId == activeTabletPanelId;
                     <button id="monitor-tablet-tab-@tabletPanel.PanelId"
                             class="monitor-tablet-tab @(isActive ? "is-active" : "")"
                             type="button"
+                            aria-label="@PanelLabel(tabletPanel.PanelId)"
+                            title="@PanelLabel(tabletPanel.PanelId)"
                             aria-pressed="@isActive.ToString().ToLowerInvariant()"
                             aria-controls="monitor-tablet-panel-@tabletPanel.PanelId"
                             @onclick="() => SelectTabletPanel(tabletPanel.PanelId)">
-                        @PanelLabel(tabletPanel.PanelId)
+                        <span class="monitor-tablet-tab-label-full">@PanelLabel(tabletPanel.PanelId)</span>
+                        @if (tabletPanel.PanelId == KnownPanels.Notizen)
+                        {
+                            <span class="monitor-tablet-tab-label-mobile">Notizen<br />&amp; Funk</span>
+                        }
+                        else
+                        {
+                            <span class="monitor-tablet-tab-label-mobile">@MobileTabletPanelLabel(tabletPanel.PanelId)</span>
+                        }
                     </button>
                 }
             </div>
@@ -149,7 +179,7 @@
             var dogHeatWarning = false;
             <div @key="panel.PanelId"
                  id="monitor-tablet-panel-@panel.PanelId"
-                 class="dashboard-panel-wrapper @(IsSummaryPanel(panel.PanelId) ? "dashboard-panel-wrapper--summary" : "") @(panel.PanelId == activeTabletPanelId ? "" : "monitor-tablet-panel-hidden")"
+                 class="dashboard-panel-wrapper @(IsSummaryPanel(panel.PanelId) ? "dashboard-panel-wrapper--summary" : "") @(panel.PanelId == activeTabletPanelId ? "" : "monitor-tablet-panel-hidden") @(mobileSummaryActive ? "monitor-tablet-panel-summary-hidden" : "")"
                  data-panel-id="@panel.PanelId">
                 <section class="dashboard-panel monitor-surface" aria-labelledby="panel-title-@panel.PanelId">
                     <div class="dashboard-panel-header @(panel.PanelId == KnownPanels.Teams && EinsatzService.Teams.Count > 0 ? "dashboard-panel-header--teams" : "") @(IsSummaryPanel(panel.PanelId) ? "dashboard-panel-header--summary" : "")">

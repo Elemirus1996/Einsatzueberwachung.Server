@@ -14,7 +14,10 @@ using Microsoft.JSInterop;
 namespace Einsatzueberwachung.Server.Components.Pages;
 
 public partial class EinsatzMonitor
-{    private void UpdateMissionTopbar()
+{
+    private const string MobileSummaryPanelId = "info";
+
+    private void UpdateMissionTopbar()
     {
         if (HasActiveEinsatz)
         {
@@ -61,6 +64,12 @@ public partial class EinsatzMonitor
     private static string PanelLabel(string panelId) =>
         KnownPanels.Labels.TryGetValue(panelId, out var label) ? label : panelId;
 
+    private static string MobileTabletPanelLabel(string panelId) => panelId switch
+    {
+        KnownPanels.Suchgebiete => "Gebiete",
+        _ => PanelLabel(panelId)
+    };
+
     private static int TabletPanelOrder(string panelId) => panelId switch
     {
         KnownPanels.Teams => 0,
@@ -71,6 +80,14 @@ public partial class EinsatzMonitor
 
     private void SelectTabletPanel(string panelId)
     {
+        if (panelId == MobileSummaryPanelId
+            && _currentLayout.Any(panel => panel.IsVisible && IsSummaryPanel(panel.PanelId)))
+        {
+            _mobileSummaryActive = true;
+            _summaryGridCollapsed = false;
+            return;
+        }
+
         if (_currentLayout.Any(panel =>
                 panel.IsVisible
                 && !IsSummaryPanel(panel.PanelId)
@@ -78,6 +95,7 @@ public partial class EinsatzMonitor
                 && panel.PanelId == panelId))
         {
             _tabletActivePanelId = panelId;
+            _mobileSummaryActive = false;
         }
     }
 

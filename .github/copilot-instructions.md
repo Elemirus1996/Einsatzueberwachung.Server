@@ -285,6 +285,7 @@ Bevor du Dateien löschst oder massive Refactorings durchführst, die das ganze 
 * [2026-11-16] - **Einsatzkontakte migrieren und durchreichen**: Polizei- und BOS-Kontakte gehören zum Einsatz, nicht zu einzelnen Vermissten. Alte aktive Snapshots beim Starten/Wiederherstellen einmalig in die Einsatzfelder übernehmen und markieren; Einsatzleitung und Einsatzmonitor lesen danach nur die Einsatzfelder. Alle neuen Kontaktfelder im Abschluss-Snapshot und in jedem Exportformat berücksichtigen und mit Regressionstests absichern.
 * [2026-11-16] - **Einsatzmonitor-Dialoge und Skripte**: Jede modale Oberfläche mit `role="dialog"`, `aria-modal`, `aria-labelledby` und verständlich beschrifteter Schließen-Aktion auszeichnen. Kein Inline-JavaScript in Razor; bestehende JS-Module wiederverwenden. Deutschen UI-Text mit korrekten Umlauten schreiben.
 * [2026-12-01] - **Desktop-Navigation nur per Toggle**: Eine eingeklappte Desktop-Sidebar darf sich nicht durch Hover oder `:focus-within` öffnen/erweitern. Den Zustand ausschließlich über den vorhandenen Toggle-Button ändern, damit Mausbewegungen keine ungewollte Navigation auslösen.
+* [2026-12-01] - **Mobile-Summary-Gridzeilen**: Scrollbare mobile Summary-Grids mit Kacheln variabler Inhaltshöhe brauchen `grid-auto-rows: max-content`; automatische Grid-Zeilen können die Kacheln sonst zusammendrücken und ihren Inhalt überlappen lassen. Die Kacheln im Browser mit langen Inhalten prüfen.
 
 ---
 
