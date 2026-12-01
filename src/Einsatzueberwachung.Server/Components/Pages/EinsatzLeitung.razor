@@ -779,31 +779,40 @@
                                 <span>Mein Notizblock</span>
                             </div>
 
-                            <div class="notizblock-mein-eingabe">
-                                <div class="el-note-prefix-row">
-                                    @foreach (var p in new[] { "", "Anruf", "Funk", "Wichtig" })
-                                    {
-                                        <button class="el-prefix-btn @(_elNotizPrefix == p ? "el-prefix-active" : "")"
-                                                @onclick="() => _elNotizPrefix = p">
-                                            @if (p == "Anruf") { <i class="bi bi-telephone-fill me-1"></i> }
-                                            else if (p == "Funk") { <i class="bi bi-broadcast me-1"></i> }
-                                            else if (p == "Wichtig") { <i class="bi bi-exclamation-triangle-fill me-1"></i> }
-                                            else { <i class="bi bi-pencil me-1"></i> }
-                                            @(p == "" ? "Notiz" : p)
-                                        </button>
-                                    }
-                                </div>
-                                <div class="el-note-input-row">
-                                    <MentionTextarea @bind-Value="_elNotizText"
-                                                     Mentions="_mentionSuggestions"
-                                                     Rows="3"
-                                                     Placeholder="Eigene Notiz · AT für Team-Erwähnung"
-                                                     AccessibleLabel="Eigene Notiz"
-                                                     AdditionalClass="el-mention-input" />
-                                    <button class="el-btn el-btn-primary el-btn-send"
+                            <div class="notizblock-mein-eingabe el-note-composer">
+                                <MentionTextarea @bind-Value="_elNotizText"
+                                                 Mentions="_mentionSuggestions"
+                                                 Rows="2"
+                                                 Borderless="true"
+                                                 FocusOnContainerClick="true"
+                                                 OnSubmit="AddElNotizAsync"
+                                                 Placeholder="Eigene Notiz · AT für Team-Erwähnung"
+                                                 AccessibleLabel="Eigene Notiz"
+                                                 AdditionalClass="el-mention-input" />
+                                <div class="el-note-composer-toolbar">
+                                    <div class="el-note-prefix-row" role="group" aria-label="Notiz-Kategorie">
+                                        @foreach (var p in new[] { "", "Anruf", "Funk", "Wichtig" })
+                                        {
+                                            var isSelected = _elNotizPrefix == p;
+                                            <button type="button"
+                                                    class="el-prefix-btn @(isSelected ? "el-prefix-active" : "")"
+                                                    aria-pressed="@isSelected"
+                                                    @onclick="() => _elNotizPrefix = p">
+                                                @if (p == "Anruf") { <i class="bi bi-telephone-fill" aria-hidden="true"></i> }
+                                                else if (p == "Funk") { <i class="bi bi-broadcast" aria-hidden="true"></i> }
+                                                else if (p == "Wichtig") { <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> }
+                                                else { <i class="bi bi-pencil" aria-hidden="true"></i> }
+                                                <span>@(p == "" ? "Notiz" : p)</span>
+                                            </button>
+                                        }
+                                    </div>
+                                    <button type="button"
+                                            class="el-btn el-btn-primary el-btn-send"
                                             @onclick="AddElNotizAsync"
-                                            disabled="@(string.IsNullOrWhiteSpace(_elNotizText))">
-                                        <i class="bi bi-send-fill"></i>
+                                            disabled="@(string.IsNullOrWhiteSpace(_elNotizText))"
+                                            title="Notiz hinzufügen (Strg+Enter)"
+                                            aria-label="Eigene Notiz hinzufügen">
+                                        <i class="bi bi-send-fill" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </div>
