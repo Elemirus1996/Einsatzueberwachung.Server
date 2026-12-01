@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-06-16T00:00:00Z",
+  "generatedAt": "2026-12-01T15:38:58Z",
   "title": "Design System: Einsatzüberwachung",
   "extensions": {
     "colorMeta": {
@@ -78,7 +78,8 @@
       { "name": "mention-pulse", "value": "mention-pulse 2.5s ease-out (expanding ring)", "purpose": "Scroll-to-mention highlight in notes/radio." }
     ],
     "breakpoints": [
-      { "name": "mobile", "value": "768px", "note": "max-width: sidebar collapse and mobile layout; control sizing follows the primary pointer." }
+      { "name": "mobile-navigation", "value": "768px", "note": "At and below this width the sidebar becomes a menu-controlled, full-width overlay." },
+      { "name": "compact-mission-bar", "value": "1024px", "note": "At and below this width the mission status and clock/actions reflow into two rows." }
     ]
   },
   "components": [
@@ -86,118 +87,123 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Default primary action; brand-filled and input-aware: 32px for a fine pointer, at least 44×44px for a coarse pointer.",
-      "html": "<button class=\"ds-btn-primary\"><i class=\"bi bi-play-fill\" aria-hidden=\"true\"></i> Team starten</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: var(--control-gap); min-width: var(--control-size); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--theme-primary-border); border-radius: 0.55rem; background: color-mix(in srgb, var(--theme-primary) var(--theme-button-fill), var(--ui-surface)); color: var(--theme-on-accent); font-size: var(--control-font-size); font-weight: 600; cursor: pointer; } .ds-btn-primary:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }"
+      "description": "Primary action using the active brand seed and shared pointer-aware control sizing.",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg> Team starten</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:var(--control-gap);min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:1px solid var(--theme-primary-border);border-radius:.55rem;background:color-mix(in srgb,var(--theme-primary) var(--theme-button-fill),var(--ui-surface));color:var(--theme-on-accent);font-size:var(--control-font-size);font-weight:600;transition:var(--theme-transition);cursor:pointer}.ds-btn-primary svg{width:1.1em;height:1.1em;fill:currentColor}.ds-btn-primary:hover,.ds-btn-primary:focus-visible{background:var(--theme-primary);border-color:color-mix(in srgb,var(--theme-primary) 85%,var(--ui-border));color:var(--theme-on-accent);box-shadow:0 0 0 .2rem color-mix(in srgb,var(--theme-primary) 20%,transparent)}.ds-btn-primary:focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Neutral secondary action; ink text kept off the accent so tinted fills stay legible.",
+      "description": "Neutral secondary action; text stays readable over the intensity-tuned secondary fill.",
       "html": "<button class=\"ds-btn-secondary\">Abbrechen</button>",
-      "css": ".ds-btn-secondary { min-width: var(--control-size); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--ui-border); border-radius: 0.55rem; background: color-mix(in srgb, var(--secondary-color) var(--theme-button-fill), var(--ui-surface)); color: var(--ui-text); font-size: var(--control-font-size); font-weight: 600; cursor: pointer; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary{min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:1px solid color-mix(in srgb,var(--secondary-color) var(--theme-intensity-border),var(--ui-border));border-radius:.55rem;background:color-mix(in srgb,var(--secondary-color) var(--theme-button-fill),var(--ui-surface));color:var(--ui-text);font-size:var(--control-font-size);font-weight:600;cursor:pointer}.ds-btn-secondary:hover{background:color-mix(in srgb,var(--secondary-color) 10%,transparent);border-color:var(--secondary-color);color:var(--secondary-color)}.ds-btn-secondary:focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px}"
     },
     {
       "name": "Theme Accent Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Signature expressive control: a primary→signal-red gradient with a tinted shadow. Flattens to a soft tint in 'dezent'.",
+      "description": "Signature expressive action: the primary-to-signal accent treatment is softened in dezent.",
       "html": "<button class=\"ds-accent-btn\">Einsatz starten</button>",
-      "css": ".ds-accent-btn { min-width: var(--control-size); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--theme-tertiary-border); border-radius: 8px; background: linear-gradient(135deg, color-mix(in srgb, var(--theme-primary) var(--theme-button-fill), var(--ui-surface)) 0%, color-mix(in srgb, var(--theme-tertiary) 22%, var(--ui-surface)) 100%); color: var(--theme-on-accent); font-size: var(--control-font-size); font-weight: 600; cursor: pointer; box-shadow: 0 2px 10px var(--theme-tertiary-shadow); } .ds-accent-btn:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }"
+      "css": ".ds-accent-btn{min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:1px solid var(--theme-tertiary-border);border-radius:8px;background:linear-gradient(135deg,color-mix(in srgb,var(--theme-primary) var(--theme-button-fill),var(--ui-surface)) 0%,color-mix(in srgb,var(--theme-tertiary) 22%,var(--ui-surface)) 100%);color:var(--theme-on-accent);font-size:var(--control-font-size);font-weight:600;box-shadow:0 2px 10px var(--theme-tertiary-shadow);cursor:pointer}.ds-accent-btn:hover{background:linear-gradient(135deg,var(--theme-primary) 0%,color-mix(in srgb,var(--theme-tertiary) 58%,var(--ui-surface)) 100%)}.ds-accent-btn:focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px}[data-intensity=\"dezent\"] .ds-accent-btn{color:var(--theme-primary-text);background:var(--theme-primary-soft);box-shadow:none}"
     },
     {
       "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Input-aware field with a blue focus glow; touch input text is at least 16 CSS px.",
+      "description": "Input-aware field with tokenized form colors and a visible focus treatment.",
       "html": "<label class=\"ds-label\">Einsatzort<input class=\"ds-input\" type=\"text\" placeholder=\"Adresse oder Koordinaten\" /></label>",
-      "css": ".ds-label { display: block; color: var(--ui-text); font-weight: 600; } .ds-input { display: block; width: 100%; margin-top: var(--control-gap); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); border: 1px solid var(--ui-form-border); border-radius: 8px; background: var(--ui-form-bg); color: var(--ui-form-text); font-size: var(--control-input-font-size); } .ds-input:focus-visible { outline: 2px solid var(--ui-form-focus-border); outline-offset: 2px; }"
+      "css": ".ds-label{display:block;color:var(--ui-text);font-weight:600}.ds-input{display:block;width:100%;margin-top:var(--control-gap);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:1px solid var(--ui-form-border);border-radius:8px;background:var(--ui-form-bg);color:var(--ui-form-text);font-size:var(--control-input-font-size)}.ds-input:focus-visible{border-color:var(--ui-form-focus-border);outline:2px solid var(--ui-form-focus-border);outline-offset:2px;box-shadow:0 0 0 .2rem rgba(74,168,255,.2)}"
     },
     {
       "name": "Checkbox",
       "kind": "input",
       "refersTo": "input",
-      "description": "Compact 18px visual indicator on every device; the associated label supplies the 32px fine-pointer or at least 44px touch/no-pointer target. Switch controls retain their separate pattern.",
-      "html": "<label class=\"form-check\"><input class=\"form-check-input\" type=\"checkbox\"><span class=\"form-check-label\">Suchgebiet abgeschlossen</span></label>",
-      "css": ".form-check-input[type=\"checkbox\"] { width: var(--checkbox-indicator-size); height: var(--checkbox-indicator-size); } .form-check-label { min-width: var(--control-size); min-height: var(--control-size); } .form-check-input[type=\"checkbox\"]:focus-visible { outline: 2px solid var(--ui-focus-outline); outline-offset: 2px; }"
+      "description": "Compact checkbox mark paired with a pointer-aware label target; switches remain a separate pattern.",
+      "html": "<label class=\"ds-check-row\"><input class=\"ds-checkbox\" type=\"checkbox\"><span>Suchgebiet abgeschlossen</span></label>",
+      "css": ".ds-check-row{display:flex;align-items:center;gap:var(--control-gap);min-width:var(--control-size);min-height:var(--control-size);color:var(--ui-text);font-size:var(--control-font-size);cursor:pointer}.ds-checkbox{flex:0 0 var(--checkbox-indicator-size);width:var(--checkbox-indicator-size);height:var(--checkbox-indicator-size);margin:0}.ds-checkbox:focus-visible{outline:2px solid var(--ui-focus-outline);outline-offset:2px}"
     },
     {
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Resting surface container with a themed gradient header. Flat in 'dezent'.",
-      "html": "<article class=\"ds-card\"><header class=\"ds-card__header\">Team 1 — Rex</header><div class=\"ds-card__body\">Flächensuche · Abschnitt Nord</div></article>",
-      "css": ".ds-card { border: 1px solid var(--ui-border, #d5deea); border-radius: var(--theme-border-radius, 10px); background: var(--ui-surface, #ffffff); box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; } .ds-card__header { padding: 1.25rem; border-bottom: 1px solid var(--ui-card-header-border, #d6dfeb); background: var(--ui-card-header-bg, linear-gradient(90deg, #f3f6fb 0%, #edf1f8 100%)); color: var(--ui-card-header-text, #2b3a4f); font: 600 1rem 'Segoe UI', sans-serif; } .ds-card__body { padding: 1.5rem; color: var(--ui-text, #1f2937); }"
+      "description": "Themed content card with a tokenized header and a deliberately independent baseline shadow.",
+      "html": "<article class=\"ds-card\"><header class=\"ds-card-header\">Team 1 — Rex</header><div class=\"ds-card-body\">Flächensuche · Abschnitt Nord</div></article>",
+      "css": ".ds-card{overflow:hidden;border:1px solid var(--ui-border);border-radius:var(--theme-border-radius);background:var(--ui-surface);box-shadow:0 2px 8px rgba(0,0,0,.1)}.ds-card-header{display:flex;align-items:center;justify-content:space-between;padding:.5rem 1rem;border-bottom:1px solid var(--ui-card-header-border);background:var(--ui-card-header-bg);color:var(--ui-card-header-text);font:600 var(--control-font-size) 'Segoe UI',sans-serif}.ds-card-body{padding:1rem;color:var(--ui-text)}[data-intensity=\"lebhaft\"] .ds-card{border-top:3px solid var(--theme-primary-border)}"
     },
     {
       "name": "Monitor Surface",
-      "kind": "container",
+      "kind": "custom",
       "refersTo": "card",
-      "description": "Shared token border and intensity-adaptive radius; surface fill follows content hierarchy.",
-      "html": "<section class=\"monitor-surface\" aria-label=\"Teamübersicht\">…</section>",
-      "css": ".monitor-surface { border: 1px solid var(--ui-border); border-radius: var(--theme-border-radius, 10px); }"
+      "description": "Shared monitor frame with a token border and intensity-adaptive radius.",
+      "html": "<section class=\"ds-monitor-surface\" aria-label=\"Teamübersicht\"><strong>Teamübersicht</strong></section>",
+      "css": ".ds-monitor-surface{border:1px solid var(--ui-border);border-radius:var(--theme-border-radius)}"
     },
     {
       "name": "Status Badge",
       "kind": "chip",
       "refersTo": "badge",
-      "description": "Pill status chip pairing color with an icon — never hue alone.",
-      "html": "<span class=\"ds-badge ds-badge--danger\"><i class=\"bi bi-exclamation-triangle-fill\" aria-hidden=\"true\"></i> Außerhalb Suchgebiet</span>",
-      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35em 0.7em; border-radius: 999px; font: 600 0.82rem 'Segoe UI', sans-serif; } .ds-badge--danger { background: color-mix(in srgb, var(--signal-danger-hue, #e12431) 92%, var(--ui-surface, #fff)); color: #ffffff; }"
+      "description": "Semantic pill that pairs its danger color with an explanatory icon and label.",
+      "html": "<span class=\"ds-badge ds-badge-danger\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 2 21h20L12 3zm0 5 1 7h-2l1-7zm0 10a1.2 1.2 0 1 0 0-2.4A1.2 1.2 0 0 0 12 18z\"/></svg> Außerhalb Suchgebiet</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:.35rem;padding:.35em .65em;border:1px solid var(--danger-border);border-radius:999px;background:var(--danger-fill);color:var(--danger-on-fill);font:600 .82rem 'Segoe UI',sans-serif}.ds-badge svg{width:1em;height:1em;fill:currentColor}"
     },
     {
-      "name": "Sidebar Nav Item (active)",
+      "name": "Responsive Sidebar Navigation",
       "kind": "nav",
       "refersTo": "navigation",
-      "description": "Command-rail link in active state: inset brand-tinted left bar + tinted background.",
-      "html": "<a class=\"ds-nav-item ds-nav-item--active\" href=\"#\"><i class=\"bi bi-broadcast\" aria-hidden=\"true\"></i><span>EinsatzMonitor</span></a>",
-      "css": ".ds-nav-item { display: inline-flex; align-items: center; gap: var(--control-gap); min-height: var(--control-size); padding: var(--control-padding-block) var(--control-padding-inline); color: var(--ui-sidebar-text); text-decoration: none; font-size: var(--control-font-size); font-weight: 500; } .ds-nav-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } .ds-nav-item--active { font-weight: 600; background: color-mix(in srgb, currentColor 18%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, currentColor 75%, transparent); }"
+      "description": "Collapsed desktop rail expands as a focusable overlay; the mobile menu restores every navigation label.",
+      "html": "<aside class=\"ds-sidebar\" data-collapsed=\"true\" data-open=\"false\"><button class=\"ds-menu-toggle\" type=\"button\" aria-label=\"Menü öffnen\" aria-expanded=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z\"/></svg></button><nav class=\"ds-sidebar-nav\" aria-label=\"Hauptnavigation\"><a class=\"ds-nav-link\" href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 2 11h2v10h6v-6h4v6h6V11h2L12 3z\"/></svg><span class=\"ds-nav-label\">Startseite</span></a><a class=\"ds-nav-link\" href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\"/></svg><span class=\"ds-nav-label\">Monitor</span></a></nav></aside>",
+      "css": ".ds-sidebar{position:relative;width:250px;height:100vh;background:var(--ui-sidebar-bg);color:var(--ui-sidebar-text)}.ds-sidebar-nav{display:flex;flex-direction:column;gap:var(--control-inset);height:calc(100% - var(--control-toolbar-min-size));overflow-y:auto;padding:var(--control-padding-block)}.ds-nav-link{display:flex;align-items:center;gap:var(--control-gap);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border-radius:4px;color:color-mix(in srgb,var(--ui-sidebar-text) 80%,transparent);font-size:var(--control-font-size);text-decoration:none}.ds-nav-link svg,.ds-menu-toggle svg{flex:0 0 1.5rem;width:1.5rem;height:1.5rem;fill:currentColor}.ds-nav-link:hover{background:color-mix(in srgb,var(--theme-primary) 16%,transparent);color:var(--ui-sidebar-text)}.ds-nav-link[aria-current=\"page\"]{background:var(--ui-nav-active-bg);color:var(--ui-nav-active-text);font-weight:600}.ds-nav-link:focus-visible,.ds-menu-toggle:focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px}.ds-menu-toggle{display:none;min-width:var(--control-size);min-height:var(--control-size);border:0;background:transparent;color:inherit}@media(min-width:768px){.ds-sidebar[data-collapsed=\"true\"]{width:56px}.ds-sidebar[data-collapsed=\"true\"] .ds-nav-label{width:0;max-width:0;overflow:hidden;opacity:0}.ds-sidebar[data-collapsed=\"true\"]:is(:hover,:focus-within){position:absolute;z-index:110;width:250px;box-shadow:var(--theme-card-shadow)}.ds-sidebar[data-collapsed=\"true\"]:is(:hover,:focus-within) .ds-nav-label{width:auto;max-width:200px;opacity:1}}@media(max-width:767.98px){.ds-sidebar{width:100%;height:auto}.ds-menu-toggle{display:inline-flex;align-items:center;justify-content:center}.ds-sidebar-nav{display:none;position:absolute;top:100%;right:0;left:0;z-index:110;width:100%;max-height:calc(100dvh - var(--control-toolbar-min-size));overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom);background:var(--ui-sidebar-bg);box-shadow:var(--theme-card-shadow)}.ds-sidebar[data-open=\"true\"] .ds-sidebar-nav{display:flex}.ds-sidebar .ds-nav-label{width:auto;max-width:200px;opacity:1}}"
     },
     {
-      "name": "Theme Alert",
+      "name": "Mission Topbar",
       "kind": "custom",
-      "refersTo": "card",
-      "description": "Inline informational callout tied to the active theme.",
-      "html": "<div class=\"ds-alert\"><i class=\"bi bi-info-circle-fill\" aria-hidden=\"true\"></i><div><strong>GPS-Halsband verbunden</strong><span class=\"ds-alert__text\">Live-Position wird auf der Karte angezeigt.</span></div></div>",
-      "css": ".ds-alert { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.75rem 0.9rem; border: 1px solid var(--theme-primary-border, #8a231d); border-radius: 8px; background: color-mix(in srgb, var(--theme-primary, #A72920) 12%, var(--ui-surface, #fff)); } .ds-alert i { margin-top: 0.1rem; color: var(--theme-primary-text, #A72920); } .ds-alert strong { display: block; color: var(--ui-text, #1f2937); } .ds-alert__text { color: var(--ui-muted, #617083); font-size: 0.82rem; }"
+      "refersTo": "mission-topbar",
+      "description": "Keeps live status, location, and elapsed time visible while grouping secondary actions into a responsive menu.",
+      "html": "<header class=\"ds-mission-topbar\" data-actions-open=\"true\"><div class=\"ds-mission-status\" aria-live=\"polite\"><span class=\"ds-status-pill\">3 laufend</span><span class=\"ds-mission-location\">Nordhang</span></div><div class=\"ds-mission-clock\"><span class=\"ds-duration\">01:24</span><time>14:35:12<small>01.12.2026</small></time></div><div class=\"ds-mission-actions\"><button class=\"ds-actions-trigger\" type=\"button\" aria-label=\"Einsatzaktionen öffnen\" aria-expanded=\"true\" aria-controls=\"ds-actions-menu\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1.7\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><circle cx=\"19\" cy=\"12\" r=\"1.7\"/></svg><span>Aktionen</span></button><div class=\"ds-actions-menu\" id=\"ds-actions-menu\" role=\"group\" aria-label=\"Aktionen\"><strong>Bereiche</strong><button type=\"button\">Karte</button><button type=\"button\">Teams</button><strong>Anzeige</strong><button type=\"button\">Darstellung ändern</button></div></div></header>",
+      "css": ".ds-mission-topbar{position:sticky;top:0;z-index:90;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:.75rem;min-height:var(--control-toolbar-min-size);padding:0 1rem;border-bottom:1px solid var(--ui-topbar-border);background:var(--ui-topbar-bg);color:var(--ui-text)}.ds-mission-status{display:flex;align-items:center;gap:var(--control-inset);min-width:0}.ds-status-pill{padding:.25rem .5rem;border-radius:999px;background:var(--success-soft);color:var(--success-color);white-space:nowrap}.ds-mission-location{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-mission-clock{display:flex;align-items:center;gap:var(--control-gap);font-family:ui-monospace,'SF Mono','Cascadia Code',monospace;font-variant-numeric:tabular-nums}.ds-mission-clock time{display:flex;flex-direction:column;align-items:flex-end;font-weight:700}.ds-mission-clock small{color:var(--ui-muted);font-size:.72rem}.ds-duration{padding:.25rem .6rem;border:1px solid color-mix(in srgb,var(--signal-warning-hue) 22%,var(--ui-topbar-border));border-radius:6px;background:color-mix(in srgb,var(--signal-warning-hue) 12%,var(--ui-topbar-bg));font-size:.88rem;font-weight:700}.ds-mission-actions{position:relative;justify-self:end;border-left:1px solid var(--ui-topbar-border);padding-left:var(--control-gap)}.ds-actions-trigger{display:flex;align-items:center;gap:var(--control-gap);min-width:var(--control-size);min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:1px solid var(--ui-border);border-radius:.55rem;background:transparent;color:var(--ui-text)}.ds-actions-trigger svg{width:1.25rem;height:1.25rem;fill:currentColor}.ds-actions-menu{position:absolute;top:calc(100% + var(--control-gap));right:0;z-index:var(--z-dropdown);display:none;flex-direction:column;gap:var(--control-inset);width:280px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow-y:auto;padding:var(--control-padding-inline);border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-surface);box-shadow:var(--theme-card-shadow)}.ds-mission-topbar[data-actions-open=\"true\"] .ds-actions-menu{display:flex}.ds-actions-menu strong{padding:0 var(--control-gap);color:var(--ui-muted);font-size:var(--control-caption-font-size);font-weight:400}.ds-actions-menu button{min-height:var(--control-size);padding:var(--control-padding-block) var(--control-padding-inline);border:0;background:transparent;color:var(--ui-text);text-align:left}@media(max-width:1023.98px){.ds-mission-topbar{grid-template-columns:minmax(0,1fr) var(--control-size);gap:var(--control-gap);padding:var(--control-padding-block) var(--control-padding-inline)}.ds-mission-status{grid-column:1/-1;grid-row:1;padding-bottom:var(--control-inset)}.ds-mission-clock{grid-column:1;grid-row:2;justify-self:start;min-width:0}.ds-mission-actions{position:static;grid-column:2;grid-row:2;border:0;padding:0}.ds-actions-trigger{justify-content:center;width:var(--control-size);padding:var(--control-padding-block)}.ds-actions-trigger span{display:none}.ds-actions-menu{top:calc(100% + var(--control-gap));right:var(--control-padding-inline);left:var(--control-padding-inline);width:auto;max-width:none;max-height:calc(100dvh - 10rem)}}"
     }
   ],
   "narrative": {
     "northStar": "Das Lagezentrum (The Situation Room)",
-    "overview": "A calm command surface. An Einsatzleiter in the ELW reads the whole operation at a glance while the interface stays composed until something genuinely demands a response. The same system folds down to a Hundeführer's phone in daylight without losing its vocabulary. The identity is not a fixed brand color — it is the architecture beneath it: operators choose a preset (NRW red, Ruhr blue) or a custom theme, and the surface re-derives from two seed colors through color-mix, on top of a three-step intensity engine (dezent / ausgewogen / lebhaft) and full light/dark theming.",
+    "overview": "This is a calm command surface. An Einsatzleiter in the ELW reads the whole operation at a glance — which team, which dog, which timer needs attention — while the interface stays composed until something genuinely demands a response. The same system folds down to a Hundeführer's phone in daylight without losing its vocabulary. Design serves the operation; it is a tool in a high-stakes moment, never a destination.\n\nThe system's identity is not a fixed brand color — it is the architecture beneath it. Operators choose a theme preset (NRW deep red, Ruhr blue) or define a custom one. Shared surfaces derive colors from the two seeds (--theme-primary, --theme-secondary) through color-mix. A visual-intensity engine supplies three presets: dezent (3px tokenized radii, no tokenized card shadow or transition), ausgewogen (8px radii and soft shadow), and lebhaft (14px radii and stronger fills and shadows). Light and dark themes are also supported. These tokens affect components that consume them, not every feature-specific surface.\n\nThe dedicated Einsatzleitung console keeps its own high-contrast, instrument-panel palette while using selected theme colors for action and alarm accents. Independent feature styles may retain their own values and treatments.\n\nIt explicitly rejects the generic Bootstrap admin template (stock card grids, no voice) and the playful, gamified consumer app (mascots, confetti, toy-rounded everything). Nothing here should add cognitive load or cry wolf in a high-stakes moment.",
     "keyCharacteristics": [
       "Token-derived, not hue-fixed — operator-themable primary/secondary, fixed signal anchors.",
       "Intensity-tunable — dezent / ausgewogen / lebhaft gate color, motion, shadow, and radius.",
       "Glanceable — status is shape and position before it is prose.",
       "Quiet by default — saturated color, motion, and audio are scarce escalation, not decoration.",
-      "Field-ready — pointer-aware 32px desktop / ≥44px touch targets, compact checkbox indicators, legible outdoors, full dark mode."
+      "Field-ready — pointer-aware controls (32px for a fine pointer; at least 44×44 CSS px for touch or no-pointer devices), legible outdoors, full dark mode.",
+      "Responsive command rail — desktop labels return on hover or keyboard focus; mobile keeps full navigation behind a menu control while the mission bar protects status, place, and time."
     ],
     "rules": [
-      { "name": "The Re-Derivation Rule", "body": "Never hardcode a hex value in a component. Every color comes from a token (--theme-*, --ui-*, --signal-*). If a new element breaks when the operator switches preset, toggles dark mode, or changes intensity, it is wrong.", "section": "colors" },
+      { "name": "The Re-Derivation Rule", "body": "For shared application surfaces, use the appropriate color tokens (`--theme-*`, `--ui-*`, `--signal-*`, and status `--*-*` tokens) rather than hardcoding palette colors. Keep feature-specific palettes explicit where the existing surface requires them.", "section": "colors" },
       { "name": "The Reserved-Brand Rule", "body": "The saturated brand primary appears on primary actions, current selection, and active state only — never as decoration. Headings use Heading Blue, not the brand.", "section": "colors" },
-      { "name": "The Fixed-Scale Rule", "body": "Type sizes are a fixed rem scale, never clamp()-fluid. Users work at a consistent DPI across desktop and mounted tablets.", "section": "typography" },
-      { "name": "The Input-Aware Control Rule", "body": "Use central --control-* size, padding, spacing and type tokens; do not hardcode component dimensions or enlarge text to enlarge targets. The primary fine pointer uses a 32 CSS-px standard height; coarse and no pointer use at least 44×44 CSS-px targets. The browser-local Appearance preference can override automatic sizing with compact (32px) or touch (at least 44px) tokens. Standard checkbox indicators stay at --checkbox-indicator-size (18 CSS px) while the associated label/wrapper provides the pointer-aware target; switches retain their own pattern. Touch input text is at least 16 CSS px. WCAG 2.2 AA SC 2.5.8 requires 24×24 CSS px or sufficient spacing unless an exception applies.", "section": "components" },
-      { "name": "The Supporting-Text Tiers Rule", "body": "Use shared monitor-text-secondary and monitor-text-caption roles for supporting details, metric labels, compact metadata, and transient status. Component styles control layout, not duplicate typography.", "section": "typography" },
-      { "name": "The Mono-For-Data Rule", "body": "JetBrains Mono is for machine-readable values only (times, coords, IDs, radio traffic). Never for prose, buttons, or non-data labels.", "section": "typography" },
-      { "name": "The Intensity-Gated Depth Rule", "body": "Any new shadow or glow must be expressed through the intensity tokens so dezent stays flat and lebhaft can amplify it.", "section": "elevation" }
+      { "name": "The Fixed-Scale Rule", "body": "Ordinary interface text uses role-based fixed sizes rather than viewport scaling. The home-page clock is a deliberate responsive display exception; control text remains tied to the control typography tokens.", "section": "typography" },
+      { "name": "The Supporting-Text Tiers Rule", "body": "Use the shared `.monitor-text-secondary` and `.monitor-text-caption` roles for secondary details and compact metadata; component styles should control layout, not redefine their typography.", "section": "typography" },
+      { "name": "The Mono-For-Data Rule", "body": "In the shared application, use JetBrains Mono for machine-readable values (times, coordinates, IDs, radio traffic), not generic prose or controls. The dedicated Einsatzleitung console is the existing intentional exception and uses the mono face throughout.", "section": "typography" },
+      { "name": "The Intensity-Gated Depth Rule", "body": "Any new shadow or glow must be expressed through the intensity tokens (`--theme-card-shadow`, `--theme-intensity-shadow`) so `dezent` stays truly flat and `lebhaft` can amplify it. Don't bolt on a literal `box-shadow` that ignores the engine.", "section": "elevation" },
+      { "name": "The Adaptive-Radius Rule", "body": "Use `--theme-border-radius` for shared surfaces that participate in the intensity system. Preserve fixed radii on established controls and feature-specific surfaces unless their implementation is deliberately being changed.", "section": "components" }
     ],
     "dos": [
-      "Do drive every color from tokens (--theme-*, --ui-*, --signal-*) so operator presets, custom themes, dark mode, and intensity all keep working. Test a new screen under NRW + Ruhr + dark + each intensity.",
+      "Do drive shared application colors from tokens (--theme-*, --ui-*, --signal-*) so operator presets, custom themes, dark mode, and intensity keep working. Preserve explicit feature palettes where already established. Test new shared screens under NRW + Ruhr + dark + each intensity.",
       "Do pair every status color with a second channel — icon, shape, label, or position — so red/green-deficient users and a phone in sunlight read the same state. The Grün→Orange→Rot timer is the test case.",
       "Do keep the saturated brand primary scarce: actions, current selection, and alarm only.",
-      "Do gate new shadows and motion behind the intensity engine so dezent stays flat and silent.",
-      "Do keep pointer-aware targets on the central size tokens; allow the browser-local Appearance preference to override automatic sizing, while keeping body/muted text ≥4.5:1.",
-      "Do keep checkbox indicators compact and use the associated label/wrapper to supply the active pointer's target size.",
-      "Do use JetBrains Mono for data (times, coordinates, IDs, radio log) and the system sans for everything else."
+      "Do gate new shared-surface shadows and motion behind the intensity engine so dezent stays flat and quiet.",
+      "Do keep touch targets ≥44×44 CSS px; for fine pointers keep standard controls at 32px and meet WCAG 2.2 AA's 24×24 CSS px minimum or spacing exception. Maintain body/muted text ≥4.5:1, especially in the mobile field views.",
+      "Do keep standard checkbox indicators compact and enlarge their associated clickable labels or wrappers instead; preserve a visible keyboard-focus indicator.",
+      "Do use JetBrains Mono for data (times, coordinates, IDs, radio log) and the system sans for shared UI; the dedicated Einsatzleitung console is the existing mono UI exception.",
+      "Do preserve the mission topbar's status/place-first hierarchy at compact widths and put secondary controls behind its labeled actions trigger.",
+      "Do keep desktop sidebar labels discoverable by both pointer hover and keyboard focus; the collapsed rail must not push the main content when it previews its full width."
     ],
     "donts": [
-      "Don't hardcode hex values in components or bypass the token layers; it breaks theming and dark mode.",
-      "Don't scale checkbox indicators to the button/control size; use --checkbox-indicator-size for the indicator and --control-size for its hit area.",
+      "Don't hardcode shared application palette colors in components or bypass the token layers; it breaks theming and dark mode. Preserve established feature-specific palettes.",
+      "Don't hardcode control sizes, padding or font sizes in components, or enlarge text to enlarge a control; use the central control and typography tokens.",
+      "Don't scale a checkbox indicator to the full button/control size; use --checkbox-indicator-size for its appearance and --control-size for its hit area.",
       "Don't rely on color alone to convey team, dog, or timer state.",
       "Don't use the brand red (or any seed) as decoration, or color headings with it — headings are blue.",
       "Don't ship blinking/pulsing alerts without a prefers-reduced-motion equivalent that mirrors dezent.",
       "Don't reach for a modal as the first answer; exhaust inline and progressive disclosure first.",
+      "Don't compress mission status, location, and elapsed time into the same row as every action.",
       "Don't let it drift toward a generic Bootstrap admin template or a playful, gamified consumer app."
     ]
   }
