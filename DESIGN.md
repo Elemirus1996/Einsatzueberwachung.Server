@@ -230,10 +230,10 @@ below the sidebar header. It restores labels even when the desktop rail was coll
 height is viewport-bounded with internal scrolling and safe-area padding.
 
 The sticky mission topbar keeps the live status and location ahead of the clock and duration.
-At tablet widths and below, it reflows into two rows: status and place on top, clock/duration and
-the actions trigger below. The action label gives way to an icon at this width; the grouped menu
-opens within the available viewport width instead of squeezing low-frequency controls into the
-status line.
+At tablet widths, status/place, clock/duration, and the actions trigger share one compact row.
+The place text truncates before the clock or actions are pushed onto another row. The action label
+gives way to an icon, and the grouped menu opens within the available viewport width. On phone
+widths, the clock is hidden to preserve the single status/actions row.
 
 Control sizing follows the primary pointer, not the viewport: fine-pointer devices use a 32px
 minimum control height, while coarse-pointer and no-pointer devices use at least 44×44 CSS px

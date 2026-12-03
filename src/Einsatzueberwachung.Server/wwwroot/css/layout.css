@@ -600,6 +600,12 @@ main,
     text-align: right;
 }
 
+.mission-topbar-duration,
+.mission-topbar-time-block {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 .mission-topbar-time-block .time-display {
     font-size: 1.05rem;
     font-weight: 700;
@@ -963,32 +969,44 @@ main,
 
 @media (max-width: 1023px) {
     .mission-topbar {
-        grid-template-columns: minmax(0, 1fr) var(--control-size);
+        grid-template-columns: minmax(0, 1fr) auto auto;
         gap: var(--control-gap);
         padding: var(--control-padding-block) var(--control-padding-inline);
     }
 
     .mission-status-strip {
-        grid-column: 1 / -1;
+        grid-column: 1;
         grid-row: 1;
-        column-gap: var(--control-gap);
-        row-gap: var(--control-inset);
-        padding-bottom: var(--control-inset);
+        flex-wrap: nowrap;
+        column-gap: var(--control-inset);
+        row-gap: 0;
+        padding-bottom: 0;
+        overflow: hidden;
     }
 
-    /* Status and location stay above the compact clock/actions row. */
+    .mission-status-strip .badge {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .mission-status-location {
+        flex: 1 1 4rem;
+        min-width: 0;
+    }
+
+    /* Keep status, clock and actions on one compact tablet row. */
     .mission-topbar-clock {
-        grid-column: 1;
-        grid-row: 2;
-        justify-self: start;
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
         min-width: 0;
         gap: var(--control-gap);
         font-size: 0.88rem;
     }
 
     .mission-topbar-actions {
-        grid-column: 2;
-        grid-row: 2;
+        grid-column: 3;
+        grid-row: 1;
         justify-self: end;
         position: static;
         border-left: none;
@@ -1017,10 +1035,6 @@ main,
         max-height: calc(100dvh - 10rem);
     }
 
-    .mission-status-location {
-        max-width: min(220px, 100%);
-        min-width: 0;
-    }
 }
 
 @media (max-width: 767.98px) {

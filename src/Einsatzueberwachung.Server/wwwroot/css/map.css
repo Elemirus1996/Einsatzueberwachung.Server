@@ -444,6 +444,15 @@ main:has(.map-page-layout) {
     display: none;
 }
 
+.map-content .map-sidebar > .sidebar-vtab-strip {
+    gap: var(--control-gap);
+}
+
+.map-content .map-sidebar .sidebar-vtab-strip .sidebar-vtab {
+    gap: var(--control-inset);
+    padding-block: var(--control-inset);
+}
+
 .sidebar-mini-item .color-box {
     width: 14px;
     height: 14px;
