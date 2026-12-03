@@ -708,6 +708,25 @@ main:has(.map-page-layout) {
     overflow-x: hidden;
 }
 
+.map-floating-controls.desktop-hidden {
+    display: none;
+}
+
+.map-main .sidebar-vtab.map-desktop-options-toggle {
+    position: absolute;
+    right: var(--control-padding-inline);
+    bottom: calc(var(--control-size) + var(--control-gap));
+    z-index: 420;
+    border-color: var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+}
+
+.map-main .sidebar-vtab.map-desktop-options-toggle:hover {
+    background: color-mix(in srgb, var(--theme-primary) 8%, var(--ui-surface));
+    color: var(--ui-text);
+}
+
 .map-control-panel {
     pointer-events: auto;
 }
@@ -985,6 +1004,10 @@ main:has(.map-page-layout) {
     }
 
     .map-floating-controls {
+        display: none;
+    }
+
+    .map-desktop-options-toggle {
         display: none;
     }
 

@@ -134,6 +134,7 @@ public partial class EinsatzKarte
     private bool _mapTileMenuExpanded;
     private bool _mapGridMenuExpanded;
     private bool _mapContentMenuExpanded = true;
+    private bool _desktopMapOptionsVisible;
 
     // Referenz auf KartePunkteTab für JSInvokable-Callbacks
     private KartePunkteTab? _punkteTab;
@@ -901,6 +902,11 @@ public partial class EinsatzKarte
 
         _mobileMapOptionsOpen = !_mobileMapOptionsOpen;
         _sidebarMinimized = true;
+    }
+
+    private void ToggleDesktopMapOptions()
+    {
+        _desktopMapOptionsVisible = !_desktopMapOptionsVisible;
     }
 
     private async Task ApplySidebarTabSelectionAsync(string tab)
