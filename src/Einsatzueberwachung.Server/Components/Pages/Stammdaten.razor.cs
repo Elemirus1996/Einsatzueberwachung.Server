@@ -2,7 +2,6 @@ using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
 using Einsatzueberwachung.Domain.Models.Enums;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 
 namespace Einsatzueberwachung.Server.Components.Pages;
@@ -10,8 +9,6 @@ namespace Einsatzueberwachung.Server.Components.Pages;
 public partial class Stammdaten
 {
     [Inject] private IMasterDataService MasterDataService { get; set; } = default!;
-    [Inject] private IExcelExportService ExcelExportService { get; set; } = default!;
-    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "tab")]
@@ -30,21 +27,27 @@ public partial class Stammdaten
     private int _personalCount;
     private int _dogCount;
     private int _droneCount;
-    private bool _isImporting;
-    private string _status = string.Empty;
-    private string _activeTab = "personal";
-    private List<PersonalEntry> _personal = new();
-    private List<DogEntry> _dogs = new();
-    private List<DroneEntry> _drones = new();
-    private PersonalEntry _personalDraft = new();
-    private DogEntry _dogDraft = new();
-    private DroneEntry _droneDraft = new();
-    private string? _editingPersonalId;
-    private string? _editingDogId;
-    private string? _editingDroneId;
-    private bool _showCreatePersonalModal;
-    private bool _showCreateDogModal;
-    private bool _showCreateDroneModal;
+    internal IMasterDataService MasterDataServiceInternal
+    {
+        get => MasterDataService;
+        set => MasterDataService = value;
+    }
+
+    internal string _status = string.Empty;
+    internal string _modalError = string.Empty;
+    internal string _activeTab = "personal";
+    internal List<PersonalEntry> _personal = new();
+    internal List<DogEntry> _dogs = new();
+    internal List<DroneEntry> _drones = new();
+    internal PersonalEntry _personalDraft = new();
+    internal DogEntry _dogDraft = new();
+    internal DroneEntry _droneDraft = new();
+    internal string? _editingPersonalId;
+    internal string? _editingDogId;
+    internal string? _editingDroneId;
+    internal bool _showPersonalModal;
+    internal bool _showDogModal;
+    internal bool _showDroneModal;
     private string? _pendingHighlightScrollId;
     private string? _lastScrolledHighlightId;
 
@@ -83,7 +86,7 @@ public partial class Stammdaten
     private static bool IsValidEntityId(string id) =>
         id.Length <= 64 && id.AsSpan().IndexOfAnyExcept("0123456789abcdefABCDEF-".AsSpan()) == -1;
 
-    private async Task RefreshAsync()
+    internal async Task RefreshAsync()
     {
         _personal = await MasterDataService.GetPersonalListAsync();
         _dogs = await MasterDataService.GetDogListAsync();
@@ -93,54 +96,6 @@ public partial class Stammdaten
         _personalCount = _personal.Count;
         _dogCount = _dogs.Count;
         _droneCount = _drones.Count;
-    }
-
-    private async Task HandleImportAsync(InputFileChangeEventArgs args)
-    {
-        var file = args.File;
-        if (file is null)
-        {
-            _status = "Keine Datei ausgewählt.";
-            return;
-        }
-
-        if (!file.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
-        {
-            _status = "Bitte eine .xlsx Datei auswählen.";
-            return;
-        }
-
-        _isImporting = true;
-        _status = "Import läuft …";
-
-        try
-        {
-            await using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-            using var memory = new MemoryStream();
-            await stream.CopyToAsync(memory);
-
-            var importResult = await ExcelExportService.ImportStammdatenAsync(memory.ToArray());
-            if (!importResult.Success)
-            {
-                _status = importResult.Message;
-                return;
-            }
-
-            var warningInfo = importResult.Warnings.Count > 0
-                ? $" Warnungen: {importResult.Warnings.Count}."
-                : string.Empty;
-
-            _status = $"Import abgeschlossen: {importResult.TotalImported} importiert, {importResult.TotalSkipped} übersprungen.{warningInfo}";
-            await RefreshAsync();
-        }
-        catch (Exception ex)
-        {
-            _status = $"Fehler beim Import: {ex.Message}";
-        }
-        finally
-        {
-            _isImporting = false;
-        }
     }
 
     private string GetPersonalName(string personalId)
@@ -167,23 +122,45 @@ public partial class Stammdaten
         return string.IsNullOrWhiteSpace(result) ? "-" : result;
     }
 
-    private string GetDownloadUrl(string relativePath)
-    {
-        return new Uri(new Uri(Navigation.BaseUri), relativePath.TrimStart('/')).ToString();
-    }
-
-    private void SetActiveTab(string tab)
+    internal void SetActiveTab(string tab)
     {
         _activeTab = tab;
     }
 
     private string GetTabButtonClass(string tab)
     {
-        return _activeTab == tab ? "btn-primary" : "btn-outline-secondary";
+        return _activeTab == tab ? "btn-primary is-active" : "btn-outline-secondary";
     }
 
     private string GetTabPaneClass(string tab)
     {
         return _activeTab == tab ? string.Empty : "d-none";
+    }
+
+    internal string GetCreateButtonLabel() => _activeTab switch
+    {
+        "dogs" => "Hund anlegen",
+        "drones" => "Drohne anlegen",
+        "checklists" => "Checkliste anlegen",
+        _ => "Personal anlegen"
+    };
+
+    internal void OpenActiveTabCreateModal()
+    {
+        switch (_activeTab)
+        {
+            case "dogs":
+                OpenCreateDogModal();
+                break;
+            case "drones":
+                OpenCreateDroneModal();
+                break;
+            case "checklists":
+                OpenCreateChecklistTemplateModal();
+                break;
+            default:
+                OpenCreatePersonalModal();
+                break;
+        }
     }
 }

@@ -5,11 +5,11 @@ namespace Einsatzueberwachung.Server.Components.Pages;
 
 public partial class Stammdaten
 {
-    private async Task SaveDogAsync()
+    internal async Task SaveDogAsync()
     {
         if (string.IsNullOrWhiteSpace(_dogDraft.Name) || string.IsNullOrWhiteSpace(_dogDraft.Rasse))
         {
-            _status = "Hundename und Rasse sind erforderlich.";
+            _modalError = "Hundename und Rasse sind erforderlich.";
             return;
         }
 
@@ -17,7 +17,6 @@ public partial class Stammdaten
         {
             await MasterDataService.AddDogAsync(CloneDog(_dogDraft));
             _status = "Hund angelegt.";
-            _showCreateDogModal = false;
         }
         else
         {
@@ -25,15 +24,17 @@ public partial class Stammdaten
             _status = "Hund gespeichert.";
         }
 
-        ResetDogForm();
+        CloseDogModal();
         await RefreshAsync();
     }
 
-    private void EditDog(string id)
+    internal void EditDog(string id)
     {
         var dog = _dogs.First(entry => entry.Id == id);
         _editingDogId = id;
         _dogDraft = CloneDog(dog);
+        _modalError = string.Empty;
+        _showDogModal = true;
     }
 
     private async Task DeleteDogAsync(string id)
@@ -41,7 +42,7 @@ public partial class Stammdaten
         await MasterDataService.DeleteDogAsync(id);
         if (_editingDogId == id)
         {
-            ResetDogForm();
+            CloseDogModal();
         }
 
         _status = "Hund gelöscht.";
@@ -52,6 +53,7 @@ public partial class Stammdaten
     {
         _editingDogId = null;
         _dogDraft = new DogEntry();
+        _modalError = string.Empty;
     }
 
     private void ToggleDogSpecialization(DogSpecialization specialization, bool enabled)
@@ -64,12 +66,12 @@ public partial class Stammdaten
     private void OpenCreateDogModal()
     {
         ResetDogForm();
-        _showCreateDogModal = true;
+        _showDogModal = true;
     }
 
-    private void CloseCreateDogModal()
+    private void CloseDogModal()
     {
-        _showCreateDogModal = false;
+        _showDogModal = false;
         ResetDogForm();
     }
 

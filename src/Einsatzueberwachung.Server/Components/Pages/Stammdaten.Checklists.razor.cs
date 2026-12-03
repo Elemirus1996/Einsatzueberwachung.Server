@@ -5,10 +5,10 @@ namespace Einsatzueberwachung.Server.Components.Pages;
 
 public partial class Stammdaten
 {
-    private List<ChecklistTemplate> _checklistTemplates = new();
-    private ChecklistTemplate _checklistTemplateDraft = new();
-    private Guid? _editingChecklistTemplateId;
-    private bool _showChecklistTemplateModal;
+    internal List<ChecklistTemplate> _checklistTemplates = new();
+    internal ChecklistTemplate _checklistTemplateDraft = new();
+    internal Guid? _editingChecklistTemplateId;
+    internal bool _showChecklistTemplateModal;
 
     private async Task RefreshChecklistTemplatesAsync()
     {
@@ -23,6 +23,7 @@ public partial class Stammdaten
             Items = new List<ChecklistItemDefinition>()
         };
         _editingChecklistTemplateId = null;
+        _modalError = string.Empty;
         _showChecklistTemplateModal = true;
     }
 
@@ -47,12 +48,14 @@ public partial class Stammdaten
             }).ToList()
         };
         _editingChecklistTemplateId = id;
+        _modalError = string.Empty;
         _showChecklistTemplateModal = true;
     }
 
     private void CloseChecklistTemplateModal()
     {
         _showChecklistTemplateModal = false;
+        _modalError = string.Empty;
     }
 
     private void AddChecklistItem()
@@ -95,20 +98,22 @@ public partial class Stammdaten
     {
         if (string.IsNullOrWhiteSpace(_checklistTemplateDraft.Name))
         {
-            _status = "Bitte einen Namen vergeben.";
+            _modalError = "Bitte einen Namen vergeben.";
             return;
         }
 
         if (_editingChecklistTemplateId is null)
         {
             await MasterDataService.AddChecklistTemplateAsync(_checklistTemplateDraft);
+            _status = "Checkliste angelegt.";
         }
         else
         {
             await MasterDataService.UpdateChecklistTemplateAsync(_checklistTemplateDraft);
+            _status = "Checkliste gespeichert.";
         }
 
-        _showChecklistTemplateModal = false;
+        CloseChecklistTemplateModal();
         await RefreshChecklistTemplatesAsync();
     }
 

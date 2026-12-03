@@ -20,6 +20,7 @@ public partial class Einstellungen
     [Inject] private Einsatzueberwachung.Server.Security.PublicAccess PublicAccess { get; set; } = default!;
     [Inject] private IEinsatzService EinsatzService { get; set; } = default!;
     [Inject] private IMasterDataService MasterDataService { get; set; } = default!;
+    [Inject] private IExcelExportService ExcelExportService { get; set; } = default!;
     [Inject] private IArchivService ArchivService { get; set; } = default!;
     [Inject] private GitHubUpdateService UpdateService { get; set; } = default!;
     [Inject] private BrowserPreferencesService BrowserPrefs { get; set; } = default!;
@@ -62,6 +63,9 @@ public partial class Einstellungen
     private string _sessionImportJson = string.Empty;
     private string _maintenanceStatus = string.Empty;
     private bool _maintenanceError;
+    private bool _isImportingStammdaten;
+    private string _stammdatenImportStatus = string.Empty;
+    private bool _stammdatenImportError;
     private string _logoStatus = string.Empty;
     private bool _logoStatusIsError;
     private string _pdfLogoStatus = string.Empty;
@@ -777,6 +781,59 @@ private async Task SetDesignModeAsync(bool darkMode)
         catch (Exception ex)
         {
             SetMaintenanceStatus($"StaffelSettings-Import fehlgeschlagen: {ex.Message}", true);
+        }
+    }
+
+    private async Task ImportStammdatenExcelAsync(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file is null)
+        {
+            _stammdatenImportStatus = "Keine Datei ausgewählt.";
+            _stammdatenImportError = true;
+            return;
+        }
+
+        if (!file.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            _stammdatenImportStatus = "Bitte eine .xlsx-Datei auswählen.";
+            _stammdatenImportError = true;
+            return;
+        }
+
+        _isImportingStammdaten = true;
+        _stammdatenImportError = false;
+        _stammdatenImportStatus = "Import läuft …";
+
+        try
+        {
+            await using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+
+            var importResult = await ExcelExportService.ImportStammdatenAsync(memory.ToArray());
+            if (!importResult.Success)
+            {
+                _stammdatenImportStatus = importResult.Message;
+                _stammdatenImportError = true;
+                return;
+            }
+
+            var warningInfo = importResult.Warnings.Count > 0
+                ? $" Warnungen: {importResult.Warnings.Count}."
+                : string.Empty;
+
+            _stammdatenImportStatus = $"Import abgeschlossen: {importResult.TotalImported} importiert, {importResult.TotalSkipped} übersprungen.{warningInfo}";
+            _stammdatenImportError = false;
+        }
+        catch (Exception ex)
+        {
+            _stammdatenImportStatus = $"Fehler beim Import: {ex.Message}";
+            _stammdatenImportError = true;
+        }
+        finally
+        {
+            _isImportingStammdaten = false;
         }
     }
 

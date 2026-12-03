@@ -3,471 +3,676 @@
 
 <PageTitle>Stammdaten</PageTitle>
 
-<div class="container py-4">
-    <h1 class="mb-1">Stammdaten-Verwaltung</h1>
-    <p class="text-muted mb-4">Personal, Hunde und Drohnen verwalten</p>
-
-    <div class="row g-3 mb-3">
-        <div class="col-12 col-md-4">
-            <div class="card"><div class="card-body"><strong>Personal:</strong> @_personalCount</div></div>
-        </div>
-
-        <div class="col-12 col-md-4">
-            <div class="card"><div class="card-body"><strong>Hunde:</strong> @_dogCount</div></div>
-        </div>
-        <div class="col-12 col-md-4">
-            <div class="card"><div class="card-body"><strong>Drohnen:</strong> @_droneCount</div></div>
+<div class="container py-4 stammdaten-page">
+    <div class="page-headline-row mb-3">
+        <div>
+            <h1 class="mb-1">Stammdaten-Verwaltung</h1>
+            <p class="text-muted mb-0">Personal, Hunde, Drohnen und Checklisten verwalten</p>
         </div>
     </div>
 
-    <div class="page-toolbar mb-4">
-        <a class="btn btn-outline-primary" href="@GetDownloadUrl("/downloads/stammdaten.xlsx")">
-            <i class="bi bi-file-earmark-excel me-1"></i>Exportieren
-        </a>
-        <a class="btn btn-outline-secondary" href="@GetDownloadUrl("/downloads/stammdaten-template.xlsx")">
-            <i class="bi bi-download me-1"></i>Vorlage
-        </a>
-        <div class="import-picker">
-            <InputFile OnChange="HandleImportAsync" accept=".xlsx" disabled="@_isImporting" />
+    <div class="stammdaten-tabbar-wrap mb-3">
+        <div class="stammdaten-tabbar">
+            <div class="content-tabs" role="tablist" aria-label="Stammdaten-Bereiche">
+            <button type="button"
+                    id="stammdaten-tab-personal"
+                    role="tab"
+                    aria-selected="@(_activeTab == "personal")"
+                    aria-controls="stammdaten-pane-personal"
+                    aria-label="@($"Personal ({_personalCount})")"
+                    title="@($"Personal ({_personalCount})")"
+                    class="btn stammdaten-tab @GetTabButtonClass("personal")"
+                    @onclick='() => SetActiveTab("personal")'>
+                <i class="bi bi-people-fill" aria-hidden="true"></i>
+                <span class="stammdaten-tab-label">Personal</span>
+                <span class="stammdaten-tab-count">@_personalCount</span>
+            </button>
+            <button type="button"
+                    id="stammdaten-tab-dogs"
+                    role="tab"
+                    aria-selected="@(_activeTab == "dogs")"
+                    aria-controls="stammdaten-pane-dogs"
+                    aria-label="@($"Hunde ({_dogCount})")"
+                    title="@($"Hunde ({_dogCount})")"
+                    class="btn stammdaten-tab @GetTabButtonClass("dogs")"
+                    @onclick='() => SetActiveTab("dogs")'>
+                <i class="fa-solid fa-paw" aria-hidden="true"></i>
+                <span class="stammdaten-tab-label">Hunde</span>
+                <span class="stammdaten-tab-count">@_dogCount</span>
+            </button>
+            <button type="button"
+                    id="stammdaten-tab-drones"
+                    role="tab"
+                    aria-selected="@(_activeTab == "drones")"
+                    aria-controls="stammdaten-pane-drones"
+                    aria-label="@($"Drohnen ({_droneCount})")"
+                    title="@($"Drohnen ({_droneCount})")"
+                    class="btn stammdaten-tab @GetTabButtonClass("drones")"
+                    @onclick='() => SetActiveTab("drones")'>
+                <i class="bi bi-airplane" aria-hidden="true"></i>
+                <span class="stammdaten-tab-label">Drohnen</span>
+                <span class="stammdaten-tab-count">@_droneCount</span>
+            </button>
+            <button type="button"
+                    id="stammdaten-tab-checklists"
+                    role="tab"
+                    aria-selected="@(_activeTab == "checklists")"
+                    aria-controls="stammdaten-pane-checklists"
+                    aria-label="@($"Checklisten ({_checklistTemplates.Count})")"
+                    title="@($"Checklisten ({_checklistTemplates.Count})")"
+                    class="btn stammdaten-tab @GetTabButtonClass("checklists")"
+                    @onclick='() => SetActiveTab("checklists")'>
+                <i class="bi bi-card-checklist" aria-hidden="true"></i>
+                <span class="stammdaten-tab-label">Checklisten</span>
+                <span class="stammdaten-tab-count">@_checklistTemplates.Count</span>
+            </button>
         </div>
-        <button class="btn btn-outline-secondary" @onclick="RefreshAsync" disabled="@_isImporting">
-            <i class="bi bi-arrow-clockwise me-1"></i>Neu laden
-        </button>
+
+            <button type="button"
+                    class="btn btn-primary stammdaten-create-btn"
+                    aria-label="@GetCreateButtonLabel()"
+                    title="@GetCreateButtonLabel()"
+                    @onclick="OpenActiveTabCreateModal">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span class="stammdaten-create-label-full">@GetCreateButtonLabel()</span>
+                <span class="stammdaten-create-label-short" aria-hidden="true">Neu</span>
+            </button>
+        </div>
     </div>
 
-    <div class="content-tabs mb-3">
-        <button class="btn @GetTabButtonClass("personal")" @onclick='() => SetActiveTab("personal")'>Personal</button>
-        <button class="btn @GetTabButtonClass("dogs")" @onclick='() => SetActiveTab("dogs")'>Hunde</button>
-        <button class="btn @GetTabButtonClass("drones")" @onclick='() => SetActiveTab("drones")'>Drohnen</button>
-        <button class="btn @GetTabButtonClass("checklists")" @onclick='() => SetActiveTab("checklists")'>Checklisten</button>
-    </div>
-
-    <div class="row g-4">
-        <div class="col-12 @GetTabPaneClass("personal")">
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h2 class="h4 mb-0">Personal</h2>
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="OpenCreatePersonalModal">Neu</button>
-                    </div>
-
-                    <div class="row g-4">
-                        <div class="col-12 col-xl-4">
-                            <div class="mb-3">
-                                <label class="form-label">Vorname</label>
-                                <InputText class="form-control" @bind-Value="_personalDraft.Vorname" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Nachname</label>
-                                <InputText class="form-control" @bind-Value="_personalDraft.Nachname" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Organisation</label>
-                                <InputText class="form-control" @bind-Value="_personalDraft.Organisation" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Notizen</label>
-                                <InputTextArea class="form-control" @bind-Value="_personalDraft.Notizen" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">
-                                    Divera Benutzer-ID
-                                    <span class="badge bg-info text-dark ms-1 badge-opt">optional</span>
-                                </label>
-                                <InputNumber class="form-control" @bind-Value="_personalDraft.DiveraUserId" placeholder="z.B. 681743" />
-                                <div class="form-text">Die numerische Divera-ID (sichtbar in der App unter Profil oder in Alarm-R&#252;ckmeldungen als #ID).</div>
-                            </div>
-
-                            <div class="form-check form-switch mb-3">
-                                <InputCheckbox class="form-check-input" id="personalActive" @bind-Value="_personalDraft.IsActive" />
-                                <label class="form-check-label" for="personalActive">Aktiv</label>
-                            </div>
-
-                            <label class="form-label">Qualifikationen</label>
-                            <div class="border rounded p-3 mb-3">
-                                @foreach (var skill in _personalSkillOptions)
-                                {
-                                    var skillId = $"skill-{skill}";
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="@skillId" checked="@_personalDraft.Skills.HasFlag(skill)" @onchange="args => TogglePersonalSkill(skill, args.Value is true)" />
-                                        <label class="form-check-label" for="@skillId">@skill.GetDisplayName()</label>
-                                    </div>
-                                }
-                            </div>
-
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-primary" @onclick="SavePersonalAsync">@(_editingPersonalId is null ? "Personal anlegen" : "Personal speichern")</button>
-                                @if (_editingPersonalId is not null)
-                                {
-                                    <button class="btn btn-outline-secondary" @onclick="ResetPersonalForm">Abbrechen</button>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-xl-8">
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle">
-                                    <thead>
-                                        <tr>
-                                            <th>Name</th>
-                                            <th>Qualifikationen</th>
-                                            <th>Status</th>
-                                            <th class="text-end">Aktionen</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
-                                        {
-                                            <tr id="entry-@person.Id" class="@(HighlightId == person.Id ? "mention-highlight-row" : "")">
-                                                <td>
-                                                    <strong>@person.FullName</strong>
-                                                    @if (!string.IsNullOrWhiteSpace(person.Organisation))
-                                                    {
-                                                        <div class="small text-muted">@person.Organisation</div>
-                                                    }
-                                                    @if (!string.IsNullOrWhiteSpace(person.Notizen))
-                                                    {
-                                                        <div class="small text-muted">@person.Notizen</div>
-                                                    }
-                                                </td>
-                                                <td>@person.SkillsDisplay</td>
-                                                <td>@(person.IsActive ? "Aktiv" : "Inaktiv")</td>
-                                                <td class="text-end">
-                                                    <div class="btn-group btn-group-sm">
-                                                        <button class="btn btn-outline-primary" @onclick="() => EditPersonal(person.Id)">Bearbeiten</button>
-                                                        <button class="btn btn-outline-secondary" @onclick="() => DeletePersonalAsync(person.Id)">Löschen</button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    @if (!string.IsNullOrWhiteSpace(_status))
+    {
+        <div class="alert alert-secondary d-flex justify-content-between align-items-center py-2 mb-3" role="status">
+            <span>@_status</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => _status = string.Empty" aria-label="Statusmeldung ausblenden">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
         </div>
+    }
 
-        <div class="col-12 @GetTabPaneClass("dogs")">
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h2 class="h4 mb-0">Hunde</h2>
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="OpenCreateDogModal">Neu</button>
-                    </div>
-
-                    <div class="row g-4">
-                        <div class="col-12 col-xl-4">
-                            <div class="mb-3">
-                                <label class="form-label">Name</label>
-                                <InputText class="form-control" @bind-Value="_dogDraft.Name" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Rasse</label>
-                                <InputText class="form-control" @bind-Value="_dogDraft.Rasse" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Organisation</label>
-                                <InputText class="form-control" @bind-Value="_dogDraft.Organisation" />
-                            </div>
-
-                            <div class="row g-3 mb-3">
-                                <div class="col-12 col-md-6">
-                                    <label class="form-label">Alter</label>
-                                    <InputNumber class="form-control" @bind-Value="_dogDraft.Alter" />
-                                </div>
-
-                                <div class="col-12 col-md-6">
-                                    <label class="form-label">Hundeführer</label>
-                                    <div class="border rounded p-2 stammdaten-scroll-list">
-                                        @if (!_personal.Any())
-                                        {
-                                            <span class="text-muted small">Kein Personal vorhanden</span>
-                                        }
-                                        @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
-                                        {
-                                            var hfId = $"hf-edit-{person.Id}";
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="@hfId"
-                                                       checked="@_dogDraft.HundefuehrerIds.Contains(person.Id)"
-                                                       @onchange="args => ToggleHundefuehrer(person.Id, args.Value is true)" />
-                                                <label class="form-check-label" for="@hfId">@person.FullName</label>
-                                            </div>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Notizen</label>
-                                <InputTextArea class="form-control" @bind-Value="_dogDraft.Notizen" />
-                            </div>
-
-                            <div class="form-check form-switch mb-3">
-                                <InputCheckbox class="form-check-input" id="dogActive" @bind-Value="_dogDraft.IsActive" />
-                                <label class="form-check-label" for="dogActive">Aktiv</label>
-                            </div>
-
-                            <label class="form-label">Spezialisierungen</label>
-                            <div class="border rounded p-3 mb-3">
-                                @foreach (var specialization in _dogSpecializationOptions)
+    <div id="stammdaten-pane-personal"
+         role="tabpanel"
+         aria-labelledby="stammdaten-tab-personal"
+         class="stammdaten-list-wrap @GetTabPaneClass("personal")">
+        <div class="card">
+            <div class="card-body">
+                @if (_personal.Count == 0)
+                {
+                    <p class="text-muted mb-0">Noch kein Personal hinterlegt.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Qualifikationen</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Aktionen</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
                                 {
-                                    var specializationId = $"dog-spec-{specialization}";
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="@specializationId" checked="@_dogDraft.Specializations.HasFlag(specialization)" @onchange="args => ToggleDogSpecialization(specialization, args.Value is true)" />
-                                        <label class="form-check-label" for="@specializationId">@specialization.GetDisplayName()</label>
-                                    </div>
-                                }
-                            </div>
-
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-primary" @onclick="SaveDogAsync">@(_editingDogId is null ? "Hund anlegen" : "Hund speichern")</button>
-                                @if (_editingDogId is not null)
-                                {
-                                    <button class="btn btn-outline-secondary" @onclick="ResetDogForm">Abbrechen</button>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-xl-8">
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle">
-                                    <thead>
-                                        <tr>
-                                            <th>Hund</th>
-                                            <th>Hundeführer</th>
-                                            <th>Spezialisierung</th>
-                                            <th>Status</th>
-                                            <th class="text-end">Aktionen</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var dog in _dogs.OrderBy(dog => dog.Name, StringComparer.CurrentCultureIgnoreCase))
-                                        {
-                                            <tr id="entry-@dog.Id" class="@(HighlightId == dog.Id ? "mention-highlight-row" : "")">
-                                                <td>
-                                                    <strong>@dog.Name</strong>
-                                                    <div class="small text-muted">@dog.Rasse, @dog.Alter Jahre</div>
-                                                    @if (!string.IsNullOrWhiteSpace(dog.Organisation))
-                                                    {
-                                                        <div class="small text-muted">@dog.Organisation</div>
-                                                    }
-                                                </td>
-                                                <td>@GetHundefuehrerNames(dog.HundefuehrerIds)</td>
-                                                <td>@dog.SpecializationsDisplay</td>
-                                                <td>@(dog.IsActive ? "Aktiv" : "Inaktiv")</td>
-                                                <td class="text-end">
-                                                    <div class="btn-group btn-group-sm">
-                                                        <button class="btn btn-outline-primary" @onclick="() => EditDog(dog.Id)">Bearbeiten</button>
-                                                        <button class="btn btn-outline-secondary" @onclick="() => DeleteDogAsync(dog.Id)">Löschen</button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 @GetTabPaneClass("drones")">
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h2 class="h4 mb-0">Drohnen</h2>
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="OpenCreateDroneModal">Neu</button>
-                    </div>
-
-                    <div class="row g-4">
-                        <div class="col-12 col-xl-4">
-                            <div class="mb-3">
-                                <label class="form-label">Name</label>
-                                <InputText class="form-control" @bind-Value="_droneDraft.Name" />
-                            </div>
-
-                            <div class="row g-3 mb-3">
-                                <div class="col-12 col-md-6">
-                                    <label class="form-label">Hersteller</label>
-                                    <InputText class="form-control" @bind-Value="_droneDraft.Hersteller" />
-                                </div>
-
-                                <div class="col-12 col-md-6">
-                                    <label class="form-label">Modell</label>
-                                    <InputText class="form-control" @bind-Value="_droneDraft.Modell" />
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Seriennummer</label>
-                                <InputText class="form-control" @bind-Value="_droneDraft.Seriennummer" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Pilot</label>
-                                <InputSelect class="form-select" @bind-Value="_droneDraft.DrohnenpilotId">
-                                    <option value="">Nicht zugewiesen</option>
-                                    @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
-                                    {
-                                        <option value="@person.Id">@person.FullName</option>
-                                    }
-                                </InputSelect>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Notizen</label>
-                                <InputTextArea class="form-control" @bind-Value="_droneDraft.Notizen" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Drohne112 Livestream-URL</label>
-                                <InputText class="form-control" @bind-Value="_droneDraft.LivestreamUrl" placeholder="https://..." />
-                            </div>
-
-                            <div class="form-check form-switch mb-3">
-                                <InputCheckbox class="form-check-input" id="droneActive" @bind-Value="_droneDraft.IsActive" />
-                                <label class="form-check-label" for="droneActive">Aktiv</label>
-                            </div>
-
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-primary" @onclick="SaveDroneAsync">@(_editingDroneId is null ? "Drohne anlegen" : "Drohne speichern")</button>
-                                @if (_editingDroneId is not null)
-                                {
-                                    <button class="btn btn-outline-secondary" @onclick="ResetDroneForm">Abbrechen</button>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-xl-8">
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle">
-                                    <thead>
-                                        <tr>
-                                            <th>Drohne</th>
-                                            <th>Pilot</th>
-                                            <th>Seriennummer</th>
-                                            <th>Status</th>
-                                            <th class="text-end">Aktionen</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var drone in _drones.OrderBy(drone => drone.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(drone => drone.Modell, StringComparer.CurrentCultureIgnoreCase))
-                                        {
-                                            <tr>
-                                                <td>
-                                                    <strong>@drone.DisplayName</strong>
-                                                    <div class="small text-muted">@drone.FullDescription</div>
-                                                </td>
-                                                <td>@GetPersonalName(drone.DrohnenpilotId)</td>
-                                                <td>@drone.Seriennummer</td>
-                                                <td>@(drone.IsActive ? "Aktiv" : "Inaktiv")</td>
-                                                <td class="text-end">
-                                                    <div class="btn-group btn-group-sm">
-                                                        <button class="btn btn-outline-primary" @onclick="() => EditDrone(drone.Id)">Bearbeiten</button>
-                                                        <button class="btn btn-outline-secondary" @onclick="() => DeleteDroneAsync(drone.Id)">Löschen</button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 @GetTabPaneClass("checklists")">
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <div>
-                            <h2 class="h4 mb-0">Checklisten</h2>
-                            <p class="text-muted small mb-0">Szenarioabhängige Checklisten für vermisste Personen.</p>
-                        </div>
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="OpenCreateChecklistTemplateModal">
-                            <i class="bi bi-plus-circle me-1"></i>Neu
-                        </button>
-                    </div>
-
-                    @if (_checklistTemplates.Count == 0)
-                    {
-                        <div class="alert alert-secondary mb-0">Keine Checklisten-Templates vorhanden.</div>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>Name</th>
-                                        <th>Szenario</th>
-                                        <th>Items</th>
-                                        <th></th>
-                                        <th class="text-end"></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var tmpl in _checklistTemplates.OrderBy(t => t.Szenario).ThenBy(t => t.Name))
-                                    {
-                                        <tr>
-                                            <td><strong>@tmpl.Name</strong></td>
-                                            <td>
-                                                <span class="badge" style="background-color:@tmpl.Szenario.GetColorHex(); color:#fff;">
-                                                    @tmpl.Szenario.GetDisplayName()
+                                    <tr id="entry-@person.Id" class="@(HighlightId == person.Id ? "mention-highlight-row" : "")">
+                                        <td>
+                                            <strong>@person.FullName</strong>
+                                            @if (!string.IsNullOrWhiteSpace(person.Organisation))
+                                            {
+                                                <div class="small text-muted">@person.Organisation</div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(person.Notizen))
+                                            {
+                                                <div class="small text-muted">@person.Notizen</div>
+                                            }
+                                        </td>
+                                        <td>@person.SkillsDisplay</td>
+                                        <td>
+                                            @if (person.IsActive)
+                                            {
+                                                <span class="stammdaten-status is-active">
+                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                    <span>Aktiv</span>
                                                 </span>
-                                            </td>
-                                            <td>@tmpl.Items.Count</td>
-                                            <td>
-                                                @if (tmpl.IsDefault)
-                                                {
-                                                    <span class="badge bg-secondary">Default</span>
-                                                }
-                                            </td>
-                                            <td class="text-end">
-                                                <div class="btn-group btn-group-sm">
-                                                    <button class="btn btn-outline-primary" @onclick="() => EditChecklistTemplate(tmpl.Id)">Bearbeiten</button>
-                                                    <button class="btn btn-outline-secondary" @onclick="() => DeleteChecklistTemplateAsync(tmpl.Id)">Löschen</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="stammdaten-status is-inactive">
+                                                    <i class="bi bi-dash-circle" aria-hidden="true"></i>
+                                                    <span>Inaktiv</span>
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => EditPersonal(person.Id)" title="Bearbeiten" aria-label="@($"{person.FullName} bearbeiten")">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Bearbeiten</span>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => DeletePersonalAsync(person.Id)" title="Löschen" aria-label="@($"{person.FullName} löschen")">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Löschen</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div>
         </div>
     </div>
+
+    <div id="stammdaten-pane-dogs"
+         role="tabpanel"
+         aria-labelledby="stammdaten-tab-dogs"
+         class="stammdaten-list-wrap @GetTabPaneClass("dogs")">
+        <div class="card">
+            <div class="card-body">
+                @if (_dogs.Count == 0)
+                {
+                    <p class="text-muted mb-0">Noch keine Hunde hinterlegt.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Hund</th>
+                                    <th>Hundeführer</th>
+                                    <th>Spezialisierung</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Aktionen</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var dog in _dogs.OrderBy(dog => dog.Name, StringComparer.CurrentCultureIgnoreCase))
+                                {
+                                    <tr id="entry-@dog.Id" class="@(HighlightId == dog.Id ? "mention-highlight-row" : "")">
+                                        <td>
+                                            <strong>@dog.Name</strong>
+                                            <div class="small text-muted">@dog.Rasse, @dog.Alter Jahre</div>
+                                            @if (!string.IsNullOrWhiteSpace(dog.Organisation))
+                                            {
+                                                <div class="small text-muted">@dog.Organisation</div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(dog.Notizen))
+                                            {
+                                                <div class="small text-muted">@dog.Notizen</div>
+                                            }
+                                        </td>
+                                        <td>@GetHundefuehrerNames(dog.HundefuehrerIds)</td>
+                                        <td>@dog.SpecializationsDisplay</td>
+                                        <td>
+                                            @if (dog.IsActive)
+                                            {
+                                                <span class="stammdaten-status is-active">
+                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                    <span>Aktiv</span>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="stammdaten-status is-inactive">
+                                                    <i class="bi bi-dash-circle" aria-hidden="true"></i>
+                                                    <span>Inaktiv</span>
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => EditDog(dog.Id)" title="Bearbeiten" aria-label="@($"{dog.Name} bearbeiten")">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Bearbeiten</span>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => DeleteDogAsync(dog.Id)" title="Löschen" aria-label="@($"{dog.Name} löschen")">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Löschen</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div id="stammdaten-pane-drones"
+         role="tabpanel"
+         aria-labelledby="stammdaten-tab-drones"
+         class="stammdaten-list-wrap @GetTabPaneClass("drones")">
+        <div class="card">
+            <div class="card-body">
+                @if (_drones.Count == 0)
+                {
+                    <p class="text-muted mb-0">Noch keine Drohnen hinterlegt.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Drohne</th>
+                                    <th>Pilot</th>
+                                    <th>Seriennummer</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Aktionen</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var drone in _drones.OrderBy(drone => drone.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(drone => drone.Modell, StringComparer.CurrentCultureIgnoreCase))
+                                {
+                                    <tr id="entry-@drone.Id">
+                                        <td>
+                                            <strong>@drone.DisplayName</strong>
+                                            <div class="small text-muted">@drone.FullDescription</div>
+                                            @if (!string.IsNullOrWhiteSpace(drone.Notizen))
+                                            {
+                                                <div class="small text-muted">@drone.Notizen</div>
+                                            }
+                                        </td>
+                                        <td>@GetPersonalName(drone.DrohnenpilotId)</td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(drone.Seriennummer))
+                                            {
+                                                <code class="stammdaten-mono">@drone.Seriennummer</code>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (drone.IsActive)
+                                            {
+                                                <span class="stammdaten-status is-active">
+                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                    <span>Aktiv</span>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="stammdaten-status is-inactive">
+                                                    <i class="bi bi-dash-circle" aria-hidden="true"></i>
+                                                    <span>Inaktiv</span>
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => EditDrone(drone.Id)" title="Bearbeiten" aria-label="@($"{drone.DisplayName} bearbeiten")">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Bearbeiten</span>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => DeleteDroneAsync(drone.Id)" title="Löschen" aria-label="@($"{drone.DisplayName} löschen")">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Löschen</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div id="stammdaten-pane-checklists"
+         role="tabpanel"
+         aria-labelledby="stammdaten-tab-checklists"
+         class="stammdaten-list-wrap @GetTabPaneClass("checklists")">
+        <div class="card">
+            <div class="card-body">
+                <p class="text-muted small mb-3">Szenarioabhängige Checklisten für vermisste Personen.</p>
+
+                @if (_checklistTemplates.Count == 0)
+                {
+                    <p class="text-muted mb-0">Noch keine Checklisten-Templates vorhanden.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Szenario</th>
+                                    <th>Items</th>
+                                    <th></th>
+                                    <th class="text-end">Aktionen</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var tmpl in _checklistTemplates.OrderBy(t => t.Szenario).ThenBy(t => t.Name))
+                                {
+                                    <tr>
+                                        <td><strong>@tmpl.Name</strong></td>
+                                        <td>
+                                            <span class="badge" style="background-color:@tmpl.Szenario.GetColorHex(); color:#fff;">
+                                                @tmpl.Szenario.GetDisplayName()
+                                            </span>
+                                        </td>
+                                        <td>@tmpl.Items.Count</td>
+                                        <td>
+                                            @if (tmpl.IsDefault)
+                                            {
+                                                <span class="badge bg-secondary">Standard</span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => EditChecklistTemplate(tmpl.Id)" title="Bearbeiten" aria-label="@($"{tmpl.Name} bearbeiten")">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Bearbeiten</span>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="() => DeleteChecklistTemplateAsync(tmpl.Id)" title="Löschen" aria-label="@($"{tmpl.Name} löschen")">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    <span class="stammdaten-action-label">Löschen</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (_showPersonalModal)
+    {
+        <div class="modal-overlay" @onclick="ClosePersonalModal">
+            <div class="modal-modern modal-modern--640"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="stammdaten-personal-modal-title"
+                 @onclick:stopPropagation="true">
+                <div class="modal-modern-header">
+                    <h3 id="stammdaten-personal-modal-title">@(_editingPersonalId is null ? "Personal anlegen" : "Personal bearbeiten")</h3>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ClosePersonalModal" aria-label="Dialog schließen">Schließen</button>
+                </div>
+                <div class="modal-modern-body">
+                    @if (!string.IsNullOrWhiteSpace(_modalError))
+                    {
+                        <div class="alert alert-warning py-2 mb-3" role="alert">@_modalError</div>
+                    }
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="personal-vorname">Vorname</label>
+                            <InputText id="personal-vorname" class="form-control" @bind-Value="_personalDraft.Vorname" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="personal-nachname">Nachname</label>
+                            <InputText id="personal-nachname" class="form-control" @bind-Value="_personalDraft.Nachname" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="personal-organisation">Organisation</label>
+                            <InputText id="personal-organisation" class="form-control" @bind-Value="_personalDraft.Organisation" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="personal-divera-id">
+                                Divera Benutzer-ID
+                                <span class="badge bg-info text-dark ms-1 badge-opt">optional</span>
+                            </label>
+                            <InputNumber id="personal-divera-id" class="form-control" @bind-Value="_personalDraft.DiveraUserId" placeholder="z.B. 681743" />
+                            <div class="form-text">Numerische Divera-ID (in der App unter Profil oder in Alarm-Rückmeldungen als #ID).</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="personal-notizen">Notizen</label>
+                        <InputTextArea id="personal-notizen" class="form-control" @bind-Value="_personalDraft.Notizen" />
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <InputCheckbox class="form-check-input" id="personalActiveModal" @bind-Value="_personalDraft.IsActive" />
+                        <label class="form-check-label" for="personalActiveModal">Aktiv</label>
+                    </div>
+
+                    <label class="form-label">Qualifikationen</label>
+                    <div class="border rounded p-3 skills-checkboxes">
+                        @foreach (var skill in _personalSkillOptions)
+                        {
+                            var skillId = $"skill-modal-{skill}";
+                            <div class="form-check">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       id="@skillId"
+                                       checked="@_personalDraft.Skills.HasFlag(skill)"
+                                       @onchange="args => TogglePersonalSkill(skill, args.Value is true)" />
+                                <label class="form-check-label" for="@skillId">@skill.GetDisplayName()</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="modal-modern-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="ClosePersonalModal">Abbrechen</button>
+                    <button type="button" class="btn btn-primary" @onclick="SavePersonalAsync">
+                        @(_editingPersonalId is null ? "Personal anlegen" : "Speichern")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (_showDogModal)
+    {
+        <div class="modal-overlay" @onclick="CloseDogModal">
+            <div class="modal-modern modal-modern--640"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="stammdaten-dog-modal-title"
+                 @onclick:stopPropagation="true">
+                <div class="modal-modern-header">
+                    <h3 id="stammdaten-dog-modal-title">@(_editingDogId is null ? "Hund anlegen" : "Hund bearbeiten")</h3>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CloseDogModal" aria-label="Dialog schließen">Schließen</button>
+                </div>
+                <div class="modal-modern-body">
+                    @if (!string.IsNullOrWhiteSpace(_modalError))
+                    {
+                        <div class="alert alert-warning py-2 mb-3" role="alert">@_modalError</div>
+                    }
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="dog-name">Name</label>
+                            <InputText id="dog-name" class="form-control" @bind-Value="_dogDraft.Name" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="dog-rasse">Rasse</label>
+                            <InputText id="dog-rasse" class="form-control" @bind-Value="_dogDraft.Rasse" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label" for="dog-alter">Alter</label>
+                            <InputNumber id="dog-alter" class="form-control" @bind-Value="_dogDraft.Alter" />
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <label class="form-label" for="dog-organisation">Organisation</label>
+                            <InputText id="dog-organisation" class="form-control" @bind-Value="_dogDraft.Organisation" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Hundeführer</label>
+                        <div class="border rounded p-2 stammdaten-scroll-list">
+                            @if (!_personal.Any())
+                            {
+                                <span class="text-muted small">Kein Personal vorhanden</span>
+                            }
+                            @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
+                            {
+                                var hfId = $"hf-modal-{person.Id}";
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           id="@hfId"
+                                           checked="@_dogDraft.HundefuehrerIds.Contains(person.Id)"
+                                           @onchange="args => ToggleHundefuehrer(person.Id, args.Value is true)" />
+                                    <label class="form-check-label" for="@hfId">@person.FullName</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="dog-notizen">Notizen</label>
+                        <InputTextArea id="dog-notizen" class="form-control" @bind-Value="_dogDraft.Notizen" />
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <InputCheckbox class="form-check-input" id="dogActiveModal" @bind-Value="_dogDraft.IsActive" />
+                        <label class="form-check-label" for="dogActiveModal">Aktiv</label>
+                    </div>
+
+                    <label class="form-label">Spezialisierungen</label>
+                    <div class="border rounded p-3 skills-checkboxes">
+                        @foreach (var specialization in _dogSpecializationOptions)
+                        {
+                            var specializationId = $"dog-spec-modal-{specialization}";
+                            <div class="form-check">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       id="@specializationId"
+                                       checked="@_dogDraft.Specializations.HasFlag(specialization)"
+                                       @onchange="args => ToggleDogSpecialization(specialization, args.Value is true)" />
+                                <label class="form-check-label" for="@specializationId">@specialization.GetDisplayName()</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="modal-modern-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="CloseDogModal">Abbrechen</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveDogAsync">
+                        @(_editingDogId is null ? "Hund anlegen" : "Speichern")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (_showDroneModal)
+    {
+        <div class="modal-overlay" @onclick="CloseDroneModal">
+            <div class="modal-modern modal-modern--640"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="stammdaten-drone-modal-title"
+                 @onclick:stopPropagation="true">
+                <div class="modal-modern-header">
+                    <h3 id="stammdaten-drone-modal-title">@(_editingDroneId is null ? "Drohne anlegen" : "Drohne bearbeiten")</h3>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CloseDroneModal" aria-label="Dialog schließen">Schließen</button>
+                </div>
+                <div class="modal-modern-body">
+                    @if (!string.IsNullOrWhiteSpace(_modalError))
+                    {
+                        <div class="alert alert-warning py-2 mb-3" role="alert">@_modalError</div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label" for="drone-name">Name</label>
+                        <InputText id="drone-name" class="form-control" @bind-Value="_droneDraft.Name" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="drone-hersteller">Hersteller</label>
+                            <InputText id="drone-hersteller" class="form-control" @bind-Value="_droneDraft.Hersteller" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="drone-modell">Modell</label>
+                            <InputText id="drone-modell" class="form-control" @bind-Value="_droneDraft.Modell" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="drone-seriennummer">Seriennummer</label>
+                            <InputText id="drone-seriennummer" class="form-control" @bind-Value="_droneDraft.Seriennummer" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="drone-pilot">Pilot</label>
+                            <InputSelect id="drone-pilot" class="form-select" @bind-Value="_droneDraft.DrohnenpilotId">
+                                <option value="">Nicht zugewiesen</option>
+                                @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
+                                {
+                                    <option value="@person.Id">@person.FullName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="drone-livestream">Drohne112 Livestream-URL</label>
+                        <InputText id="drone-livestream" class="form-control" @bind-Value="_droneDraft.LivestreamUrl" placeholder="https://..." />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="drone-notizen">Notizen</label>
+                        <InputTextArea id="drone-notizen" class="form-control" @bind-Value="_droneDraft.Notizen" />
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <InputCheckbox class="form-check-input" id="droneActiveModal" @bind-Value="_droneDraft.IsActive" />
+                        <label class="form-check-label" for="droneActiveModal">Aktiv</label>
+                    </div>
+                </div>
+                <div class="modal-modern-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="CloseDroneModal">Abbrechen</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveDroneAsync">
+                        @(_editingDroneId is null ? "Drohne anlegen" : "Speichern")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
 
     @if (_showChecklistTemplateModal)
     {
-        <div class="modal-overlay">
-            <div class="modal-modern" style="max-width:900px;" @onclick:stopPropagation="true">
+        <div class="modal-overlay" @onclick="CloseChecklistTemplateModal">
+            <div class="modal-modern stammdaten-checklist-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="stammdaten-checklist-modal-title"
+                 @onclick:stopPropagation="true">
                 <div class="modal-modern-header">
-                    <h3>@(_editingChecklistTemplateId is null ? "Checkliste anlegen" : "Checkliste bearbeiten")</h3>
-                    <button class="btn btn-sm btn-outline-secondary" @onclick="CloseChecklistTemplateModal">Schließen</button>
+                    <h3 id="stammdaten-checklist-modal-title">@(_editingChecklistTemplateId is null ? "Checkliste anlegen" : "Checkliste bearbeiten")</h3>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CloseChecklistTemplateModal" aria-label="Dialog schließen">Schließen</button>
                 </div>
                 <div class="modal-modern-body">
+                    @if (!string.IsNullOrWhiteSpace(_modalError))
+                    {
+                        <div class="alert alert-warning py-2 mb-3" role="alert">@_modalError</div>
+                    }
+
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label">Name</label>
-                            <InputText class="form-control" @bind-Value="_checklistTemplateDraft.Name" placeholder="z.B. Trümmer-Standard" />
+                            <label class="form-label" for="checklist-name">Name</label>
+                            <InputText id="checklist-name" class="form-control" @bind-Value="_checklistTemplateDraft.Name" placeholder="z.B. Trümmer-Standard" />
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label">Szenario</label>
-                            <InputSelect class="form-select" @bind-Value="_checklistTemplateDraft.Szenario">
+                            <label class="form-label" for="checklist-szenario">Szenario</label>
+                            <InputSelect id="checklist-szenario" class="form-select" @bind-Value="_checklistTemplateDraft.Szenario">
                                 <option value="@EinsatzSzenarioType.Mantrailer">@EinsatzSzenarioType.Mantrailer.GetDisplayName()</option>
                                 <option value="@EinsatzSzenarioType.Flaeche">@EinsatzSzenarioType.Flaeche.GetDisplayName()</option>
                                 <option value="@EinsatzSzenarioType.Truemmer">@EinsatzSzenarioType.Truemmer.GetDisplayName()</option>
@@ -476,7 +681,7 @@
                         </div>
                     </div>
 
-                    <h5 class="mt-4">Items</h5>
+                    <h4 class="h6 mt-4">Items</h4>
                     @if (_checklistTemplateDraft.Items.Count == 0)
                     {
                         <p class="text-muted small">Noch keine Items angelegt.</p>
@@ -488,10 +693,10 @@
                                 <thead>
                                     <tr>
                                         <th>Label</th>
-                                        <th style="width:140px;">Typ</th>
+                                        <th class="checklist-col-type">Typ</th>
                                         <th>Auswahl (kommasepariert)</th>
-                                        <th style="width:90px;">Pflicht</th>
-                                        <th style="width:120px;"></th>
+                                        <th class="checklist-col-required">Pflicht</th>
+                                        <th class="checklist-col-actions"></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -501,10 +706,10 @@
                                         var item = _checklistTemplateDraft.Items[idx];
                                         <tr>
                                             <td>
-                                                <input class="form-control form-control-sm" @bind="item.Label" placeholder="z.B. Gebäudeteil" />
+                                                <input class="form-control form-control-sm" @bind="item.Label" placeholder="z.B. Gebäudeteil" aria-label="Item-Bezeichnung" />
                                             </td>
                                             <td>
-                                                <select class="form-select form-select-sm" @bind="item.Type">
+                                                <select class="form-select form-select-sm" @bind="item.Type" aria-label="Item-Typ">
                                                     <option value="@ChecklistItemType.Bool">Häkchen</option>
                                                     <option value="@ChecklistItemType.FreeText">Freitext</option>
                                                     <option value="@ChecklistItemType.Choice">Auswahl</option>
@@ -516,7 +721,8 @@
                                                     <input class="form-control form-control-sm"
                                                            value="@string.Join(", ", item.Choices)"
                                                            @onchange="e => SetChoices(item, e.Value?.ToString())"
-                                                           placeholder="z.B. Wohnhaus, Hochhaus" />
+                                                           placeholder="z.B. Wohnhaus, Hochhaus"
+                                                           aria-label="Auswahloptionen" />
                                                 }
                                                 else
                                                 {
@@ -524,20 +730,20 @@
                                                 }
                                             </td>
                                             <td class="text-center">
-                                                <input type="checkbox" class="form-check-input" @bind="item.Required" />
+                                                <input type="checkbox" class="form-check-input" @bind="item.Required" aria-label="Pflichtfeld" />
                                             </td>
                                             <td class="text-end">
                                                 <div class="btn-group btn-group-sm">
                                                     <button class="btn btn-outline-secondary" type="button" disabled="@(idx == 0)"
-                                                            @onclick="() => MoveChecklistItem(idx, -1)" title="Hoch">
-                                                        <i class="bi bi-arrow-up"></i>
+                                                            @onclick="() => MoveChecklistItem(idx, -1)" title="Nach oben verschieben" aria-label="Nach oben verschieben">
+                                                        <i class="bi bi-arrow-up" aria-hidden="true"></i>
                                                     </button>
                                                     <button class="btn btn-outline-secondary" type="button" disabled="@(idx == _checklistTemplateDraft.Items.Count - 1)"
-                                                            @onclick="() => MoveChecklistItem(idx, 1)" title="Runter">
-                                                        <i class="bi bi-arrow-down"></i>
+                                                            @onclick="() => MoveChecklistItem(idx, 1)" title="Nach unten verschieben" aria-label="Nach unten verschieben">
+                                                        <i class="bi bi-arrow-down" aria-hidden="true"></i>
                                                     </button>
-                                                    <button class="btn btn-outline-secondary" type="button" @onclick="() => RemoveChecklistItem(idx)" title="Entfernen">
-                                                        <i class="bi bi-trash"></i>
+                                                    <button class="btn btn-outline-secondary" type="button" @onclick="() => RemoveChecklistItem(idx)" title="Item entfernen" aria-label="Item entfernen">
+                                                        <i class="bi bi-trash" aria-hidden="true"></i>
                                                     </button>
                                                 </div>
                                             </td>
@@ -548,193 +754,16 @@
                         </div>
                     }
                     <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="AddChecklistItem">
-                        <i class="bi bi-plus-circle me-1"></i>Item hinzufügen
+                        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Item hinzufügen
                     </button>
                 </div>
-                <div class="modal-modern-footer d-flex justify-content-end gap-2">
-                    <button class="btn btn-outline-secondary" @onclick="CloseChecklistTemplateModal">Abbrechen</button>
-                    <button class="btn btn-primary" @onclick="SaveChecklistTemplateAsync">
-                        @(_editingChecklistTemplateId is null ? "Anlegen" : "Speichern")
+                <div class="modal-modern-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="CloseChecklistTemplateModal">Abbrechen</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveChecklistTemplateAsync">
+                        @(_editingChecklistTemplateId is null ? "Checkliste anlegen" : "Speichern")
                     </button>
                 </div>
             </div>
         </div>
-    }
-
-    @if (_showCreatePersonalModal)
-    {
-        <div class="modal-overlay">
-            <div class="modal-overlay-dismiss" aria-hidden="true"></div>
-            <div class="modal-modern" @onclick:stopPropagation="true">
-                <div class="modal-modern-header">
-                    <h3>Personal anlegen</h3>
-                    <button class="btn btn-sm btn-outline-secondary" @onclick="CloseCreatePersonalModal">Schließen</button>
-                </div>
-                <div class="modal-modern-body">
-                    <div class="mb-3">
-                        <label class="form-label">Vorname</label>
-                        <InputText class="form-control" @bind-Value="_personalDraft.Vorname" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Nachname</label>
-                        <InputText class="form-control" @bind-Value="_personalDraft.Nachname" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Organisation</label>
-                        <InputText class="form-control" @bind-Value="_personalDraft.Organisation" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Notizen</label>
-                        <InputTextArea class="form-control" @bind-Value="_personalDraft.Notizen" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Divera Benutzer-ID
-                            <span class="badge bg-info text-dark ms-1 badge-opt">optional</span>
-                        </label>
-                        <InputNumber class="form-control" @bind-Value="_personalDraft.DiveraUserId" placeholder="z.B. 681743" />
-                        <div class="form-text">Die numerische Divera-ID (sichtbar in der App unter Profil oder in Alarm-R&#252;ckmeldungen als #ID).</div>
-                    </div>
-                    <div class="form-check form-switch mb-3">
-                        <InputCheckbox class="form-check-input" id="personalActiveModal" @bind-Value="_personalDraft.IsActive" />
-                        <label class="form-check-label" for="personalActiveModal">Aktiv</label>
-                    </div>
-                    <label class="form-label">Qualifikationen</label>
-                    <div class="border rounded p-3">
-                        @foreach (var skill in _personalSkillOptions)
-                        {
-                            var skillId = $"skill-modal-{skill}";
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="@skillId" checked="@_personalDraft.Skills.HasFlag(skill)" @onchange="args => TogglePersonalSkill(skill, args.Value is true)" />
-                                <label class="form-check-label" for="@skillId">@skill.GetDisplayName()</label>
-                            </div>
-                        }
-                    </div>
-                </div>
-                <div class="modal-modern-footer">
-                    <button class="btn btn-primary" @onclick="SavePersonalAsync">Personal anlegen</button>
-                    <button class="btn btn-outline-secondary" @onclick="CloseCreatePersonalModal">Abbrechen</button>
-                </div>
-            </div>
-        </div>
-    }
-
-    @if (_showCreateDogModal)
-    {
-        <div class="modal-overlay">
-            <div class="modal-overlay-dismiss" aria-hidden="true"></div>
-            <div class="modal-modern" @onclick:stopPropagation="true">
-                <div class="modal-modern-header">
-                    <h3>Hund anlegen</h3>
-                    <button class="btn btn-sm btn-outline-secondary" @onclick="CloseCreateDogModal">Schließen</button>
-                </div>
-                <div class="modal-modern-body">
-                    <div class="mb-3">
-                        <label class="form-label">Name</label>
-                        <InputText class="form-control" @bind-Value="_dogDraft.Name" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Rasse</label>
-                        <InputText class="form-control" @bind-Value="_dogDraft.Rasse" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Organisation</label>
-                        <InputText class="form-control" @bind-Value="_dogDraft.Organisation" />
-                    </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Alter</label>
-                            <InputNumber class="form-control" @bind-Value="_dogDraft.Alter" />
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Hundeführer</label>
-                            <div class="border rounded p-2 stammdaten-scroll-list">
-                                @if (!_personal.Any())
-                                {
-                                    <span class="text-muted small">Kein Personal vorhanden</span>
-                                }
-                                @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
-                                {
-                                    var hfId = $"hf-modal-{person.Id}";
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="@hfId"
-                                               checked="@_dogDraft.HundefuehrerIds.Contains(person.Id)"
-                                               @onchange="args => ToggleHundefuehrer(person.Id, args.Value is true)" />
-                                        <label class="form-check-label" for="@hfId">@person.FullName</label>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    </div>
-                    <label class="form-label">Spezialisierungen</label>
-                    <div class="border rounded p-3 mb-3">
-                        @foreach (var specialization in _dogSpecializationOptions)
-                        {
-                            var specializationId = $"dog-spec-modal-{specialization}";
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="@specializationId" checked="@_dogDraft.Specializations.HasFlag(specialization)" @onchange="args => ToggleDogSpecialization(specialization, args.Value is true)" />
-                                <label class="form-check-label" for="@specializationId">@specialization.GetDisplayName()</label>
-                            </div>
-                        }
-                    </div>
-                </div>
-                <div class="modal-modern-footer">
-                    <button class="btn btn-primary" @onclick="SaveDogAsync">Hund anlegen</button>
-                    <button class="btn btn-outline-secondary" @onclick="CloseCreateDogModal">Abbrechen</button>
-                </div>
-            </div>
-        </div>
-    }
-
-    @if (_showCreateDroneModal)
-    {
-        <div class="modal-overlay">
-            <div class="modal-overlay-dismiss" aria-hidden="true"></div>
-            <div class="modal-modern" @onclick:stopPropagation="true">
-                <div class="modal-modern-header">
-                    <h3>Drohne anlegen</h3>
-                    <button class="btn btn-sm btn-outline-secondary" @onclick="CloseCreateDroneModal">Schließen</button>
-                </div>
-                <div class="modal-modern-body">
-                    <div class="mb-3">
-                        <label class="form-label">Name</label>
-                        <InputText class="form-control" @bind-Value="_droneDraft.Name" />
-                    </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Hersteller</label>
-                            <InputText class="form-control" @bind-Value="_droneDraft.Hersteller" />
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Modell</label>
-                            <InputText class="form-control" @bind-Value="_droneDraft.Modell" />
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Pilot</label>
-                        <InputSelect class="form-select" @bind-Value="_droneDraft.DrohnenpilotId">
-                            <option value="">Nicht zugewiesen</option>
-                            @foreach (var person in SelectionListOrdering.OrderPersonnelByFirstName(_personal))
-                            {
-                                <option value="@person.Id">@person.FullName</option>
-                            }
-                        </InputSelect>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Drohne112 Livestream-URL</label>
-                        <InputText class="form-control" @bind-Value="_droneDraft.LivestreamUrl" placeholder="https://..." />
-                    </div>
-                </div>
-                <div class="modal-modern-footer">
-                    <button class="btn btn-primary" @onclick="SaveDroneAsync">Drohne anlegen</button>
-                    <button class="btn btn-outline-secondary" @onclick="CloseCreateDroneModal">Abbrechen</button>
-                </div>
-            </div>
-        </div>
-    }
-
-    @if (!string.IsNullOrWhiteSpace(_status))
-    {
-        <div class="alert alert-secondary mt-3">@_status</div>
     }
 </div>
