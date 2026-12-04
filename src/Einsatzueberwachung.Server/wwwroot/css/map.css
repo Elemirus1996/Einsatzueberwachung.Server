@@ -162,7 +162,8 @@ body.map-embed-mode .map-sidebar { display: none !important; }
 body.map-embed-mode .map-page-layout { height: 100vh !important; }
 body.map-embed-mode .map-content { height: 100% !important; }
 body.map-embed-mode .map-main { width: 100% !important; flex: 1 1 auto !important; position: relative; }
-body.map-embed-mode .map-floating-controls { display: none !important; }
+body.map-embed-mode .map-floating-controls,
+body.map-embed-mode .map-desktop-options-toggle { display: none !important; }
 
 /* Eingebaute Leaflet-Layer-Auswahl in Embed verstecken — wir liefern eigene Toolbar */
 body.map-embed-mode .leaflet-control-layers { display: none !important; }
