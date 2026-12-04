@@ -5,11 +5,11 @@ namespace Einsatzueberwachung.Server.Components.Pages;
 
 public partial class Stammdaten
 {
-    private async Task SavePersonalAsync()
+    internal async Task SavePersonalAsync()
     {
         if (string.IsNullOrWhiteSpace(_personalDraft.Vorname) || string.IsNullOrWhiteSpace(_personalDraft.Nachname))
         {
-            _status = "Vorname und Nachname sind erforderlich.";
+            _modalError = "Vorname und Nachname sind erforderlich.";
             return;
         }
 
@@ -17,7 +17,6 @@ public partial class Stammdaten
         {
             await MasterDataService.AddPersonalAsync(ClonePersonal(_personalDraft));
             _status = "Personal angelegt.";
-            _showCreatePersonalModal = false;
         }
         else
         {
@@ -25,15 +24,17 @@ public partial class Stammdaten
             _status = "Personal gespeichert.";
         }
 
-        ResetPersonalForm();
+        ClosePersonalModal();
         await RefreshAsync();
     }
 
-    private void EditPersonal(string id)
+    internal void EditPersonal(string id)
     {
         var person = _personal.First(entry => entry.Id == id);
         _editingPersonalId = id;
         _personalDraft = ClonePersonal(person);
+        _modalError = string.Empty;
+        _showPersonalModal = true;
     }
 
     private async Task DeletePersonalAsync(string id)
@@ -41,7 +42,7 @@ public partial class Stammdaten
         await MasterDataService.DeletePersonalAsync(id);
         if (_editingPersonalId == id)
         {
-            ResetPersonalForm();
+            ClosePersonalModal();
         }
 
         _status = "Personal gelöscht.";
@@ -52,6 +53,7 @@ public partial class Stammdaten
     {
         _editingPersonalId = null;
         _personalDraft = new PersonalEntry();
+        _modalError = string.Empty;
     }
 
     private void TogglePersonalSkill(PersonalSkills skill, bool enabled)
@@ -64,12 +66,12 @@ public partial class Stammdaten
     private void OpenCreatePersonalModal()
     {
         ResetPersonalForm();
-        _showCreatePersonalModal = true;
+        _showPersonalModal = true;
     }
 
-    private void CloseCreatePersonalModal()
+    private void ClosePersonalModal()
     {
-        _showCreatePersonalModal = false;
+        _showPersonalModal = false;
         ResetPersonalForm();
     }
 

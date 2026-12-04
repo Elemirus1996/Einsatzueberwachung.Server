@@ -163,7 +163,7 @@ body.map-embed-mode .map-page-layout { height: 100vh !important; }
 body.map-embed-mode .map-content { height: 100% !important; }
 body.map-embed-mode .map-main { width: 100% !important; flex: 1 1 auto !important; position: relative; }
 body.map-embed-mode .map-floating-controls,
-body.map-embed-mode .map-floating-action { display: none !important; }
+body.map-embed-mode .map-desktop-options-toggle { display: none !important; }
 
 /* Eingebaute Leaflet-Layer-Auswahl in Embed verstecken — wir liefern eigene Toolbar */
 body.map-embed-mode .leaflet-control-layers { display: none !important; }
@@ -441,6 +441,19 @@ main:has(.map-page-layout) {
     width: calc(var(--control-size) + 2 * var(--control-inset));
 }
 
+.map-content .map-sidebar .sidebar-vtab-strip .map-options-toggle {
+    display: none;
+}
+
+.map-content .map-sidebar > .sidebar-vtab-strip {
+    gap: var(--control-gap);
+}
+
+.map-content .map-sidebar .sidebar-vtab-strip .sidebar-vtab {
+    gap: var(--control-inset);
+    padding-block: var(--control-inset);
+}
+
 .sidebar-mini-item .color-box {
     width: 14px;
     height: 14px;
@@ -705,8 +718,26 @@ main:has(.map-page-layout) {
     overflow-x: hidden;
 }
 
-.map-control-panel,
-.map-floating-action {
+.map-floating-controls.desktop-hidden {
+    display: none;
+}
+
+.map-main .sidebar-vtab.map-desktop-options-toggle {
+    position: absolute;
+    right: var(--control-padding-inline);
+    bottom: calc(var(--control-size) + var(--control-gap));
+    z-index: 420;
+    border-color: var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+}
+
+.map-main .sidebar-vtab.map-desktop-options-toggle:hover {
+    background: color-mix(in srgb, var(--theme-primary) 8%, var(--ui-surface));
+    color: var(--ui-text);
+}
+
+.map-control-panel {
     pointer-events: auto;
 }
 
@@ -732,6 +763,33 @@ main:has(.map-page-layout) {
     padding: var(--control-padding-block) var(--control-padding-inline);
     font-size: var(--control-font-size);
     line-height: var(--control-line-height);
+}
+
+.map-control-action {
+    display: flex;
+    align-items: center;
+    gap: var(--control-gap);
+    width: 100%;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    border: 0;
+    background: transparent;
+    color: var(--ui-text);
+    font-family: inherit;
+    font-size: var(--control-font-size);
+    font-weight: 600;
+    line-height: var(--control-line-height);
+    text-align: left;
+    cursor: pointer;
+}
+
+.map-control-action:hover {
+    background: var(--ui-surface-2);
+}
+
+.map-control-action:focus-visible {
+    outline: 2px solid var(--theme-primary);
+    outline-offset: -2px;
 }
 
 .map-control-trigger-label {
@@ -786,27 +844,6 @@ main:has(.map-page-layout) {
 .map-control-radio input {
     margin: 0;
     flex-shrink: 0;
-}
-
-.map-floating-action {
-    position: absolute;
-    right: 1rem;
-    bottom: 1rem;
-    z-index: 420;
-    border: 1px solid color-mix(in srgb, var(--ui-border) 85%, transparent);
-    background: color-mix(in srgb, var(--ui-surface) 94%, transparent);
-    color: var(--ui-text);
-    border-radius: 999px;
-    min-width: var(--control-size);
-    min-height: var(--control-size);
-    padding: var(--control-padding-block) var(--control-padding-inline);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--control-gap);
-    font-size: var(--control-font-size);
-    line-height: var(--control-line-height);
-    font-weight: 600;
-    backdrop-filter: blur(10px);
 }
 
 .map-wrapper {
@@ -873,14 +910,6 @@ main:has(.map-page-layout) {
 }
 
 @media (max-width: 768px) {
-    .map-sidebar {
-        width: 200px;
-    }
-
-    .map-sidebar.minimized {
-        width: 120px;
-    }
-
     .map-topbar-search {
         width: 100%;
     }
@@ -894,34 +923,126 @@ main:has(.map-page-layout) {
         width: 100%;
     }
 
-    .map-floating-controls {
-        top: 0.75rem;
-        right: 0.75rem;
-        left: 0.75rem;
-        align-items: stretch;
+    .map-content {
+        --mobile-map-dock-height: calc(var(--control-size) + 2 * var(--control-inset) + env(safe-area-inset-bottom));
+        position: relative;
+        flex-direction: column;
     }
 
-    .map-control-panel {
+    .map-sidebar {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 500;
+        width: auto;
+        height: auto;
+        flex-direction: column-reverse;
+        overflow: visible;
+        border: 0;
+        background: transparent;
+        transition: none;
+    }
+
+    .map-sidebar.minimized {
+        width: auto;
+    }
+
+    .map-content .map-sidebar > .sidebar-vtab-strip {
+        width: 100%;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) var(--control-size);
+        align-items: center;
+        gap: var(--control-inset);
+        box-sizing: border-box;
+        height: var(--mobile-map-dock-height);
+        padding: var(--control-inset) var(--control-padding-inline) calc(var(--control-inset) + env(safe-area-inset-bottom));
+        border-right: 0;
+        border-top: 1px solid var(--ui-border);
+        background: var(--ui-surface);
+    }
+
+    .map-content .map-sidebar .sidebar-vtab-strip .vtab-spacer,
+    .map-content .map-sidebar .sidebar-vtab-strip .vtab-collapse {
+        display: none;
+    }
+
+    .map-content .map-sidebar .sidebar-vtab-strip .sidebar-vtab {
+        width: 100%;
+        min-width: 0;
+        min-height: var(--control-size);
+        flex-direction: column;
+        gap: 2px;
+        padding: 0;
+    }
+
+    .map-content .map-sidebar .sidebar-vtab-strip .vtab-label {
+        max-height: none;
+        writing-mode: horizontal-tb;
+        transform: none;
+        text-transform: none;
+        letter-spacing: normal;
+        line-height: 1;
+    }
+
+    .map-content .map-sidebar .sidebar-vtab-strip .vtab-badge {
+        top: 0;
+        right: 0;
+    }
+
+    .map-content .map-sidebar .sidebar-vtab-strip .map-options-toggle {
+        display: flex;
+        width: var(--control-size);
+        min-width: var(--control-size);
+    }
+
+    .map-content .map-sidebar .sidebar-tab-content {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: 45dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-top: 1px solid var(--ui-border);
+        background: var(--ui-surface);
+    }
+
+    .map-content .map-sidebar.mobile-options-open .sidebar-vtab-strip .sidebar-vtab.active:not(.map-options-toggle) {
+        border-color: transparent;
+        background: transparent;
+        color: var(--ui-muted);
+    }
+
+    .map-floating-controls {
+        display: none;
+    }
+
+    .map-desktop-options-toggle {
+        display: none;
+    }
+
+    .map-floating-controls.mobile-open {
+        top: auto;
+        right: var(--control-padding-inline);
+        bottom: calc(var(--mobile-map-dock-height) + var(--control-gap));
+        left: var(--control-padding-inline);
+        z-index: 420;
+        display: flex;
+        align-items: stretch;
+        max-height: 45dvh;
+        overflow-y: auto;
+        pointer-events: auto;
+    }
+
+    .map-floating-controls.mobile-open .map-control-panel {
+        width: 100%;
         min-width: 0;
     }
 
-    .map-floating-action {
-        right: 0.75rem;
-        bottom: 0.75rem;
+    .map-main .leaflet-bottom {
+        bottom: var(--mobile-map-dock-height);
     }
-}
 
-@media (max-width: 576px) {
-    .map-content {
-        flex-direction: column;
-    }
-    
-    .map-sidebar {
-        width: 100%;
-        height: 150px;
-        border-right: none;
-        border-bottom: 1px solid var(--ui-border);
-    }
 }
 
 
@@ -1001,7 +1122,7 @@ main:has(.map-page-layout) {
 }
 
 
-/* Abdeckung live: Beschriftung „x % abgesucht“ und Schalter (leaflet-interop.js) */
+/* Prozentangabe zur Live-Abdeckung im Suchgebiet */
 .eu-coverage-label {
     padding: 2px 8px;
     border: 0;
@@ -1014,21 +1135,6 @@ main:has(.map-page-layout) {
 
 .eu-coverage-label::before {
     display: none;
-}
-
-.eu-coverage-toggle {
-    min-height: var(--control-size);
-    min-width: var(--control-size);
-    padding: var(--control-padding-block) var(--control-padding-inline);
-    background: #fff;
-    color: #14181f;
-    font: 600 var(--control-font-size)/var(--control-line-height) system-ui, -apple-system, 'Segoe UI', sans-serif;
-    cursor: pointer;
-}
-
-.eu-coverage-toggle.is-active {
-    background: #2d7a4d;
-    color: #fff;
 }
 
 /* Einsatzleitung auf der Karte (Tracking-App, #110) */

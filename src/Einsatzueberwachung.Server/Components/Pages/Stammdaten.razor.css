@@ -2,99 +2,172 @@
    Stammdaten — scoped styles
    ======================================== */
 
-.nav-tabs-lg .nav-link {
-    font-size: var(--control-font-size);
-    padding: var(--control-padding-block) var(--control-padding-inline);
-    min-height: var(--control-size);
+.stammdaten-tabbar-wrap {
+    container-type: inline-size;
+    container-name: stammdaten-bar;
 }
 
-.table-lg {
-    font-size: 1.1rem;
-}
-
-.table-lg th,
-.table-lg td {
-    padding: 1.25rem;
-}
-
-.dogs-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-    gap: 1.5rem;
-}
-
-.dog-card {
-    background: var(--ui-surface, #fff);
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid var(--ui-tile-border);
-}
-
-.dog-header {
-    padding: 1.25rem;
-    background: var(--ui-surface-2, rgba(0, 0, 0, 0.03));
+.stammdaten-tabbar {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--control-gap);
 }
 
-.dog-body {
-    padding: 1.25rem;
+.content-tabs {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--control-inset);
+    background: var(--ui-toolbar-bg);
+    border: 1px solid var(--ui-toolbar-border);
+    border-radius: var(--theme-border-radius, 8px);
+    padding: var(--control-inset);
+    max-width: 100%;
 }
 
-.dog-footer {
-    padding: 1rem 1.25rem;
-    background: var(--ui-surface-2, rgba(0, 0, 0, 0.02));
-    display: flex;
-    gap: 0.75rem;
-    justify-content: flex-end;
+.stammdaten-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--control-gap);
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    white-space: nowrap;
+}
+
+.stammdaten-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5em;
+    padding: 0.1em 0.45em;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
+    font-size: var(--control-caption-font-size);
+    font-weight: 600;
+    line-height: 1.2;
+    background: color-mix(in srgb, var(--ui-text) 10%, transparent);
+    color: var(--ui-text);
+}
+
+.stammdaten-tab.is-active .stammdaten-tab-count {
+    background: color-mix(in srgb, var(--theme-on-accent) 22%, transparent);
+    color: var(--theme-on-accent);
+}
+
+.stammdaten-create-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--control-gap);
+    white-space: nowrap;
+}
+
+.stammdaten-create-label-short {
+    display: none;
+}
+
+/* Keep the tabs and create action in the same compact state once their full labels no longer fit together. */
+@container stammdaten-bar (max-width: 775px) {
+    .stammdaten-create-label-full {
+        display: none;
+    }
+
+    .stammdaten-create-label-short {
+        display: inline;
+    }
+
+    .content-tabs {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .stammdaten-tab {
+        flex: 1 1 0;
+        padding-inline: var(--control-inset);
+    }
+
+    .stammdaten-tab-label {
+        display: none;
+    }
+}
+
+/* Narrow phone container (<= 400px): collapse '+ Neu' to icon-only '+' so all 4 tabs + create button stay in one row even at 44px touch sizing */
+@container stammdaten-bar (max-width: 400px) {
+    .stammdaten-create-label-short {
+        display: none;
+    }
+}
+
+.stammdaten-list-wrap {
+    container-type: inline-size;
+    container-name: stammdaten-list;
+}
+
+@container stammdaten-list (max-width: 660px) {
+    .stammdaten-action-label {
+        display: none;
+    }
+}
+
+.stammdaten-page .btn-group > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--control-gap);
+}
+
+.stammdaten-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--control-gap);
+    white-space: nowrap;
+}
+
+.stammdaten-status.is-active i {
+    color: var(--success-color);
+}
+
+.stammdaten-status.is-inactive {
+    color: var(--ui-muted);
+}
+
+.stammdaten-mono {
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
+    color: var(--ui-text);
 }
 
 .skills-checkboxes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: var(--control-gap) 1rem;
 }
-
-.skills-checkboxes .form-check {
-    padding-left: calc(var(--checkbox-indicator-size) + var(--control-gap));
-}
-
-/* Import picker & tabs (moved from app.css .stammdaten-* prefix) */
-.import-picker {
-    min-width: 260px;
-}
-
-.import-picker input[type="file"] {
-    width: 100%;
-    min-height: var(--control-size);
-    background: var(--ui-form-bg);
-    color: var(--ui-form-text);
-    border: 1px solid var(--ui-form-border);
-    border-radius: 8px;
-    padding: 0.35rem 0.45rem;
-}
-
-.content-tabs {
-    display: flex;
-    gap: 0.35rem;
-}
-
-.content-tabs .btn {
-    min-height: var(--control-size);
-    min-width: 120px;
-    padding: var(--control-padding-block) var(--control-padding-inline);
-}
-
-/* -- Scrollable checkbox list (Hundeführer-Auswahl) ----------------- */
 
 .stammdaten-scroll-list {
     max-height: 160px;
     overflow-y: auto;
 }
 
-/* -- Optionale-Badge-Kennzeichnung ---------------------------------- */
-
 .badge-opt {
-    font-size: 0.7em;
+    font-size: var(--control-caption-font-size);
+}
+
+.stammdaten-checklist-modal {
+    max-width: 900px;
+}
+
+.checklist-col-type {
+    width: 140px;
+}
+
+.checklist-col-required {
+    width: 90px;
+}
+
+.checklist-col-actions {
+    width: 120px;
 }

@@ -842,6 +842,14 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     white-space: nowrap;
 }
 
+.monitor-tablet-tab--summary {
+    display: none;
+}
+
+.monitor-tablet-tab-label-mobile {
+    display: none;
+}
+
 .monitor-tablet-tab:hover {
     background: var(--ui-surface-2);
     color: var(--ui-text);
@@ -941,6 +949,10 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         grid-row: 1 !important;
     }
 
+    .monitor-summary-grid--mobile-hidden {
+        display: none !important;
+    }
+
     .monitor-tablet-tabs {
         display: grid;
         grid-column: 1 / -1;
@@ -962,6 +974,22 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         white-space: normal;
     }
 
+    .monitor-tablet-tabs:has(.monitor-tablet-tab--summary) .monitor-tablet-tab {
+        padding-inline: var(--control-inset);
+    }
+
+    .monitor-tablet-tab--summary {
+        display: block;
+    }
+
+    .monitor-tablet-tab-label-full {
+        display: none;
+    }
+
+    .monitor-tablet-tab-label-mobile {
+        display: inline;
+    }
+
     [data-panel-id="teams"],
     [data-panel-id="suchgebiete"],
     [data-panel-id="notizen"],
@@ -972,6 +1000,45 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
     .monitor-tablet-panel-hidden {
         display: none !important;
+    }
+
+    .monitor-tablet-panel-summary-hidden {
+        display: none !important;
+    }
+
+    .monitor-dashboard-grid--summary-active {
+        grid-template-rows: minmax(0, 1fr) max-content;
+    }
+
+    .monitor-dashboard-grid--summary-active .monitor-summary-grid {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .monitor-dashboard-grid--summary-active .monitor-summary-grid-tiles {
+        flex: 1 1 auto;
+        min-height: 0;
+        grid-auto-rows: max-content;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .monitor-dashboard-grid--summary-active .monitor-tablet-tabs,
+    .monitor-dashboard-grid--summary-work-active .monitor-tablet-tabs {
+        grid-row: 2;
+    }
+
+    .monitor-dashboard-grid--summary-work-active {
+        grid-template-rows: minmax(0, 1fr) max-content;
+    }
+
+    .monitor-dashboard-grid--summary-work-active .monitor-summary-grid {
+        display: none !important;
+    }
+
+    .monitor-dashboard-grid--summary-work-active [data-panel-id] {
+        grid-row: 1 !important;
     }
 
     .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) {

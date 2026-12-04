@@ -61,41 +61,47 @@ rounded:
   pill: "999px"
   theme-default: "8px"
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
-  xxl: "32px"
+  control-gap: "var(--control-gap)"
+  control-inset: "var(--control-inset)"
+  control-padding-block: "var(--control-padding-block)"
+  control-padding-inline: "var(--control-padding-inline)"
+  control-toolbar-min-size: "var(--control-toolbar-min-size)"
 components:
   button-primary:
-    backgroundColor: "{colors.primary}"
+    backgroundColor: "color-mix(in srgb, {colors.primary} var(--theme-button-fill), var(--ui-surface))"
     textColor: "{colors.on-accent}"
     rounded: "{rounded.button}"
     padding: "var(--control-padding-block) var(--control-padding-inline)"
     height: "var(--control-size)"
   button-primary-hover:
-    backgroundColor: "{colors.primary}"
+    backgroundColor: "var(--theme-primary)"
     textColor: "{colors.on-accent}"
   button-secondary:
-    backgroundColor: "{colors.secondary}"
-    textColor: "{colors.ink}"
+    backgroundColor: "color-mix(in srgb, var(--secondary-color) var(--theme-button-fill), var(--ui-surface))"
+    textColor: "var(--ui-text)"
     rounded: "{rounded.button}"
     padding: "var(--control-padding-block) var(--control-padding-inline)"
     height: "var(--control-size)"
   input:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+    backgroundColor: "var(--ui-form-bg)"
+    textColor: "var(--ui-form-text)"
     rounded: "{rounded.control}"
     padding: "var(--control-padding-block) var(--control-padding-inline)"
     height: "var(--control-size)"
   card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+    backgroundColor: "var(--ui-surface)"
+    textColor: "var(--ui-text)"
     rounded: "{rounded.card}"
   badge:
     rounded: "{rounded.pill}"
     padding: "0.35em 0.65em"
+  navigation:
+    backgroundColor: "var(--ui-sidebar-bg)"
+    textColor: "var(--ui-sidebar-text)"
+  mission-topbar:
+    backgroundColor: "var(--ui-topbar-bg)"
+    textColor: "var(--ui-text)"
+    padding: "var(--control-padding-block) var(--control-padding-inline)"
 ---
 
 # Design System: Einsatzüberwachung
@@ -134,40 +140,42 @@ Nothing here should add cognitive load or cry wolf in a high-stakes moment.
 - **Quiet by default** — saturated color, motion, and audio are scarce escalation, not decoration.
 - **Field-ready** — pointer-aware controls (32px for a fine pointer; at least 44×44 CSS px
   for touch or no-pointer devices), legible outdoors, full dark mode.
+- **Responsive command rail** — desktop labels return on hover or keyboard focus; mobile keeps
+  full navigation behind a menu control while the mission bar protects status, place, and time.
 
 ## Colors
 
-A disciplined two-layer palette: an operator-themable **brand slot** over a fixed
-**semantic signal vocabulary**, both resolved through a neutral system that flips for dark mode.
+A disciplined palette combines an operator-themable **brand slot** with a fixed
+**semantic signal vocabulary**, resolved through light and dark neutral surfaces. The YAML
+frontmatter is the normative source for literal color values.
 
 ### Primary
-- **Einsatz Brand Slot** (default `#A72920` NRW red): the operator-configurable seed. Carries
-  primary actions, the current selection, and active brand emphasis. Swapped wholesale per
-  preset (Ruhr `#005D9E` blue) or custom theme. Never assume it is red.
-- **Brand Graphite** (default `#404040`): the secondary seed; neutral controls and secondary buttons.
+- **Einsatz Brand Slot**: the operator-configurable seed. It carries primary actions, the current
+  selection, and active brand emphasis. The Ruhr preset or a custom theme can replace the default;
+  shared components must never assume the brand is red.
+- **Ruhr Blue**: the alternate primary seed in the Ruhr preset.
 
 ### Secondary
-- **Signal Red** (`#E3000F`, `--theme-tertiary`): a **fixed** anchor that does not change with the
-  preset. Drives the accent gradient and the hue-mix for all alarm/danger signals.
-- **Signal Green** (`#5BB969`, `--theme-quaternary`): the **fixed** pause/idle anchor.
+- **Brand Graphite**: the default secondary seed for neutral controls and secondary actions.
+- **Ruhr Yellow**: the alternate secondary seed. Foreground colors are recomputed from luminance
+  so custom and preset themes remain legible.
 
 ### Tertiary
-- **Status seeds** mixed at runtime with Signal Red: Warning `#d97706` (amber), Danger `#e12431`,
-  Info `#6c7a8b` (slate), Success (a muted green). Exposed through `--success-*`, `--warning-*`,
-  `--danger-*`, and `--info-*` tokens for text, border, fill, soft, and shadow strengths.
+- **Signal Red**: a fixed anchor that does not change with the selected brand preset. It supports
+  the expressive accent control and participates in the runtime hue-mix for alarm and danger states.
+- **Signal Green**: a fixed pause/idle anchor.
+- **Status colors**: success, warning, danger, info, and pause are exposed as semantic token
+  families for text, border, fill, soft fill, and shadow. Their intensity changes with the selected
+  visual mode.
 
 ### Neutral
-- **Paper** (`#f5f7fb` light / `#05070c` dark, `--ui-bg`): the app background.
-- **Surface** (`#ffffff` / `#1a1d24`, `--ui-surface`): cards, panels, content.
-- **Cool Panel** (`#eef3fb` / `#2a2d35`, `--ui-surface-2`): the second neutral layer for
-  sidebars, toolbars, segments — cooler than the content surface.
-- **Hairline** (`#d5deea` / `#323843`, `--ui-border`): borders and dividers.
-- **Ink** (`#1f2937` / `#e8edf6`, `--ui-text`): body text.
-- **Muted Ink** (`#617083` / `#9aa4b5`, `--ui-muted`): secondary text — must still clear 4.5:1.
-- **Heading Blue** (`#163253` / `#4aa8ff`, `--ui-heading-text`): headings and links read **blue**,
-  deliberately separate from the brand slot so red stays reserved for action and alarm.
-- **Sidebar surface** (`#eef3fb` light / `#1c1f26` dark, `--ui-sidebar-bg`): a neutral,
-  theme-aware navigation rail rather than a fixed navy surface.
+- **Paper and Surface**: the app canvas and content panels, each with light and dark values.
+- **Cool Panel**: a distinct neutral layer for sidebars, toolbars, and segmented controls.
+- **Hairline**: shared border and divider color.
+- **Ink and Muted Ink**: primary and supporting text; muted text must maintain readable contrast.
+- **Heading Blue**: headings and links remain separate from the brand slot, reserving saturated
+  brand emphasis for actions and active states.
+- **Sidebar Surface**: a neutral, theme-aware navigation rail rather than a fixed navy surface.
 
 ### Named Rules
 **The Re-Derivation Rule.** For shared application surfaces, use the appropriate color tokens
@@ -215,12 +223,23 @@ Einsatzleitung console is the existing intentional exception and uses the mono f
 ## Layout
 
 The application shell uses a full-height sidebar and a flexible, independently scrolling main
-area. On desktop, the sidebar is 250px wide and can collapse to 56px; mobile navigation expands
-to the full available width when opened. Control sizing follows the primary pointer, not the
-viewport: fine-pointer devices use a 32px minimum control height, while coarse-pointer and
-no-pointer devices use at least 44×44 CSS px targets for compact controls. Hybrid devices follow
-their primary pointer. A browser-local override in Einstellungen → Erscheinungsbild can force
-automatic, compact (32px), or large (44px) sizing.
+area. On desktop, the sidebar is 250px wide and can collapse to a 56px icon rail. Hovering over
+or keyboard-focusing the collapsed rail reveals its full labels as an overlay; the main content
+does not shift. Below the mobile breakpoint, a menu button opens a full-width navigation panel
+below the sidebar header. It restores labels even when the desktop rail was collapsed, and its
+height is viewport-bounded with internal scrolling and safe-area padding.
+
+The sticky mission topbar keeps the live status and location ahead of the clock and duration.
+At tablet widths, status/place, clock/duration, and the actions trigger share one compact row.
+The place text truncates before the clock or actions are pushed onto another row. The action label
+gives way to an icon, and the grouped menu opens within the available viewport width. On phone
+widths, the clock is hidden to preserve the single status/actions row.
+
+Control sizing follows the primary pointer, not the viewport: fine-pointer devices use a 32px
+minimum control height, while coarse-pointer and no-pointer devices use at least 44×44 CSS px
+targets for compact controls. Hybrid devices follow their primary pointer. A browser-local
+override in Einstellungen → Erscheinungsbild can force automatic, compact (32px), or large
+(44px) sizing.
 
 WCAG 2.2 AA SC 2.5.8 requires targets of at least 24×24 CSS px or sufficient spacing, subject
 to its exceptions. Multi-line fields may grow; focus indicators must remain visible.
@@ -305,9 +324,17 @@ Refined and restrained: calm, legible, input-aware targets, standard affordances
   associated labels/wrappers and radio controls retain the active pointer-aware target size.
 
 ### Navigation
-- **Sidebar:** 250px rail (collapses to a 56px icon-only rail on desktop), neutral light/dark
-  surface with theme-aware text. **Active item:** tinted background and border with weight 600;
-  `dezent` reduces contrast and weight. There is no decorative active-state glow.
+- **Sidebar:** neutral light/dark surface with theme-aware text. The desktop rail can collapse to
+  icons and reveal labels on hover or keyboard focus; on mobile, a labeled hamburger trigger opens
+  the full navigation panel. The active item uses a tinted background and stronger text; intensity
+  changes its contrast without adding a decorative glow or marker.
+
+### Mission Topbar
+- **Information order:** live team status and location remain together; clock and elapsed mission
+  duration stay visible beside them.
+- **Responsive actions:** less-frequent controls live in one grouped popover, rather than competing
+  with mission status for horizontal space. The trigger exposes its expanded state and menu
+  relationship to assistive technology; the mobile-width popover uses the available screen width.
 
 ### Signature — Status & Timer
 Team timers ramp Grün → Orange → Rot with optional blink at critical. This is the system's most
@@ -330,6 +357,10 @@ load-bearing signal: it **must** carry a second channel (icon/label/position), n
   or wrappers instead; preserve a visible keyboard-focus indicator.
 - **Do** use JetBrains Mono for data (times, coordinates, IDs, radio log) and the system sans
   for shared UI; the dedicated Einsatzleitung console is the existing mono UI exception.
+- **Do** preserve the mission topbar's status/place-first hierarchy at compact widths and put
+  secondary controls behind its labeled actions trigger.
+- **Do** keep desktop sidebar labels discoverable by both pointer hover and keyboard focus; the
+  collapsed rail must not push the main content when it previews its full width.
 
 ### Don't:
 - **Don't** hardcode shared application palette colors in components or bypass the token layers;
@@ -342,4 +373,5 @@ load-bearing signal: it **must** carry a second channel (icon/label/position), n
 - **Don't** use the brand red (or any seed) as decoration, or color headings with it — headings are blue.
 - **Don't** ship blinking/pulsing alerts without a `prefers-reduced-motion` equivalent that mirrors `dezent`.
 - **Don't** reach for a modal as the first answer; exhaust inline and progressive disclosure first.
+- **Don't** compress mission status, location, and elapsed time into the same row as every action.
 - **Don't** let it drift toward a generic Bootstrap admin template or a playful, gamified consumer app.

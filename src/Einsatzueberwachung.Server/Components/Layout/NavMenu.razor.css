@@ -77,6 +77,10 @@
 }
 
 /* === Toggle Button === */
+.btn-mobile-nav-toggle {
+    display: none;
+}
+
 .btn-sidebar-toggle {
     display: flex;
     align-items: center;
@@ -249,7 +253,7 @@
     overflow-x: hidden;
 }
 
-@media (min-width: 641px) {
+@media (min-width: 768px) {
     .nav-scrollable {
         /* Never collapse the sidebar for wide screens */
         display: block;
@@ -264,10 +268,14 @@
 
 /* Handy: nur die Kopfleiste mit Menue-Knopf, die Navigation klappt bei Bedarf auf.
    Muss hier stehen (nicht in layout.css), weil diese komponentengebundene Regel sonst gewinnt. */
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
     .top-row {
         height: auto;
         min-height: 3.5rem;
+    }
+
+    .btn-mobile-nav-toggle {
+        display: inline-flex;
     }
 
     .nav-brand-row {
@@ -289,8 +297,23 @@
 
     .sidebar-nav.mobile-open {
         display: block;
-        max-height: calc(100dvh - 4rem);
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        z-index: 110;
+        width: 100%;
+        max-height: calc(100dvh - var(--sidebar-header-height));
         overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--ui-sidebar-bg);
+        border-bottom: 1px solid var(--ui-sidebar-border);
+        box-shadow: var(--theme-card-shadow);
+    }
+
+    .sidebar-nav.mobile-open .nav-wrapper {
+        width: 100%;
     }
 
     .sidebar-nav.mobile-open.sidebar-collapsed {
@@ -300,16 +323,16 @@
     .sidebar-nav.mobile-open.sidebar-collapsed .nav-item.px-2 {
         max-width: none;
         overflow: visible;
-        padding-right: 0.5rem !important;
-        padding-left: 0.5rem !important;
+        padding-right: var(--control-padding-inline) !important;
+        padding-left: var(--control-padding-inline) !important;
     }
 
     .sidebar-nav.mobile-open.sidebar-collapsed .nav-item ::deep .nav-link {
         justify-content: flex-start !important;
         min-height: var(--control-size);
         max-width: none;
-        padding-right: 0.75rem !important;
-        padding-left: 0.75rem !important;
+        padding-right: var(--control-padding-inline) !important;
+        padding-left: var(--control-padding-inline) !important;
     }
 
     .sidebar-nav.mobile-open.sidebar-collapsed .nav-text {

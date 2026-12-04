@@ -1741,7 +1741,6 @@
                         <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/app-settings.json")"><i class="bi bi-filetype-json"></i> AppSettings</a>
                         <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/staffel-settings.json")"><i class="bi bi-filetype-json"></i> Staffel</a>
                         <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/session-data.json")"><i class="bi bi-filetype-json"></i> Session</a>
-                        <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/stammdaten.xlsx")"><i class="bi bi-filetype-xlsx"></i> Excel</a>
                     </div>
                 </div>
             }
@@ -1749,7 +1748,7 @@
             else if (_activeTab == SettingsTab.Wartung)
             {
                 <h2 class="cfg-pane-title"><i class="bi bi-database-gear me-2"></i>Wartung</h2>
-                <p class="cfg-pane-subtitle">Backup erstellen / wiederherstellen und Datenimporte.</p>
+                <p class="cfg-pane-subtitle">Backup, Stammdaten-Export/-Import und Datenimporte.</p>
 
                 <div class="cfg-section">
                     <div class="cfg-section-title-row">
@@ -1780,6 +1779,27 @@
                         <span class="cfg-help">Importiert SessionData, AppSettings, StaffelSettings und Archivdaten aus einer Backup-ZIP.</span>
                         <InputFile OnChange="ConfirmRestoreBackupZipAsync" accept=".zip,application/zip" />
                     </div>
+                </div>
+
+                <div class="cfg-section">
+                    <h3 class="cfg-sub-header"><i class="bi bi-file-earmark-excel me-1"></i>Stammdaten (Excel)</h3>
+                    <p class="cfg-help">Personal, Hunde und Drohnen als Excel-Datei exportieren oder über eine Vorlage gesammelt importieren.</p>
+                    <div class="cfg-actions cfg-actions-wrap">
+                        <a class="cfg-btn cfg-btn-primary" href="@GetDownloadUrl("/downloads/stammdaten.xlsx")">
+                            <i class="bi bi-file-earmark-excel"></i> Stammdaten exportieren
+                        </a>
+                        <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/stammdaten-template.xlsx")">
+                            <i class="bi bi-download"></i> Vorlage herunterladen
+                        </a>
+                    </div>
+                    <div class="cfg-field mt-3">
+                        <label class="cfg-label">Stammdaten importieren (.xlsx)</label>
+                        <InputFile OnChange="ImportStammdatenExcelAsync" accept=".xlsx" disabled="@_isImportingStammdaten" />
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_stammdatenImportStatus))
+                    {
+                        <div class="cfg-inline-status @(_stammdatenImportError ? "is-error" : "is-ok") mt-2" role="status">@_stammdatenImportStatus</div>
+                    }
                 </div>
 
                 <div class="cfg-section">

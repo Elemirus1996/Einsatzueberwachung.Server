@@ -20,7 +20,7 @@
     <!-- Main Content: Sidebar + Map -->
     <div class="map-content">
         <!-- Sidebar: Vertikale Tabs links + Inhaltsbereich -->
-        <aside class="map-sidebar @(_sidebarMinimized ? "minimized" : "")">
+        <aside class="map-sidebar @(_sidebarMinimized ? "minimized" : "") @(_mobileMapOptionsOpen ? "mobile-options-open" : "")">
 
             <!-- Vertikaler Tab-Streifen (immer sichtbar) -->
             <div class="sidebar-vtab-strip">
@@ -73,6 +73,15 @@
                         @onclick="ToggleSidebar"
                         title="@(_sidebarMinimized ? "Sidebar erweitern" : "Sidebar minimieren")">
                     <i class="bi @(_sidebarMinimized ? "bi-chevron-right" : "bi-chevron-left")"></i>
+                </button>
+                <button class="sidebar-vtab map-options-toggle @(_mobileMapOptionsOpen ? "active" : "")"
+                        type="button"
+                        @onclick="ToggleMobileMapOptions"
+                        aria-label="Kartenoptionen"
+                        aria-controls="map-floating-controls"
+                        aria-expanded="@_mobileMapOptionsOpen"
+                        title="Kartenoptionen">
+                    <i class="bi bi-gear" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -143,6 +152,7 @@
                     }
                 </div>@* /sidebar-tab-content *@
             }
+
         </aside>
 
         <!-- Map Area -->
@@ -150,7 +160,9 @@
             <!-- Karte -->
             <div id="einsatzMap" class="map-wrapper"></div>
 
-            <div class="map-floating-controls">
+            <div id="map-floating-controls"
+                 class="map-floating-controls @(_mobileMapOptionsOpen ? "mobile-open" : "") @(!_desktopMapOptionsVisible ? "desktop-hidden" : "")"
+                 aria-label="Kartenoptionen">
                 <div class="map-control-panel">
                     <button class="map-control-trigger" type="button" @onclick="ToggleMapContentMenu">
                         <span class="map-control-trigger-label">
@@ -248,14 +260,23 @@
                         </div>
                     }
                 </div>
+
+                <div class="map-control-panel">
+                    <button class="map-control-action" type="button" @onclick="OpenPrintDialogAsync" title="Einsatzkarte drucken">
+                        <i class="bi bi-printer" aria-hidden="true"></i>
+                        <span>Drucken</span>
+                    </button>
+                </div>
             </div>
 
-            <button class="map-floating-action map-floating-action-print"
+            <button class="sidebar-vtab map-desktop-options-toggle @(_desktopMapOptionsVisible ? "active" : "")"
                     type="button"
-                    @onclick="OpenPrintDialogAsync"
-                    title="Einsatzkarte drucken">
-                <i class="bi bi-printer" aria-hidden="true"></i>
-                <span>Drucken</span>
+                    @onclick="ToggleDesktopMapOptions"
+                    aria-label="@(_desktopMapOptionsVisible ? "Kartenoptionen ausblenden" : "Kartenoptionen einblenden")"
+                    aria-controls="map-floating-controls"
+                    aria-expanded="@(_desktopMapOptionsVisible ? "true" : "false")"
+                    title="@(_desktopMapOptionsVisible ? "Kartenoptionen ausblenden" : "Kartenoptionen einblenden")">
+                <i class="bi bi-gear" aria-hidden="true"></i>
             </button>
 
             @* ── Embed-Toolbar (nur sichtbar bei ?embed=true mit passenden controls=...) ── *@

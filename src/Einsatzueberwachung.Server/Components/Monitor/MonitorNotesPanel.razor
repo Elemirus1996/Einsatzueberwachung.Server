@@ -69,6 +69,8 @@
                 <button type="button"
                         class="note-composer-pill monitor-note-type-button @(_newNoteType == "Notiz" ? "active" : "")"
                         aria-pressed="@(_newNoteType == "Notiz")"
+                        aria-label="Notiz"
+                        title="Notiz"
                         @onclick='() => _newNoteType = "Notiz"'>
                     <i class="bi bi-sticky" aria-hidden="true"></i>
                     <span>Notiz</span>
@@ -76,6 +78,8 @@
                 <button type="button"
                         class="note-composer-pill monitor-note-type-button @(_newNoteType == "Funk" ? "active" : "")"
                         aria-pressed="@(_newNoteType == "Funk")"
+                        aria-label="Funk"
+                        title="Funk"
                         @onclick='() => _newNoteType = "Funk"'>
                     <i class="bi bi-broadcast" aria-hidden="true"></i>
                     <span>Funk</span>

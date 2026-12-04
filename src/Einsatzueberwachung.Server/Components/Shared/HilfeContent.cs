@@ -119,13 +119,14 @@ public static class HilfeContent
 
         ["/stammdaten"] = new(
             "Stammdaten",
-            "Verwaltung aller Stammdaten: Hunde, Personen, Drohnen und Checklisten-Templates. Einträge können angelegt, bearbeitet und gelöscht werden. Checklisten-Templates werden pro Szenario hinterlegt und beim Anlegen eines Vermissten automatisch angehängt.",
+            "Verwaltung aller Stammdaten: Personal, Hunde, Drohnen und Checklisten-Templates. Die Tabs zeigen jeweils Symbol und Bestandsanzahl. Einträge werden über den Anlegen-Button oben rechts oder über 'Bearbeiten' in der Liste in einem Dialog gepflegt. Der gesammelte Excel-Export und -Import befindet sich unter Einstellungen → Wartung.",
             new[]
             {
                 "Navigation -> Stammdaten",
-                "Tab wählen: Hunde / Personen / Drohnen / Checklisten",
-                "Neuer Eintrag: '+ Hinzufügen'-Button",
-                "Checklisten-Template bearbeiten: Tab 'Checklisten' -> Template anklicken"
+                "Tab wählen: Personal / Hunde / Drohnen / Checklisten",
+                "Neuer Eintrag: '+ … anlegen'-Button rechts neben den Tabs",
+                "Eintrag bearbeiten: 'Bearbeiten' in der jeweiligen Tabellenzeile",
+                "Excel-Export, Vorlage & Import: Einstellungen -> Wartung -> Stammdaten (Excel)"
             }),
 
         ["/audit-log"] = new(
@@ -155,7 +156,8 @@ public static class HilfeContent
                 "DIVERA lokal testen: Tab 'Integration' -> 'Testalarm starten' / 'Testalarm beenden'",
                 "Tab auswählen (z.B. Tastenkürzel) -> Eingabefeld anklicken -> Taste drücken -> wird sofort gespeichert",
                 "Tastenkürzel zurücksetzen: Reset-Pfeil-Schaltfläche neben dem Feld oder 'Alle zurücksetzen'",
-                "Alle Tastenkürzel in diesem Browser abschalten: Tab 'Tastenkürzel' -> 'Tastenkürzel ausschalten'"
+                "Alle Tastenkürzel in diesem Browser abschalten: Tab 'Tastenkürzel' -> 'Tastenkürzel ausschalten'",
+                "Stammdaten als Excel exportieren/importieren: Tab 'Wartung' -> 'Stammdaten (Excel)'"
             }),
 
         ["/einsatz-import-export"] = new(

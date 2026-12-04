@@ -162,6 +162,7 @@
 
 .note-composer {
     --composer-tool-size: var(--control-size);
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -448,6 +449,12 @@
     background: color-mix(in srgb, var(--theme-primary) var(--theme-button-fill), var(--ui-surface-2));
     color: var(--theme-on-accent);
     box-shadow: none;
+}
+
+@container (max-width: 13.2rem) {
+    .note-composer .monitor-note-type-button span {
+        display: none;
+    }
 }
 
 [data-intensity="dezent"] .monitor-note-type-switch .monitor-note-type-button.active {

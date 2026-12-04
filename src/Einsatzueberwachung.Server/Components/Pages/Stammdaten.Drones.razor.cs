@@ -4,11 +4,11 @@ namespace Einsatzueberwachung.Server.Components.Pages;
 
 public partial class Stammdaten
 {
-    private async Task SaveDroneAsync()
+    internal async Task SaveDroneAsync()
     {
         if (string.IsNullOrWhiteSpace(_droneDraft.Name) || string.IsNullOrWhiteSpace(_droneDraft.Modell))
         {
-            _status = "Drohnenname und Modell sind erforderlich.";
+            _modalError = "Drohnenname und Modell sind erforderlich.";
             return;
         }
 
@@ -16,7 +16,6 @@ public partial class Stammdaten
         {
             await MasterDataService.AddDroneAsync(CloneDrone(_droneDraft));
             _status = "Drohne angelegt.";
-            _showCreateDroneModal = false;
         }
         else
         {
@@ -24,15 +23,17 @@ public partial class Stammdaten
             _status = "Drohne gespeichert.";
         }
 
-        ResetDroneForm();
+        CloseDroneModal();
         await RefreshAsync();
     }
 
-    private void EditDrone(string id)
+    internal void EditDrone(string id)
     {
         var drone = _drones.First(entry => entry.Id == id);
         _editingDroneId = id;
         _droneDraft = CloneDrone(drone);
+        _modalError = string.Empty;
+        _showDroneModal = true;
     }
 
     private async Task DeleteDroneAsync(string id)
@@ -40,7 +41,7 @@ public partial class Stammdaten
         await MasterDataService.DeleteDroneAsync(id);
         if (_editingDroneId == id)
         {
-            ResetDroneForm();
+            CloseDroneModal();
         }
 
         _status = "Drohne gelöscht.";
@@ -51,17 +52,18 @@ public partial class Stammdaten
     {
         _editingDroneId = null;
         _droneDraft = new DroneEntry();
+        _modalError = string.Empty;
     }
 
     private void OpenCreateDroneModal()
     {
         ResetDroneForm();
-        _showCreateDroneModal = true;
+        _showDroneModal = true;
     }
 
-    private void CloseCreateDroneModal()
+    private void CloseDroneModal()
     {
-        _showCreateDroneModal = false;
+        _showDroneModal = false;
         ResetDroneForm();
     }
 
