@@ -118,15 +118,40 @@ main {
     margin-right: 0;
 }
 
-/* Top row adjustments for collapsed */
-.page.sidebar-collapsed .top-row.navbar {
-    padding-left: 0.25rem !important;
-    padding-right: 0.25rem !important;
-}
+/* Top row adjustments for the collapsed desktop rail */
+@media (min-width: 768px) {
+    .page.sidebar-collapsed .top-row.navbar {
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
+    }
 
-.page.sidebar-collapsed .top-row .container-fluid {
-    justify-content: center;
-    padding: 0;
+    .page.sidebar-collapsed .top-row .container-fluid {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .page .sidebar .top-row.navbar {
+        padding-left: var(--control-padding-inline);
+    }
+
+    .page .sidebar .nav-brand-row {
+        display: flex;
+        align-items: flex-start;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .page.sidebar-collapsed .sidebar .nav-brand-row {
+        justify-content: center;
+    }
+
+    .page.sidebar-collapsed .sidebar .navbar-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin: 0;
+    }
 }
 
 .page.sidebar-collapsed .navbar-brand {
@@ -219,7 +244,8 @@ main {
     /* Handy: Seitenleiste wird zur Kopfleiste, der Inhalt bekommt den Rest des Bildschirms.
        Vorher nahm die ausgeklappte Navigation die ganze Hoehe ein und der Inhalt war nicht erreichbar. */
     .page {
-        --mobile-header-width: calc(1.75rem + var(--control-gap) + var(--control-size) + var(--control-padding-inline));
+        --mobile-header-inline-inset: max(var(--control-padding-inline), env(safe-area-inset-left));
+        --mobile-header-width: calc(var(--control-size) + var(--control-gap) + var(--control-size) + var(--mobile-header-inline-inset));
         flex-direction: column;
         height: 100dvh;
     }
@@ -248,7 +274,7 @@ main {
         min-width: var(--mobile-header-width);
         height: var(--control-toolbar-min-size);
         min-height: var(--control-toolbar-min-size);
-        padding: 0 var(--control-padding-inline);
+        padding: 0 0 0 var(--mobile-header-inline-inset);
         background: transparent;
         border: 0;
         pointer-events: auto;
@@ -261,14 +287,20 @@ main {
     }
 
     .page .sidebar .nav-brand-row > a:first-child {
-        flex: 0 0 1.75rem;
-        width: 1.75rem;
-        min-width: 0;
+        display: flex;
+        flex: 0 0 var(--control-size);
+        align-items: center;
+        justify-content: center;
+        width: var(--control-size);
+        min-width: var(--control-size);
+        min-height: var(--control-size);
+        height: var(--control-size);
         margin: 0;
         padding: 0;
     }
 
     .page .sidebar .nav-brand-row img {
+        flex: 0 0 1.75rem;
         width: 1.75rem;
         height: 1.75rem;
     }
@@ -314,6 +346,16 @@ main {
         opacity: 1;
         width: auto;
         display: inline;
+    }
+
+    .page .sidebar .navbar-brand .brand-text {
+        display: none;
+    }
+
+    .page .sidebar .navbar-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
     
     .page.sidebar-collapsed .nav-section-header {
