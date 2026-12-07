@@ -204,15 +204,19 @@ public class GebaeudeModuleTests
         svc.CurrentEinsatz.Einsatzort = "Altes Klinikum";
         var obj = await svc.EnsureDefaultGebaeudeObjektAsync();
         var eg = await svc.AddGebaeudeEtageAsync(obj.Id, "Erdgeschoss", 0);
-        await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
+        var placed = await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
         {
             EtageId = eg.Id,
             Typ = GebaeudeMarkerTyp.Lebendfund,
             PersonenAnzahl = 2,
-            PersonenBeschreibung = "Max Beispiel, ansprechbar",
+            PersonenBeschreibung = "Max Beispiel, 74J",
             XPercent = 42,
             YPercent = 58
         });
+
+        // Zweite Bearbeitung, damit PersonenBeschreibung sowohl in AlterZustand als auch NeuerZustand steht
+        placed.PersonenBeschreibung = "Max Beispiel, ansprechbar";
+        await svc.UpdateGebaeudeMarkerDetailsAsync(placed);
 
         // Runtime-Snapshot Roundtrip
         var runtimeSnap = svc.ExportRuntimeSnapshot();
@@ -228,12 +232,19 @@ public class GebaeudeModuleTests
         Assert.Single(archived.GebaeudeEtagen);
         Assert.Single(archived.GebaeudeMarker);
         Assert.NotEmpty(archived.GebaeudeProtokoll);
+        Assert.Contains(archived.GlobalNotesEntries, n => n.Text.Contains("Max Beispiel"));
+        Assert.Contains(archived.GebaeudeProtokoll, p =>
+            (p.AlterZustand?.Contains("Max Beispiel") ?? false) || (p.NeuerZustand?.Contains("Max Beispiel") ?? false));
 
-        // Löschfrist "Vermisste" entfernt Personenbeschreibung am Marker, behält aber den Marker selbst
+        // Löschfrist "Vermisste" schwärzt/entfernt Personendaten in Markern, Protokoll UND Monitor-Notizen
         var jetzt = new DateTime(2026, 12, 4, 12, 0, 0);
         Loeschfristen.Anwenden(archived, [Loeschfristen.Vermisste], jetzt);
         Assert.Single(archived.GebaeudeMarker);
         Assert.Null(archived.GebaeudeMarker[0].PersonenBeschreibung);
+        Assert.DoesNotContain(archived.GlobalNotesEntries, n => (n.Text ?? string.Empty).Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(archived.GebaeudeProtokoll, p =>
+            (p.AlterZustand ?? string.Empty).Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase) ||
+            (p.NeuerZustand ?? string.Empty).Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase));
 
         // Löschfrist "Notizen" entfernt Marker und Gebäude-Protokoll
         Loeschfristen.Anwenden(archived, [Loeschfristen.Notizen], jetzt);
@@ -494,6 +505,181 @@ public class GebaeudeModuleTests
         svc.ResetEinsatz();
         Assert.Equal(2, szenarioEvents);
         Assert.False(svc.CurrentEinsatz.Szenario.AllowsGebaeudeKarte());
+    }
+
+    [Fact]
+    public async Task DecodeRasterBitmap_LehntUebergrosseBildabmessungenVorVollstaendigemDecodeAb()
+    {
+        // Erzeuge ein schmales, komprimiert winziges PNG (13000 × 2 px > MaxDecodeDimensionPx = 12000)
+        byte[] oversizedPng;
+        using (var bmp = new SKBitmap(GebaeudeMedienSpeicher.MaxDecodeDimensionPx + 1000, 2))
+        {
+            bmp.Erase(SKColors.White);
+            using var img = SKImage.FromBitmap(bmp);
+            oversizedPng = img.Encode(SKEncodedImageFormat.Png, 100).ToArray();
+        }
+
+        var decoded = GebaeudeMedienSpeicher.DecodeRasterBitmap(oversizedPng, flattenOnWhite: true, GebaeudeMedienSpeicher.MaxPlanEdgePx, out var err);
+        Assert.Null(decoded);
+        Assert.NotNull(err);
+        Assert.Contains("Bildauflösung zu groß", err!);
+
+        var svc = new EinsatzService();
+        var obj = await svc.EnsureDefaultGebaeudeObjektAsync();
+        var eg = await svc.AddGebaeudeEtageAsync(obj.Id, "EG", 0);
+        var speicher = new GebaeudeMedienSpeicher(svc);
+
+        var (savedPlan, planFehler) = await speicher.SpeicherePlanAsync(eg.Id, oversizedPng, "huge.png");
+        Assert.Null(savedPlan);
+        Assert.Contains("Bildauflösung zu groß", planFehler!);
+    }
+
+    [Fact]
+    public async Task PortablerExportUndAlleDreiImportPfade_ErhaltenMedienBeziehungenUndRevert()
+    {
+        // 1. Quelleinsatz mit Team, Objekt, Etagenplan und Marker-Foto aufbauen
+        var sourceSvc = new EinsatzService();
+        sourceSvc.CurrentEinsatz.EinsatzNummer = "EXP-108";
+        var sourceMaster = new FakeMasterDataService();
+        var exportedTeam = await sourceSvc.AddTeamAsync(new Team
+        {
+            TeamId = "team-shared",
+            TeamName = "Trupp Nord"
+        });
+
+        var srcObj = await sourceSvc.EnsureDefaultGebaeudeObjektAsync("EL Nord");
+        var srcEg = await sourceSvc.AddGebaeudeEtageAsync(srcObj.Id, "Erdgeschoss", 0, "EL Nord");
+        var srcSpeicher = new GebaeudeMedienSpeicher(sourceSvc);
+
+        byte[] testPng;
+        using (var bmp = new SKBitmap(320, 200))
+        {
+            bmp.Erase(SKColors.White);
+            using var img = SKImage.FromBitmap(bmp);
+            testPng = img.Encode(SKEncodedImageFormat.Png, 100).ToArray();
+        }
+
+        var (savedSrcEtage, _) = await srcSpeicher.SpeicherePlanAsync(srcEg.Id, testPng, "nord-eg.png");
+        var srcMarker = await sourceSvc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
+        {
+            EtageId = srcEg.Id,
+            Typ = GebaeudeMarkerTyp.Lebendfund,
+            PersonenAnzahl = 1,
+            AssignedTeamId = exportedTeam.TeamId,
+            AssignedTeamName = exportedTeam.TeamName,
+            RaumBezeichnung = "Raum 0.05",
+            XPercent = 33.3,
+            YPercent = 66.6
+        }, "EL Nord");
+        var (savedSrcFoto, _) = await srcSpeicher.SpeichereMarkerFotoAsync(srcMarker.Id, testPng, "fundort.png");
+
+        var exportService = new EinsatzExportService(sourceSvc, sourceMaster);
+        var packet = await exportService.BuildExportPacketAsync([exportedTeam.TeamId], "Abschnitt Nord");
+
+        Assert.Equal(2, packet.GebaeudeMedien.Count); // Plan + Foto eingebettet!
+
+        // Quelldateien löschen -> simuliert den Import auf einem komplett anderen Server!
+        GebaeudeMedienSpeicher.TryDeleteRelativeFile(savedSrcEtage!.PlanImageRelativePath);
+        GebaeudeMedienSpeicher.TryDeleteRelativeFile(savedSrcFoto!.ImageRelativePath);
+
+        var cleanupRelPaths = new List<string?>();
+        string? newArchivIdToDelete = null;
+        var realArchivService = new ArchivService();
+
+        try
+        {
+            // === PFAD A: Merge in laufenden Einsatz (inkl. TeamId- & DisplayId-Konflikt + Revert) ===
+            var targetSvc = new EinsatzService();
+            await targetSvc.AddTeamAsync(new Team { TeamId = "team-shared", TeamName = "Lokales Team" });
+            var localObj = await targetSvc.EnsureDefaultGebaeudeObjektAsync("EL Lokal");
+            var localEg = await targetSvc.AddGebaeudeEtageAsync(localObj.Id, "Erdgeschoss", 0, "EL Lokal");
+            var targetSpeicher = new GebaeudeMedienSpeicher(targetSvc);
+            var (localSavedEg, _) = await targetSpeicher.SpeicherePlanAsync(localEg.Id, testPng, "lokal-eg.png");
+            cleanupRelPaths.Add(localSavedEg!.PlanImageRelativePath);
+
+            // Lokales L-1 erzeugen, damit das importierte L-1 konfliktfrei auf L-2 umnummeriert wird
+            await targetSvc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
+            {
+                EtageId = localEg.Id,
+                Typ = GebaeudeMarkerTyp.Lebendfund,
+                PersonenAnzahl = 1,
+                XPercent = 10,
+                YPercent = 10
+            });
+
+            var fakeArchiv = new FakeArchivService();
+            var mergeSvc = new EinsatzMergeService(targetSvc, new FakeMasterDataService(), fakeArchiv);
+            var sessionActive = await mergeSvc.CreateSessionAsync(packet, targetArchivedEinsatzId: null);
+            var activeHistory = await mergeSvc.ApplyMergeAsync(sessionActive);
+
+            Assert.Single(targetSvc.CurrentEinsatz.GebaeudeObjekte); // „Hauptgebäude“ zusammengeführt
+            Assert.Equal(2, targetSvc.CurrentEinsatz.GebaeudeEtagen.Count); // „Erdgeschoss“ + „Erdgeschoss (Abschnitt Nord)“
+            Assert.Equal(2, targetSvc.CurrentEinsatz.GebaeudeMarker.Count);
+
+            var importedActiveMarker = targetSvc.CurrentEinsatz.GebaeudeMarker.First(m => m.Id == srcMarker.Id);
+            Assert.Equal("L-2", importedActiveMarker.DisplayId);
+            Assert.NotEqual("team-shared", importedActiveMarker.AssignedTeamId); // Auf neue konfliktfreie TeamId umgebogen!
+            var importedActiveEtage = targetSvc.CurrentEinsatz.GebaeudeEtagen.First(e => e.Id == importedActiveMarker.EtageId);
+            Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(importedActiveEtage.PlanImageRelativePath, out var activePlanFull) && File.Exists(activePlanFull));
+            Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(importedActiveMarker.Fotos[0].ImageRelativePath, out var activeFotoFull) && File.Exists(activeFotoFull));
+
+            // Revert stellt Ausgangszustand exakt wieder her und räumt importierte Mediendateien ab
+            await mergeSvc.RevertMergeAsync(activeHistory.MergeId, archivedEinsatzId: null);
+            Assert.Single(targetSvc.CurrentEinsatz.GebaeudeEtagen);
+            Assert.Single(targetSvc.CurrentEinsatz.GebaeudeMarker);
+            Assert.False(File.Exists(activePlanFull));
+            Assert.False(File.Exists(activeFotoFull));
+
+            // === PFAD B: Merge in archivierten Einsatz + Revert ===
+            var targetArchived = new ArchivedEinsatz
+            {
+                Id = "arch-target-1",
+                EinsatzNummer = "EXP-108",
+                Einsatzort = "Klinik"
+            };
+            fakeArchiv.Add(targetArchived);
+
+            var sessionArchived = await mergeSvc.CreateSessionAsync(packet, targetArchivedEinsatzId: targetArchived.Id);
+            var archHistory = await mergeSvc.ApplyMergeAsync(sessionArchived);
+
+            Assert.Single(targetArchived.GebaeudeObjekte);
+            Assert.Single(targetArchived.GebaeudeEtagen);
+            Assert.Single(targetArchived.GebaeudeMarker);
+            Assert.NotEmpty(targetArchived.GebaeudeProtokoll);
+            Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(targetArchived.GebaeudeEtagen[0].PlanImageRelativePath, out var archPlanFull) && File.Exists(archPlanFull));
+
+            await mergeSvc.RevertMergeAsync(archHistory.MergeId, targetArchived.Id);
+            Assert.Empty(targetArchived.GebaeudeObjekte);
+            Assert.Empty(targetArchived.GebaeudeEtagen);
+            Assert.Empty(targetArchived.GebaeudeMarker);
+            Assert.Empty(targetArchived.GebaeudeProtokoll);
+            Assert.False(File.Exists(archPlanFull));
+
+            // === PFAD C: Import als neuer Archiveintrag (ArchivService.ImportPacketAsNewEinsatzAsync) ===
+            var newlyImportedArchive = await realArchivService.ImportPacketAsNewEinsatzAsync(packet, "Import-Ort", "Abgeschlossen");
+            newArchivIdToDelete = newlyImportedArchive.Id;
+
+            Assert.Equal(EinsatzSzenarioType.Gebaeude, newlyImportedArchive.Szenario);
+            Assert.Single(newlyImportedArchive.GebaeudeObjekte);
+            Assert.Single(newlyImportedArchive.GebaeudeEtagen);
+            Assert.Single(newlyImportedArchive.GebaeudeMarker);
+            Assert.NotEmpty(newlyImportedArchive.GebaeudeProtokoll);
+
+            var newArchPlanRel = newlyImportedArchive.GebaeudeEtagen[0].PlanImageRelativePath;
+            var newArchFotoRel = newlyImportedArchive.GebaeudeMarker[0].Fotos[0].ImageRelativePath;
+            cleanupRelPaths.Add(newArchPlanRel);
+            cleanupRelPaths.Add(newArchFotoRel);
+
+            Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(newArchPlanRel, out var p3PlanFull) && File.Exists(p3PlanFull));
+            Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(newArchFotoRel, out var p3FotoFull) && File.Exists(p3FotoFull));
+        }
+        finally
+        {
+            foreach (var rel in cleanupRelPaths)
+                GebaeudeMedienSpeicher.TryDeleteRelativeFile(rel);
+            if (newArchivIdToDelete is not null)
+                await realArchivService.DeleteAsync(newArchivIdToDelete);
+        }
     }
 
     private sealed class SimpleDbFactory(DbContextOptions<RuntimeDbContext> options) : IDbContextFactory<RuntimeDbContext>

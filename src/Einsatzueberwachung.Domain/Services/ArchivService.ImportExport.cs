@@ -31,11 +31,36 @@ namespace Einsatzueberwachung.Domain.Services
                 AnzahlTeams = packet.Teams.Count,
                 GlobalNotesEntries = packet.Notes.ToList(),
                 SearchAreas = packet.SearchAreas.ToList(),
+                MapMarkers = packet.MapMarkers.ToList(),
                 TrackSnapshots = packet.TrackSnapshots.ToList(),
+                Vermisste = (packet.Vermisste ?? []).ToList(),
+                GebaeudeStorageId = Guid.NewGuid()
             };
 
             foreach (var team in packet.Teams)
                 archived.Teams.Add(ArchivedTeam.FromTeam(team));
+
+            var teamNames = archived.Teams
+                .Where(t => !string.IsNullOrWhiteSpace(t.TeamId))
+                .GroupBy(t => t.TeamId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().TeamName, StringComparer.OrdinalIgnoreCase);
+
+            GebaeudePortableMedia.MergeIntoCollections(
+                packet,
+                archived.GebaeudeStorageId,
+                archived.GebaeudeObjekte,
+                archived.GebaeudeEtagen,
+                archived.GebaeudeMarker,
+                archived.GebaeudeProtokoll,
+                targetZaehler: null,
+                teamIdRemapping: null,
+                targetTeamNamesById: teamNames,
+                historyEntry: null);
+
+            if (archived.GebaeudeEtagen.Count > 0 || archived.GebaeudeMarker.Count > 0)
+            {
+                archived.Szenario = Models.Enums.EinsatzSzenarioType.Gebaeude;
+            }
 
             archived.PersonalNamen = packet.Personal
                 .Select(p => p.FullName)

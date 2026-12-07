@@ -184,7 +184,7 @@
         const vp0 = page.getViewport({ scale: 1 });
         const maxTargetEdge = 3200;
         const scale = Math.min(maxTargetEdge / Math.max(vp0.width, vp0.height, 1), 4.0);
-        const vp = page.getViewport({ scale: Math.max(scale, 1.5) });
+        const vp = page.getViewport({ scale });
 
         const c = document.createElement("canvas");
         c.width = Math.max(1, Math.round(vp.width));

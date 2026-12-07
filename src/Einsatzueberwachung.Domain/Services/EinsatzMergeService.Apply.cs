@@ -121,6 +121,8 @@ namespace Einsatzueberwachung.Domain.Services
                         await _einsatzService.RemoveVermisstenAsync(vid);
                 }
 
+                await _einsatzService.RevertGebaeudeMergeAsync(entry);
+
                 foreach (var id in entry.CreatedPersonalIds)
                     await _masterDataService.DeletePersonalAsync(id);
                 foreach (var id in entry.CreatedDogIds)
@@ -163,6 +165,13 @@ namespace Einsatzueberwachung.Domain.Services
                     archived.Vermisste.RemoveAll(v => vermisstenSet.Contains(v.Id));
                 }
 
+                GebaeudePortableMedia.RevertFromCollections(
+                    entry,
+                    archived.GebaeudeObjekte,
+                    archived.GebaeudeEtagen,
+                    archived.GebaeudeMarker,
+                    archived.GebaeudeProtokoll);
+
                 foreach (var id in entry.CreatedPersonalIds)
                     await _masterDataService.DeletePersonalAsync(id);
                 foreach (var id in entry.CreatedDogIds)
@@ -185,14 +194,21 @@ namespace Einsatzueberwachung.Domain.Services
             var einsatz = _einsatzService.CurrentEinsatz;
             var localTrackIds = new HashSet<string>(einsatz.TrackSnapshots.Select(t => t.Id));
             var localMarkerIds = new HashSet<string>((await _einsatzService.GetMapMarkersAsync()).Select(m => m.Id));
+            var teamRemapping = new Dictionary<string, string>(remapping, StringComparer.OrdinalIgnoreCase);
 
             foreach (var teamItem in session.TeamItems.Where(t => t.ShouldImport))
             {
+                var originalTeamId = teamItem.ImportedTeam.TeamId;
                 var team = ApplyRemappingToTeam(teamItem.ImportedTeam, remapping);
 
                 if (teamItem.HasLocalConflict)
                 {
                     team.TeamId = Guid.NewGuid().ToString();
+                }
+
+                if (!string.IsNullOrEmpty(originalTeamId))
+                {
+                    teamRemapping[originalTeamId] = team.TeamId;
                 }
 
                 await _einsatzService.AddTeamAsync(team);
@@ -261,6 +277,8 @@ namespace Einsatzueberwachung.Domain.Services
                 await _einsatzService.UpsertVermisstenAsync(DeepCloneVermisst(vermisst));
                 historyEntry.AddedVermisstenIds.Add(vermisst.Id.ToString());
             }
+
+            await _einsatzService.MergeGebaeudePacketAsync(session.Packet, teamRemapping, historyEntry);
         }
 
         private static VermisstenInfo DeepCloneVermisst(VermisstenInfo source)
@@ -284,9 +302,17 @@ namespace Einsatzueberwachung.Domain.Services
             foreach (var teamItem in session.TeamItems.Where(t => t.ShouldImport))
             {
                 var archivedTeam = ArchivedTeam.FromTeam(teamItem.ImportedTeam);
+                if (archived.Teams.Any(t => string.Equals(t.TeamId, archivedTeam.TeamId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    archivedTeam.TeamId = Guid.NewGuid().ToString();
+                }
                 archivedTeam.MemberNames = teamItem.ResolvedMemberNames.ToList();
                 archived.Teams.Add(archivedTeam);
-                historyEntry.AddedTeamIds.Add(teamItem.ImportedTeam.TeamId);
+                historyEntry.AddedTeamIds.Add(archivedTeam.TeamId);
+                if (!string.IsNullOrEmpty(teamItem.ImportedTeam.TeamId))
+                {
+                    remapping[teamItem.ImportedTeam.TeamId] = archivedTeam.TeamId;
+                }
             }
 
             foreach (var noteItem in session.NoteItems.Where(n => !n.IsAlreadyPresent && n.ShouldImport))
@@ -340,6 +366,30 @@ namespace Einsatzueberwachung.Domain.Services
                 archived.Vermisste.Add(DeepCloneVermisst(vermisst));
                 historyEntry.AddedVermisstenIds.Add(vermisst.Id.ToString());
             }
+
+            if (archived.GebaeudeStorageId == Guid.Empty)
+                archived.GebaeudeStorageId = Guid.NewGuid();
+            archived.GebaeudeObjekte ??= new();
+            archived.GebaeudeEtagen ??= new();
+            archived.GebaeudeMarker ??= new();
+            archived.GebaeudeProtokoll ??= new();
+
+            var archivedTeamNames = archived.Teams
+                .Where(t => !string.IsNullOrWhiteSpace(t.TeamId))
+                .GroupBy(t => t.TeamId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().TeamName, StringComparer.OrdinalIgnoreCase);
+
+            GebaeudePortableMedia.MergeIntoCollections(
+                session.Packet,
+                archived.GebaeudeStorageId,
+                archived.GebaeudeObjekte,
+                archived.GebaeudeEtagen,
+                archived.GebaeudeMarker,
+                archived.GebaeudeProtokoll,
+                targetZaehler: null,
+                teamIdRemapping: remapping,
+                targetTeamNamesById: archivedTeamNames,
+                historyEntry: historyEntry);
 
             archived.LastMergedAt = Now;
 

@@ -45,5 +45,16 @@ namespace Einsatzueberwachung.Domain.Models.Merge
         public List<GebaeudeEtage> GebaeudeEtagen { get; set; } = new();
         public List<GebaeudeMarker> GebaeudeMarker { get; set; } = new();
         public List<GebaeudeAuditEntry> GebaeudeProtokoll { get; set; } = new();
+        public List<GebaeudeExportMedium> GebaeudeMedien { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Eingebettete Bilddatei (Lageplan oder Marker-Foto) für den portablen .einsatz-export.json-Austausch.
+    /// </summary>
+    public class GebaeudeExportMedium
+    {
+        public string RelativePath { get; set; } = string.Empty;
+        public string FileName { get; set; } = string.Empty;
+        public string ContentBase64 { get; set; } = string.Empty;
     }
 }

@@ -83,6 +83,8 @@ namespace Einsatzueberwachung.Domain.Services
                 packet.GebaeudeMarker.AddRange(einsatz.GebaeudeMarker.Select(m => m.Clone()));
             if (einsatz.GebaeudeProtokoll is { Count: > 0 })
                 packet.GebaeudeProtokoll.AddRange(einsatz.GebaeudeProtokoll);
+            packet.GebaeudeMedien.AddRange(
+                GebaeudePortableMedia.CollectMedien(packet.GebaeudeEtagen, packet.GebaeudeMarker));
 
             return packet;
         }
@@ -150,6 +152,8 @@ namespace Einsatzueberwachung.Domain.Services
                 packet.GebaeudeMarker.AddRange(archived.GebaeudeMarker.Select(m => m.Clone()));
             if (archived.GebaeudeProtokoll is { Count: > 0 })
                 packet.GebaeudeProtokoll.AddRange(archived.GebaeudeProtokoll);
+            packet.GebaeudeMedien.AddRange(
+                GebaeudePortableMedia.CollectMedien(packet.GebaeudeEtagen, packet.GebaeudeMarker));
 
             return Task.FromResult(packet);
         }

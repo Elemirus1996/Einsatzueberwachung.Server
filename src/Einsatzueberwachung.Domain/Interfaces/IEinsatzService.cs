@@ -180,6 +180,8 @@ namespace Einsatzueberwachung.Domain.Interfaces
         Task<GebaeudeMarkerFoto?> AddGebaeudeMarkerFotoAsync(Guid markerId, GebaeudeMarkerFoto foto, string bediener = "Einsatzleitung");
         Task<GebaeudeMarkerFoto?> RemoveGebaeudeMarkerFotoAsync(Guid markerId, Guid fotoId, string bediener = "Einsatzleitung");
         Task<bool> RemoveGebaeudeMarkerAsync(Guid markerId, string? stornoGrund = null, string bediener = "Einsatzleitung");
+        Task MergeGebaeudePacketAsync(Models.Merge.EinsatzExportPacket packet, IReadOnlyDictionary<string, string>? teamIdRemapping, Models.Merge.MergeHistoryEntry historyEntry);
+        Task RevertGebaeudeMergeAsync(Models.Merge.MergeHistoryEntry historyEntry);
 
         Task AddElNotizAsync(string text, string prefix = "");
         Task DeleteElNotizAsync(string notizId);

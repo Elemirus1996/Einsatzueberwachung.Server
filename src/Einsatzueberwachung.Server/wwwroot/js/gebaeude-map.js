@@ -170,6 +170,9 @@
         map.on("click", (ev) => {
             if (!inst.width || !inst.height || !inst.dotnetRef) return;
             if (inst.placementActive) {
+                const pxX = ev.latlng.lng;
+                const pxY = inst.height - ev.latlng.lat;
+                if (pxX < 0 || pxX > inst.width || pxY < 0 || pxY > inst.height) return;
                 const coords = latLngToPct(ev.latlng, inst.width, inst.height);
                 inst.dotnetRef.invokeMethodAsync("OnMapStampClicked", coords.xPercent, coords.yPercent)
                     .catch(() => { /* ignore */ });

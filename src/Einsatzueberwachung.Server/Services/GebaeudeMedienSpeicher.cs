@@ -18,6 +18,8 @@ public sealed class GebaeudeMedienSpeicher
     public const long MaxFotoBytes = 20 * 1024 * 1024;
     public const int MaxPlanEdgePx = 4096;
     public const int MaxFotoEdgePx = 2048;
+    public const int MaxDecodeDimensionPx = 12000;
+    public const long MaxDecodePixels = 64_000_000L;
 
     private static readonly string[] AllowedPlanExtensions = [".png", ".jpg", ".jpeg", ".webp", ".svg"];
     private static readonly string[] AllowedFotoExtensions = [".jpg", ".jpeg", ".png", ".webp"];
@@ -124,9 +126,9 @@ public sealed class GebaeudeMedienSpeicher
             return (null, "Die gespeicherte Plandatei wurde nicht gefunden.");
 
         var rawBytes = await File.ReadAllBytesAsync(existingFullPath);
-        using var sourceBitmap = DecodeRasterBitmap(rawBytes, flattenOnWhite: true);
+        using var sourceBitmap = DecodeRasterBitmap(rawBytes, flattenOnWhite: true, MaxPlanEdgePx, out var readErr);
         if (sourceBitmap is null)
-            return (null, "Vorhandener Lageplan konnte nicht gelesen werden.");
+            return (null, readErr ?? "Vorhandener Lageplan konnte nicht gelesen werden.");
 
         using var processed = RotateAndCrop(
             sourceBitmap,
@@ -207,9 +209,9 @@ public sealed class GebaeudeMedienSpeicher
         if (!HasValidRasterMagicBytes(bytes, ext))
             return (null, " Dateiinhalt passt nicht zum Bildformat.");
 
-        using var decoded = DecodeRasterBitmap(bytes, flattenOnWhite: true);
+        using var decoded = DecodeRasterBitmap(bytes, flattenOnWhite: true, MaxFotoEdgePx, out var decodeErr);
         if (decoded is null)
-            return (null, "Foto konnte nicht dekodiert werden.");
+            return (null, decodeErr ?? "Foto konnte nicht dekodiert werden.");
 
         using var scaled = DownscaleIfNeeded(decoded, MaxFotoEdgePx);
         if (scaled is null)
@@ -321,9 +323,9 @@ public sealed class GebaeudeMedienSpeicher
             return null;
         }
 
-        var raster = DecodeRasterBitmap(bytes, flattenOnWhite: true);
+        var raster = DecodeRasterBitmap(bytes, flattenOnWhite: true, MaxPlanEdgePx, out var rasterErr);
         if (raster is null)
-            error = "Bilddatei konnte nicht gelesen werden.";
+            error = rasterErr ?? "Bilddatei konnte nicht gelesen werden.";
         return raster;
     }
 
@@ -345,7 +347,7 @@ public sealed class GebaeudeMedienSpeicher
                 return null;
 
             var rect = picture.CullRect;
-            if (rect.Width <= 0 || rect.Height <= 0)
+            if (!float.IsFinite(rect.Width) || !float.IsFinite(rect.Height) || rect.Width <= 0 || rect.Height <= 0)
                 return null;
 
             // Zielgröße mindestens ~2000 px auf der längeren Seite für scharfe Raumnummern, maximal MaxPlanEdgePx
@@ -353,8 +355,8 @@ public sealed class GebaeudeMedienSpeicher
             var targetSide = Math.Clamp(maxSide * 2.0f, 1800f, MaxPlanEdgePx);
             var scale = targetSide / maxSide;
 
-            var width = Math.Max(1, (int)Math.Round(rect.Width * scale));
-            var height = Math.Max(1, (int)Math.Round(rect.Height * scale));
+            var width = Math.Clamp((int)Math.Round(rect.Width * scale), 1, MaxPlanEdgePx);
+            var height = Math.Clamp((int)Math.Round(rect.Height * scale), 1, MaxPlanEdgePx);
 
             var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
             using var canvas = new SKCanvas(bitmap);
@@ -418,19 +420,59 @@ public sealed class GebaeudeMedienSpeicher
         return doc.ToString(SaveOptions.DisableFormatting);
     }
 
-    public static SKBitmap? DecodeRasterBitmap(byte[] bytes, bool flattenOnWhite)
+    public static SKBitmap? DecodeRasterBitmap(byte[] bytes, bool flattenOnWhite) =>
+        DecodeRasterBitmap(bytes, flattenOnWhite, MaxPlanEdgePx, out _);
+
+    public static SKBitmap? DecodeRasterBitmap(byte[] bytes, bool flattenOnWhite, int preferredMaxEdgePx, out string? error)
     {
+        error = null;
         try
         {
             using var stream = new SKMemoryStream(bytes);
             using var codec = SKCodec.Create(stream);
             if (codec is null)
+            {
+                error = "Bilddatei konnte nicht gelesen werden.";
                 return null;
+            }
+
+            var srcW = codec.Info.Width;
+            var srcH = codec.Info.Height;
+            if (srcW <= 0 || srcH <= 0)
+            {
+                error = "Ungültige Bildabmessungen.";
+                return null;
+            }
+
+            var totalPixels = (long)srcW * srcH;
+            if (srcW > MaxDecodeDimensionPx || srcH > MaxDecodeDimensionPx || totalPixels > MaxDecodePixels)
+            {
+                error = $"Bildauflösung zu groß ({srcW}×{srcH} px; maximal {MaxDecodeDimensionPx} px Kantenlänge bzw. 64 Megapixel erlaubt).";
+                return null;
+            }
 
             var origin = codec.EncodedOrigin;
-            using var raw = SKBitmap.Decode(codec);
+
+            // Wenn der Codec skaliertes Dekodieren unterstützt (z. B. JPEG), Speicher bereits beim Decode begrenzen
+            var decodeInfo = new SKImageInfo(srcW, srcH, SKColorType.Rgba8888, SKAlphaType.Premul);
+            var maxSrcEdge = Math.Max(srcW, srcH);
+            var desiredDecodeEdge = Math.Max(preferredMaxEdgePx, MaxPlanEdgePx);
+            if (maxSrcEdge > desiredDecodeEdge)
+            {
+                var scale = (float)desiredDecodeEdge / maxSrcEdge;
+                var scaledSize = codec.GetScaledDimensions(scale);
+                if (scaledSize.Width >= 1 && scaledSize.Height >= 1 && (scaledSize.Width < srcW || scaledSize.Height < srcH))
+                {
+                    decodeInfo = new SKImageInfo(scaledSize.Width, scaledSize.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+                }
+            }
+
+            using var raw = SKBitmap.Decode(codec, decodeInfo);
             if (raw is null || raw.Width <= 0 || raw.Height <= 0)
+            {
+                error = "Bilddatei konnte nicht dekodiert werden.";
                 return null;
+            }
 
             using var oriented = ApplyExifOrigin(raw, origin);
             if (!flattenOnWhite)

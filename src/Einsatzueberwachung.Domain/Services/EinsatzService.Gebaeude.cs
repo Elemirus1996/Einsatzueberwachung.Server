@@ -816,6 +816,82 @@ public partial class EinsatzService
         return Task.FromResult(true);
     }
 
+    public Task MergeGebaeudePacketAsync(
+        Models.Merge.EinsatzExportPacket packet,
+        IReadOnlyDictionary<string, string>? teamIdRemapping,
+        Models.Merge.MergeHistoryEntry historyEntry)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        ArgumentNullException.ThrowIfNull(historyEntry);
+
+        var changed = false;
+
+        lock (_gebaeudeSync)
+        {
+            EnsureGebaeudeCollectionsInitialized();
+            var prevObjCount = _currentEinsatz.GebaeudeObjekte.Count;
+            var prevEtCount = _currentEinsatz.GebaeudeEtagen.Count;
+            var prevMkCount = _currentEinsatz.GebaeudeMarker.Count;
+            var prevAuCount = _currentEinsatz.GebaeudeProtokoll.Count;
+
+            var teamNames = _teams
+                .Where(t => !string.IsNullOrWhiteSpace(t.TeamId))
+                .GroupBy(t => t.TeamId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().TeamName, StringComparer.OrdinalIgnoreCase);
+
+            GebaeudePortableMedia.MergeIntoCollections(
+                packet,
+                _currentEinsatz.GebaeudeStorageId,
+                _currentEinsatz.GebaeudeObjekte,
+                _currentEinsatz.GebaeudeEtagen,
+                _currentEinsatz.GebaeudeMarker,
+                _currentEinsatz.GebaeudeProtokoll,
+                _currentEinsatz.GebaeudeMarkerZaehler,
+                teamIdRemapping,
+                teamNames,
+                historyEntry);
+
+            changed = _currentEinsatz.GebaeudeObjekte.Count != prevObjCount
+                || _currentEinsatz.GebaeudeEtagen.Count != prevEtCount
+                || _currentEinsatz.GebaeudeMarker.Count != prevMkCount
+                || _currentEinsatz.GebaeudeProtokoll.Count != prevAuCount;
+        }
+
+        if (changed)
+            RaiseGebaeudeEvents(null);
+
+        return Task.CompletedTask;
+    }
+
+    public Task RevertGebaeudeMergeAsync(Models.Merge.MergeHistoryEntry historyEntry)
+    {
+        ArgumentNullException.ThrowIfNull(historyEntry);
+
+        bool hadGebaeudeEntries =
+            (historyEntry.AddedGebaeudeObjektIds?.Count ?? 0) > 0 ||
+            (historyEntry.AddedGebaeudeEtageIds?.Count ?? 0) > 0 ||
+            (historyEntry.AddedGebaeudeMarkerIds?.Count ?? 0) > 0 ||
+            (historyEntry.AddedGebaeudeAuditIds?.Count ?? 0) > 0 ||
+            (historyEntry.AddedGebaeudeMediaPaths?.Count ?? 0) > 0;
+
+        if (!hadGebaeudeEntries)
+            return Task.CompletedTask;
+
+        lock (_gebaeudeSync)
+        {
+            EnsureGebaeudeCollectionsInitialized();
+            GebaeudePortableMedia.RevertFromCollections(
+                historyEntry,
+                _currentEinsatz.GebaeudeObjekte,
+                _currentEinsatz.GebaeudeEtagen,
+                _currentEinsatz.GebaeudeMarker,
+                _currentEinsatz.GebaeudeProtokoll);
+        }
+
+        RaiseGebaeudeEvents(null);
+        return Task.CompletedTask;
+    }
+
     private static void ValidateMarkerBusinessRules(GebaeudeMarkerTyp typ, string? sperrgrund)
     {
         if (typ == GebaeudeMarkerTyp.Gesperrt && string.IsNullOrWhiteSpace(sperrgrund))
@@ -932,11 +1008,11 @@ public partial class EinsatzService
         {
             GebaeudeMarkerTyp.Lebendfund =>
                 $"LEBENDFUND ({marker.PersonenAnzahl} Pers." +
-                (marker.PersonenZustand.HasValue ? $", {marker.PersonenZustand.Value.GetDisplayName()}" : string.Empty) +
-                (string.IsNullOrWhiteSpace(marker.PersonenBeschreibung) ? ")" : $", {marker.PersonenBeschreibung})"),
+                (marker.PersonenZustand.HasValue ? $", {marker.PersonenZustand.Value.GetDisplayName()})" : ")") +
+                (string.IsNullOrWhiteSpace(marker.PersonenBeschreibung) ? string.Empty : $" · Personen-Info: {marker.PersonenBeschreibung}"),
             GebaeudeMarkerTyp.Totfund =>
-                $"TOTFUND ({marker.PersonenAnzahl} Pers." +
-                (string.IsNullOrWhiteSpace(marker.PersonenBeschreibung) ? ")" : $", {marker.PersonenBeschreibung})"),
+                $"TOTFUND ({marker.PersonenAnzahl} Pers.)" +
+                (string.IsNullOrWhiteSpace(marker.PersonenBeschreibung) ? string.Empty : $" · Personen-Info: {marker.PersonenBeschreibung}"),
             GebaeudeMarkerTyp.AkuteGefahr =>
                 $"AKUTE GEFAHR" + (string.IsNullOrWhiteSpace(marker.Bemerkung) ? string.Empty : $": {marker.Bemerkung}"),
             GebaeudeMarkerTyp.Gesperrt =>
@@ -992,7 +1068,7 @@ public partial class EinsatzService
             if (m.PersonenZustand.HasValue)
                 parts.Add($"Zustand: {m.PersonenZustand.Value.GetDisplayName()}");
             if (!string.IsNullOrWhiteSpace(m.PersonenBeschreibung))
-                parts.Add($"Info: {m.PersonenBeschreibung}");
+                parts.Add($"Personen-Info: {m.PersonenBeschreibung}");
         }
         if (m.Typ == GebaeudeMarkerTyp.K9Anzeige && !string.IsNullOrWhiteSpace(m.AnzeigeVerhalten))
             parts.Add($"Verhalten: {m.AnzeigeVerhalten}");
