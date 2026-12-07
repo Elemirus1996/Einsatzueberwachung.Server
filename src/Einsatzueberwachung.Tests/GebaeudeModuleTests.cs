@@ -270,7 +270,7 @@ public class GebaeudeModuleTests
             await relay.StopAsync(CancellationToken.None);
         }
 
-        var logEntry = Assert.Single(auditLog.Entries.Where(entry => entry.Aktion == "Gebäude-Lagekarte"));
+        var logEntry = Assert.Single(auditLog.Entries, entry => entry.Aktion == "Gebäude-Lagekarte");
         Assert.Contains("L-1", logEntry.Details);
         Assert.DoesNotContain("Max Beispiel", logEntry.Details);
     }

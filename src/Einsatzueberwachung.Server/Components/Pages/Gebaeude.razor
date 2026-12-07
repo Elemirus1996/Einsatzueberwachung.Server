@@ -164,7 +164,7 @@
             </div>
         }
 
-        @* Haupt-Arbeitsfläche: Vertikale Etagen-Leiste | Interaktive Lagekarte | Optionales Detail-Seitenfenster *@
+        @* Haupt-Arbeitsfläche: Vertikale Etagen-Leiste und interaktive Lagekarte *@
         <div class="gb-workspace">
             <GebaeudeEtagenLeiste EtagenVonObenNachUnten="EtagenSelectedObjektTopDown"
                                   AlleMarker="_alleMarker"
@@ -261,13 +261,6 @@
                             </button>
                         }
 
-                        <button type="button"
-                                class="gb-floating-btn"
-                                role="menuitem"
-                                @onclick="() => OpenMarkerDetail(_floatingMenuMarker.Id)">
-                            <i class="bi bi-sliders me-2" aria-hidden="true"></i>Details, Notiz & Fotos öffnen
-                        </button>
-
                         @if (_floatingIsContextMenu)
                         {
                             <button type="button"
@@ -281,16 +274,6 @@
                 }
             </div>
 
-            @if (_detailDraft is not null)
-            {
-                <GebaeudeMarkerDetailPanel Draft="_detailDraft"
-                                           OnSave="SaveMarkerDetailsAsync"
-                                           OnQuickConvert="typ => HandlePanelQuickConvertAsync(_detailDraft.Id, typ)"
-                                           OnDelete="ConfirmDeleteMarker"
-                                           OnPhotoUploaded="ReloadAfterExternalChangeAsync"
-                                           OnDeletePhoto="fotoId => DeleteMarkerPhotoAsync(_detailDraft.Id, fotoId)"
-                                           OnClose="CloseDetailPanel" />
-            }
         </div>
     }
 </div>

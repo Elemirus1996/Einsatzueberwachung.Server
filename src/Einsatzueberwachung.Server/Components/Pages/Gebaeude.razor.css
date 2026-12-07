@@ -338,24 +338,14 @@
     min-height: 540px;
 }
 
-.gb-workspace:has(::deep .gb-detail-panel) {
-    grid-template-columns: 225px minmax(0, 1fr) 330px;
-}
-
 @media (max-width: 1199.98px) {
-    .gb-workspace,
-    .gb-workspace:has(::deep .gb-detail-panel) {
+    .gb-workspace {
         grid-template-columns: 195px minmax(0, 1fr);
-    }
-
-    ::deep .gb-detail-panel {
-        grid-column: 1 / -1;
     }
 }
 
 @media (max-width: 767.98px) {
-    .gb-workspace,
-    .gb-workspace:has(::deep .gb-detail-panel) {
+    .gb-workspace {
         grid-template-columns: 1fr;
     }
 }
@@ -619,97 +609,6 @@
 .gb-floating-block,
 .gb-floating-danger {
     color: var(--danger-color);
-}
-
-/* 4.3 Detail-Seitenfenster */
-::deep .gb-detail-panel {
-    display: flex;
-    flex-direction: column;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--theme-border-radius);
-    max-height: calc(100dvh - 220px);
-    overflow-y: auto;
-}
-
-::deep .gb-detail-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.65rem 0.75rem;
-    border-bottom: 1px solid var(--ui-border);
-}
-
-::deep .gb-detail-id {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--ui-blue);
-}
-
-::deep .gb-detail-type {
-    font-size: var(--control-label-font-size);
-    font-weight: 600;
-}
-
-::deep .gb-quick-convert-box {
-    padding: 0.55rem 0.75rem;
-    background: var(--ui-surface-2);
-    border-bottom: 1px solid var(--ui-border);
-}
-
-::deep .gb-section-caption {
-    font-size: var(--control-caption-font-size);
-    font-weight: 700;
-    color: var(--ui-muted);
-    margin-bottom: 0.35rem;
-}
-
-::deep .gb-detail-body {
-    padding: 0.75rem;
-}
-
-::deep .gb-photos-section {
-    padding-top: 0.65rem;
-    border-top: 1px solid var(--ui-border);
-}
-
-::deep .gb-photo-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
-}
-
-::deep .gb-photo-card {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    border-radius: calc(var(--theme-border-radius) * 0.75);
-    overflow: hidden;
-    border: 1px solid var(--ui-border);
-    background: var(--ui-surface-2);
-}
-
-::deep .gb-photo-card img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-::deep .gb-photo-delete {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    min-width: var(--control-target-min);
-    min-height: var(--control-target-min);
-    border: 1px solid var(--ui-border);
-    border-radius: 999px;
-    background: var(--ui-surface);
-    color: var(--danger-color);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
 }
 
 /* Plan-Editor-Modal (PDF-Seitenauswahl & Zuschnitt) */

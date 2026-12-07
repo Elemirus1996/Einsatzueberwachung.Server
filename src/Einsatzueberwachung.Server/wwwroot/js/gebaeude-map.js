@@ -252,6 +252,20 @@
         inst.map.fitBounds([[0, 0], [inst.height, inst.width]], { padding: [16, 16] });
     }
 
+    function refreshSize(elementId) {
+        const inst = instances.get(elementId);
+        if (!inst) return Promise.resolve();
+
+        return new Promise(resolve => {
+            requestAnimationFrame(() => {
+                if (instances.get(elementId) === inst) {
+                    inst.map.invalidateSize(false);
+                }
+                resolve();
+            });
+        });
+    }
+
     function setOptions(elementId, options) {
         const inst = instances.get(elementId);
         if (!inst || !options) return;
@@ -289,7 +303,7 @@
                 className: "gb-leaflet-div-icon",
                 html: buildMarkerHtml(m, isSelected),
                 iconSize: [40, 46],
-                iconAnchor: [20, 20]
+                iconAnchor: [20, 17]
             });
 
             const canDrag = inst.dragEnabled && !inst.placementActive;
@@ -361,6 +375,7 @@
         init,
         loadPlan,
         fitPlan,
+        refreshSize,
         setOptions,
         renderMarkers,
         dispose

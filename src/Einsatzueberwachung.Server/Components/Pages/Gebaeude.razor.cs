@@ -40,7 +40,6 @@ public partial class Gebaeude : IAsyncDisposable
     private string _defaultTeamName = string.Empty;
 
     private Guid? _selectedMarkerId;
-    private GebaeudeMarker? _detailDraft;
 
     // Schnellmenü / Kontextmenü auf der Karte
     private GebaeudeMarker? _floatingMenuMarker;
@@ -184,13 +183,7 @@ public partial class Gebaeude : IAsyncDisposable
             if (latest is null || latest.EtageId != _selectedEtageId)
             {
                 _selectedMarkerId = null;
-                _detailDraft = null;
                 _floatingMenuMarker = null;
-            }
-            else if (_detailDraft is not null)
-            {
-                _detailDraft.Fotos = latest.Fotos.Select(f => f.Clone()).ToList();
-                _detailDraft.DisplayId = latest.DisplayId;
             }
         }
     }
@@ -297,7 +290,6 @@ public partial class Gebaeude : IAsyncDisposable
         _selectedObjektId = objektId;
         _selectedEtageId = null;
         _selectedMarkerId = null;
-        _detailDraft = null;
         _floatingMenuMarker = null;
         ReloadSnapshot();
         await SyncMapAsync();
@@ -307,7 +299,6 @@ public partial class Gebaeude : IAsyncDisposable
     {
         _selectedEtageId = etageId;
         _selectedMarkerId = null;
-        _detailDraft = null;
         _floatingMenuMarker = null;
         ReloadSnapshot();
         StateHasChanged();
@@ -319,6 +310,17 @@ public partial class Gebaeude : IAsyncDisposable
     {
         _activeStamp = stamp;
         _floatingMenuMarker = null;
+        await SyncMapAfterLayoutAsync();
+    }
+
+    private async Task SyncMapAfterLayoutAsync()
+    {
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+
+        if (_mapInitialized)
+            await JS.InvokeVoidAsync("gebaeudeMap.refreshSize", MapElementId);
+
         await SyncMapAsync();
     }
 
@@ -390,7 +392,6 @@ public partial class Gebaeude : IAsyncDisposable
             }, CurrentBediener);
 
             _selectedMarkerId = placed.Id;
-            _detailDraft = placed.Clone();
             ReloadSnapshot();
             await InvokeAsync(StateHasChanged);
             await SyncMapAsync();
@@ -419,7 +420,6 @@ public partial class Gebaeude : IAsyncDisposable
         if (marker is null) return;
 
         _selectedMarkerId = marker.Id;
-        _detailDraft = marker.Clone();
 
         // 4.2: Einfacher Klick auf vorhandenen Schrägstrich (/) öffnet sofort die Schnellauswahl zur Konvertierung
         if (marker.Typ == GebaeudeMarkerTyp.InAbsuche)
@@ -456,12 +456,7 @@ public partial class Gebaeude : IAsyncDisposable
     public async Task OnMarkerMoved(Guid markerId, double xPercent, double yPercent)
     {
         _floatingMenuMarker = null;
-        var updated = await EinsatzService.MoveGebaeudeMarkerAsync(markerId, xPercent, yPercent, CurrentBediener);
-        if (updated is not null && _detailDraft?.Id == markerId)
-        {
-            _detailDraft.XPercent = updated.XPercent;
-            _detailDraft.YPercent = updated.YPercent;
-        }
+        await EinsatzService.MoveGebaeudeMarkerAsync(markerId, xPercent, yPercent, CurrentBediener);
         ReloadSnapshot();
         await InvokeAsync(StateHasChanged);
         await SyncMapAsync();
@@ -472,8 +467,7 @@ public partial class Gebaeude : IAsyncDisposable
     {
         _activeStamp = null;
         _floatingMenuMarker = null;
-        await InvokeAsync(StateHasChanged);
-        await SyncMapAsync();
+        await SyncMapAfterLayoutAsync();
     }
 
     [JSInvokable]
@@ -489,55 +483,24 @@ public partial class Gebaeude : IAsyncDisposable
 
     // === Marker-Aktionen ===
 
-    private void OpenMarkerDetail(Guid markerId)
-    {
-        var m = _alleMarker.FirstOrDefault(x => x.Id == markerId);
-        if (m is null) return;
-        _selectedMarkerId = m.Id;
-        _detailDraft = m.Clone();
-        _floatingMenuMarker = null;
-    }
-
-    private async Task CloseDetailPanel()
-    {
-        _selectedMarkerId = null;
-        _detailDraft = null;
-        _floatingMenuMarker = null;
-        await SyncMapAsync();
-    }
-
     private async Task QuickConvertAsync(Guid markerId, GebaeudeMarkerTyp zielTyp)
     {
         _floatingMenuMarker = null;
         try
         {
-            var updated = await EinsatzService.ConvertGebaeudeMarkerStatusAsync(
+            await EinsatzService.ConvertGebaeudeMarkerStatusAsync(
                 markerId,
                 zielTyp,
                 assignedTeamName: string.IsNullOrWhiteSpace(_defaultTeamName) ? null : _defaultTeamName.Trim(),
                 bediener: CurrentBediener);
 
             ReloadSnapshot();
-            if (updated is not null && _selectedMarkerId == markerId)
-            {
-                _detailDraft = updated.Clone();
-            }
             await SyncMapAsync();
         }
         catch (Exception ex)
         {
             ShowStatus(ex.Message, isError: true);
         }
-    }
-
-    private Task HandlePanelQuickConvertAsync(Guid markerId, GebaeudeMarkerTyp zielTyp)
-    {
-        if (zielTyp == GebaeudeMarkerTyp.Gesperrt)
-        {
-            OpenConvertBlockedModal(markerId);
-            return Task.CompletedTask;
-        }
-        return QuickConvertAsync(markerId, zielTyp);
     }
 
     private void OpenConvertBlockedModal(Guid markerId)
@@ -564,10 +527,8 @@ public partial class Gebaeude : IAsyncDisposable
         _floatingMenuMarker = null;
         var clone = marker.Clone();
         clone.IstGefahrGeloest = !clone.IstGefahrGeloest;
-        var updated = await EinsatzService.UpdateGebaeudeMarkerDetailsAsync(clone, CurrentBediener);
+        await EinsatzService.UpdateGebaeudeMarkerDetailsAsync(clone, CurrentBediener);
         ReloadSnapshot();
-        if (updated is not null && _selectedMarkerId == marker.Id)
-            _detailDraft = updated.Clone();
         await SyncMapAsync();
     }
 
@@ -602,7 +563,6 @@ public partial class Gebaeude : IAsyncDisposable
                 if (converted is not null)
                 {
                     _selectedMarkerId = converted.Id;
-                    _detailDraft = converted.Clone();
                 }
             }
             else if (SelectedEtage is not null)
@@ -624,7 +584,6 @@ public partial class Gebaeude : IAsyncDisposable
                 }, CurrentBediener);
 
                 _selectedMarkerId = placed.Id;
-                _detailDraft = placed.Clone();
             }
 
             _pendingPrompt = null;
@@ -635,25 +594,6 @@ public partial class Gebaeude : IAsyncDisposable
         catch (Exception ex)
         {
             _pendingPromptError = ex.Message;
-        }
-    }
-
-    private async Task SaveMarkerDetailsAsync(GebaeudeMarker draft)
-    {
-        try
-        {
-            var saved = await EinsatzService.UpdateGebaeudeMarkerDetailsAsync(draft, CurrentBediener);
-            ReloadSnapshot();
-            if (saved is not null)
-            {
-                _detailDraft = saved.Clone();
-                ShowStatus($"Marker {saved.DisplayId} gespeichert.", isError: false);
-            }
-            await SyncMapAsync();
-        }
-        catch (Exception ex)
-        {
-            ShowStatus(ex.Message, isError: true);
         }
     }
 
@@ -681,22 +621,8 @@ public partial class Gebaeude : IAsyncDisposable
         if (_selectedMarkerId == target.Id)
         {
             _selectedMarkerId = null;
-            _detailDraft = null;
         }
 
-        ReloadSnapshot();
-        await SyncMapAsync();
-    }
-
-    private async Task DeleteMarkerPhotoAsync(Guid markerId, Guid fotoId)
-    {
-        await MedienSpeicher.LoescheMarkerFotoAsync(markerId, fotoId, CurrentBediener);
-        ReloadSnapshot();
-        await SyncMapAsync();
-    }
-
-    private async Task ReloadAfterExternalChangeAsync()
-    {
         ReloadSnapshot();
         await SyncMapAsync();
     }
