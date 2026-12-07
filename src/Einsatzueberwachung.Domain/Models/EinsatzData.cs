@@ -106,6 +106,14 @@ namespace Einsatzueberwachung.Domain.Models
         // Trümmer-Lagekarten (pixel-basiert, ohne GPS — nur bei Szenario.Truemmer relevant)
         public List<TruemmerKarte> TruemmerKarten { get; set; } = new();
         public List<TruemmerArea> TruemmerAreas { get; set; } = new();
+
+        // Gebäude-Lagekarte & Clearance-Tracking (#108)
+        public Guid GebaeudeStorageId { get; set; } = Guid.NewGuid();
+        public List<GebaeudeObjekt> GebaeudeObjekte { get; set; } = new();
+        public List<GebaeudeEtage> GebaeudeEtagen { get; set; } = new();
+        public List<GebaeudeMarker> GebaeudeMarker { get; set; } = new();
+        public List<GebaeudeAuditEntry> GebaeudeProtokoll { get; set; } = new();
+        public Dictionary<string, int> GebaeudeMarkerZaehler { get; set; } = new();
         
         // Koordinaten fuer Wetter-Abfrage
         public double? ElwLatitude => ElwPosition?.Latitude;
@@ -150,6 +158,12 @@ namespace Einsatzueberwachung.Domain.Models
             ElNotizen = new List<ElNotizEntry>();
             TruemmerKarten = new List<TruemmerKarte>();
             TruemmerAreas = new List<TruemmerArea>();
+            GebaeudeStorageId = Guid.NewGuid();
+            GebaeudeObjekte = new List<GebaeudeObjekt>();
+            GebaeudeEtagen = new List<GebaeudeEtage>();
+            GebaeudeMarker = new List<GebaeudeMarker>();
+            GebaeudeProtokoll = new List<GebaeudeAuditEntry>();
+            GebaeudeMarkerZaehler = new Dictionary<string, int>();
         }
 
         internal EinsatzData CopyWithTeams(List<Team> teams)

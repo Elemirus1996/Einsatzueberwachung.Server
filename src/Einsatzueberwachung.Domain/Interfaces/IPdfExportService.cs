@@ -57,6 +57,22 @@ namespace Einsatzueberwachung.Domain.Interfaces
             MapPrintOptions options,
             List<TeamTrackSnapshot>? gpsTracks = null,
             Dictionary<string, List<TeamPhoneLocation>>? phoneTrackHistories = null);
+
+        /// <summary>
+        /// Exportiert die Gebäude-Lagekarte inkl. Legende, Summen und tabellarischem Räumungsbericht als PDF (#108).
+        /// </summary>
+        Task<byte[]> ExportGebaeudeBerichtToPdfBytesAsync(
+            EinsatzData einsatzData,
+            System.Guid? etageId = null,
+            GebaeudeLayerFilter filter = GebaeudeLayerFilter.Alle);
+
+        /// <summary>
+        /// Exportiert die Gebäude-Lagekarte und den Räumungsbericht eines archivierten Einsatzes als PDF (#108).
+        /// </summary>
+        Task<byte[]> ExportArchivedGebaeudeBerichtToPdfBytesAsync(
+            ArchivedEinsatz archivedEinsatz,
+            System.Guid? etageId = null,
+            GebaeudeLayerFilter filter = GebaeudeLayerFilter.Alle);
     }
 
     public class PdfExportResult

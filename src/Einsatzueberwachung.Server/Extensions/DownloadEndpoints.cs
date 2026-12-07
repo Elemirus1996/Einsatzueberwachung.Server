@@ -132,6 +132,39 @@ public static class DownloadEndpoints
             return Results.File(bytes, "application/pdf", $"{fileNamePart}.pdf");
         });
 
+        app.MapGet("/downloads/gebaeude-bericht.pdf", async (
+            IEinsatzService einsatzService,
+            IArchivService archivService,
+            IPdfExportService pdfExportService,
+            Guid? etageId = null,
+            string? filter = null,
+            string? archivId = null) =>
+        {
+            var parsedFilter = Enum.TryParse<GebaeudeLayerFilter>(filter, ignoreCase: true, out var f)
+                ? f
+                : GebaeudeLayerFilter.Alle;
+
+            if (!string.IsNullOrWhiteSpace(archivId))
+            {
+                var archived = await archivService.GetByIdAsync(archivId);
+                if (archived is null)
+                    return Results.NotFound();
+
+                var archBytes = await pdfExportService.ExportArchivedGebaeudeBerichtToPdfBytesAsync(archived, etageId, parsedFilter);
+                var archFilePart = string.IsNullOrWhiteSpace(archived.EinsatzNummer)
+                    ? $"gebaeude-bericht-{archived.EinsatzDatum:yyyyMMdd-HHmmss}"
+                    : $"gebaeude-bericht-{archived.EinsatzNummer}";
+                return Results.File(archBytes, "application/pdf", $"{archFilePart}.pdf");
+            }
+
+            var current = einsatzService.CurrentEinsatz;
+            var pdfBytes = await pdfExportService.ExportGebaeudeBerichtToPdfBytesAsync(current, etageId, parsedFilter);
+            var filePart = string.IsNullOrWhiteSpace(current.EinsatzNummer)
+                ? $"gebaeude-bericht-{Ortszeit.Jetzt:yyyyMMdd-HHmmss}"
+                : $"gebaeude-bericht-{current.EinsatzNummer}";
+            return Results.File(pdfBytes, "application/pdf", $"{filePart}.pdf");
+        });
+
         // Optional: ?karte=Streets|Topographic|Satellite&teams=<id>,<id>&tracks=0 (Auswahl im Archiv)
         app.MapGet("/downloads/einsatz-archiv/{id}.pdf", async (string id, string? karte, string? teams, string? tracks,
             IArchivService archivService, IPdfExportService pdfExportService) =>

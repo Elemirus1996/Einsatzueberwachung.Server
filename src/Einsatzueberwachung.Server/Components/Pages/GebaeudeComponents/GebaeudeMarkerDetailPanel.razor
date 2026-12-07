@@ -1,0 +1,332 @@
+@* Seitenfenster für Detail-Erfassung, Schnell-Konvertierung, Notizen und Vor-Ort-Fotos (Abschnitt 4.2 & 4.3) *@
+@inject IJSRuntime JS
+
+<aside class="gb-detail-panel" aria-label="Marker-Details @Draft.DisplayId">
+    <div class="gb-detail-header">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="gb-detail-id font-monospace">@Draft.DisplayId</span>
+                <span class="gb-detail-type">@Draft.Typ.GetDisplayName()</span>
+            </div>
+            <div class="monitor-text-caption">
+                Erfasst @Draft.CreatedAt.ToString("dd.MM.yyyy HH:mm:ss") · @Draft.CreatedBy
+            </div>
+        </div>
+        <button type="button"
+                class="btn-close"
+                aria-label="Detailansicht schließen"
+                @onclick="OnClose"></button>
+    </div>
+
+    @* 4.2 Schnell-Konvertierung für Clearance-Stempel *@
+    @if (Draft.Typ.GetKategorie() == GebaeudeMarkerKategorie.Clearance)
+    {
+        <div class="gb-quick-convert-box">
+            <div class="gb-section-caption">Schnell-Konvertierung</div>
+            <div class="d-flex flex-wrap gap-1">
+                @if (Draft.Typ != GebaeudeMarkerTyp.AbgesuchtFrei)
+                {
+                    <button type="button"
+                            class="btn btn-sm btn-outline-success"
+                            @onclick="() => OnQuickConvert.InvokeAsync(GebaeudeMarkerTyp.AbgesuchtFrei)">
+                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Frei (X)
+                    </button>
+                }
+                @if (Draft.Typ != GebaeudeMarkerTyp.Gesperrt)
+                {
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            @onclick="() => OnQuickConvert.InvokeAsync(GebaeudeMarkerTyp.Gesperrt)">
+                        <i class="bi bi-x-octagon-fill me-1" aria-hidden="true"></i>Gesperrt
+                    </button>
+                }
+                @if (Draft.Typ != GebaeudeMarkerTyp.NachsucheErforderlich)
+                {
+                    <button type="button"
+                            class="btn btn-sm btn-outline-warning"
+                            @onclick="() => OnQuickConvert.InvokeAsync(GebaeudeMarkerTyp.NachsucheErforderlich)">
+                        <i class="bi bi-question-diamond-fill me-1" aria-hidden="true"></i>Nachsuche
+                    </button>
+                }
+                @if (Draft.Typ != GebaeudeMarkerTyp.InAbsuche)
+                {
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            @onclick="() => OnQuickConvert.InvokeAsync(GebaeudeMarkerTyp.InAbsuche)">
+                        <i class="bi bi-slash-lg me-1" aria-hidden="true"></i>In Absuche
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="gb-detail-body">
+        @if (!string.IsNullOrWhiteSpace(_localError))
+        {
+            <div class="alert alert-danger py-2 small mb-2">@_localError</div>
+        }
+
+        <div class="mb-2">
+            <label class="form-label mb-1" for="gb-det-typ">Stempeltyp</label>
+            <select id="gb-det-typ" class="form-select form-select-sm" @bind="Draft.Typ">
+                @foreach (var t in GebaeudeEnumExtensions.AlleMarkerTypen)
+                {
+                    <option value="@t">@t.GetKurzSymbol() — @t.GetDisplayName()</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label mb-1" for="gb-det-raum">Raum / Bereichsbezeichnung</label>
+            <input id="gb-det-raum"
+                   type="text"
+                   class="form-control form-control-sm"
+                   placeholder="z. B. Raum 204, Treppenhaus Nord"
+                   @bind="Draft.RaumBezeichnung" />
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label mb-1" for="gb-det-team">Meldendes / zugewiesenes Team</label>
+            <input id="gb-det-team"
+                   type="text"
+                   list="gb-teams-datalist"
+                   class="form-control form-control-sm"
+                   placeholder="Team auswählen oder eintippen…"
+                   @bind="Draft.AssignedTeamName" />
+        </div>
+
+        @if (Draft.Typ == GebaeudeMarkerTyp.Gesperrt)
+        {
+            <div class="mb-2">
+                <label class="form-label mb-1 fw-semibold text-danger" for="gb-det-sperrgrund">
+                    Sperrgrund (Pflicht) *
+                </label>
+                <input id="gb-det-sperrgrund"
+                       type="text"
+                       class="form-control form-control-sm"
+                       placeholder="z. B. Brandschutztür verriegelt, Einsturzgefahr"
+                       @bind="Draft.Sperrgrund" />
+            </div>
+        }
+
+        @if (Draft.Typ is GebaeudeMarkerTyp.Lebendfund or GebaeudeMarkerTyp.Totfund)
+        {
+            <div class="row g-2 mb-2">
+                <div class="col-5">
+                    <label class="form-label mb-1" for="gb-det-anzahl">Anzahl Personen</label>
+                    <input id="gb-det-anzahl"
+                           type="number"
+                           min="1"
+                           max="999"
+                           class="form-control form-control-sm font-monospace"
+                           @bind="Draft.PersonenAnzahl" />
+                </div>
+                @if (Draft.Typ == GebaeudeMarkerTyp.Lebendfund)
+                {
+                    <div class="col-7">
+                        <label class="form-label mb-1" for="gb-det-zustand">Zustand</label>
+                        <select id="gb-det-zustand" class="form-select form-select-sm" @bind="Draft.PersonenZustand">
+                            <option value="">— nicht angegeben —</option>
+                            @foreach (var z in Enum.GetValues<GebaeudePersonenZustand>())
+                            {
+                                <option value="@z">@z.GetDisplayName()</option>
+                            }
+                        </select>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-7">
+                        <label class="form-label mb-1" for="gb-det-sichtung">Sichtungszeit</label>
+                        <input id="gb-det-sichtung"
+                               type="time"
+                               class="form-control form-control-sm font-monospace"
+                               value="@(Draft.SichtungsZeitpunkt?.ToString("HH:mm") ?? string.Empty)"
+                               @onchange="OnSichtungsZeitChanged" />
+                    </div>
+                }
+            </div>
+
+            <div class="mb-2">
+                <label class="form-label mb-1" for="gb-det-persinfo">
+                    @(Draft.Typ == GebaeudeMarkerTyp.Totfund ? "Auffindesituation / Name / Beschreibung" : "Name / Beschreibung")
+                </label>
+                <input id="gb-det-persinfo"
+                       type="text"
+                       class="form-control form-control-sm"
+                       placeholder="@(Draft.Typ == GebaeudeMarkerTyp.Totfund ? "Auffindesituation, Kleidung, Hinweise…" : "Name oder Personenbeschreibung…")"
+                       @bind="Draft.PersonenBeschreibung" />
+            </div>
+        }
+
+        @if (Draft.Typ == GebaeudeMarkerTyp.K9Anzeige)
+        {
+            <div class="mb-2">
+                <label class="form-label mb-1" for="gb-det-k9">Anzeigeverhalten</label>
+                <input id="gb-det-k9"
+                       type="text"
+                       list="gb-k9-verhalten-list"
+                       class="form-control form-control-sm"
+                       placeholder="Verbellen, Scharren, Bringseln…"
+                       @bind="Draft.AnzeigeVerhalten" />
+                <datalist id="gb-k9-verhalten-list">
+                    <option value="Verbellen"></option>
+                    <option value="Scharren"></option>
+                    <option value="Bringseln"></option>
+                    <option value="Freiverweis"></option>
+                    <option value="Starkes Interesse / Witterung"></option>
+                </datalist>
+            </div>
+        }
+
+        @if (Draft.Typ == GebaeudeMarkerTyp.AkuteGefahr)
+        {
+            <div class="form-check mb-2">
+                <input id="gb-det-gefahr-solved"
+                       class="form-check-input"
+                       type="checkbox"
+                       @bind="Draft.IstGefahrGeloest" />
+                <label class="form-check-label" for="gb-det-gefahr-solved">
+                    Gefahrenstelle gesichert / behoben
+                </label>
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label mb-1" for="gb-det-bemerkung">Einsatztaktische Bemerkungen</label>
+            <textarea id="gb-det-bemerkung"
+                      rows="3"
+                      class="form-control form-control-sm"
+                      placeholder="Freitext für Lageführung und Übergabeprotokoll…"
+                      @bind="Draft.Bemerkung"></textarea>
+        </div>
+
+        <div class="d-flex gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-primary flex-grow-1" @onclick="SaveAsync">
+                <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Speichern
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    title="Marker stornieren / löschen (bleibt im Protokoll nachvollziehbar)"
+                    @onclick="() => OnDelete.InvokeAsync(Draft.Id)">
+                <i class="bi bi-trash me-1" aria-hidden="true"></i>Entfernen
+            </button>
+        </div>
+
+        @* 4.3 Optionaler Foto-Upload *@
+        <div class="gb-photos-section">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="gb-section-caption mb-0">Vor-Ort-Aufnahmen (@(Draft.Fotos?.Count ?? 0))</span>
+                <label class="btn btn-sm btn-outline-secondary mb-0">
+                    <i class="bi bi-camera me-1" aria-hidden="true"></i>@(_uploadingPhoto ? "Lädt…" : "Foto hinzufügen")
+                    <input id="@PhotoInputId"
+                           type="file"
+                           accept="image/jpeg,image/png,image/webp"
+                           hidden
+                           disabled="@_uploadingPhoto"
+                           @onchange="HandlePhotoInputChangedAsync" />
+                </label>
+            </div>
+
+            @if (Draft.Fotos is { Count: > 0 })
+            {
+                <div class="gb-photo-grid">
+                    @foreach (var foto in Draft.Fotos)
+                    {
+                        var url = $"/api/gebaeude/fotos/{foto.Id}";
+                        <div class="gb-photo-card">
+                            <a href="@url" target="_blank" rel="noopener" title="@foto.FileName in voller Größe öffnen">
+                                <img src="@url" alt="@(foto.Caption ?? foto.FileName)" loading="lazy" />
+                            </a>
+                            <button type="button"
+                                    class="gb-photo-delete"
+                                    title="Foto entfernen"
+                                    aria-label="Foto @foto.FileName entfernen"
+                                    @onclick="() => OnDeletePhoto.InvokeAsync(foto.Id)">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="monitor-text-caption mb-0">Keine Fotos hinterlegt.</p>
+            }
+        </div>
+    </div>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public GebaeudeMarker Draft { get; set; } = default!;
+    [Parameter] public EventCallback<GebaeudeMarker> OnSave { get; set; }
+    [Parameter] public EventCallback<GebaeudeMarkerTyp> OnQuickConvert { get; set; }
+    [Parameter] public EventCallback<Guid> OnDelete { get; set; }
+    [Parameter] public EventCallback OnPhotoUploaded { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeletePhoto { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string PhotoInputId => $"gb-photo-input-{Draft.Id:N}";
+    private bool _uploadingPhoto;
+    private string? _localError;
+
+    private void OnSichtungsZeitChanged(ChangeEventArgs e)
+    {
+        if (TimeOnly.TryParse(e.Value?.ToString(), out var t))
+        {
+            var baseDate = Draft.SichtungsZeitpunkt?.Date ?? Draft.CreatedAt.Date;
+            Draft.SichtungsZeitpunkt = baseDate.Add(t.ToTimeSpan());
+        }
+        else
+        {
+            Draft.SichtungsZeitpunkt = null;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _localError = null;
+        if (Draft.Typ == GebaeudeMarkerTyp.Gesperrt && string.IsNullOrWhiteSpace(Draft.Sperrgrund))
+        {
+            _localError = "Bitte einen kurzen Sperrgrund eingeben.";
+            return;
+        }
+
+        await OnSave.InvokeAsync(Draft);
+    }
+
+    private sealed record JsUploadResult(bool Ok, string? Error);
+
+    private async Task HandlePhotoInputChangedAsync()
+    {
+        _localError = null;
+        _uploadingPhoto = true;
+        StateHasChanged();
+        try
+        {
+            var res = await JS.InvokeAsync<JsUploadResult>(
+                "gebaeudePlanEditor.uploadMarkerPhotoFromInput",
+                Draft.Id.ToString(),
+                PhotoInputId,
+                null);
+
+            if (!res.Ok)
+            {
+                _localError = res.Error ?? "Foto konnte nicht hochgeladen werden.";
+            }
+            else
+            {
+                await OnPhotoUploaded.InvokeAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _localError = $"Foto-Upload fehlgeschlagen: {ex.Message}";
+        }
+        finally
+        {
+            _uploadingPhoto = false;
+            StateHasChanged();
+        }
+    }
+}

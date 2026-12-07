@@ -56,6 +56,8 @@ namespace Einsatzueberwachung.Domain.Services
         public event Action<Guid>? TruemmerKarteRemoved;
         public event Action<TruemmerArea>? TruemmerAreaUpserted;
         public event Action<Guid>? TruemmerAreaRemoved;
+        public event Action? GebaeudeChanged;
+        public event Action<GebaeudeAuditEntry>? GebaeudeAuditAdded;
         public event Action? ElNotizAdded;
         public event Action<string, string, TeamPhoneLocation>? TeamPhoneLocationChanged;
         public event Action<string, string, TeamPhoneLocation>? TeamPhoneTrackPointAdded;

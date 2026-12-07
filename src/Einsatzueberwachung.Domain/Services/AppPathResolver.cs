@@ -39,6 +39,11 @@ namespace Einsatzueberwachung.Domain.Services
             return EnsureDirectory(Path.Combine(GetDataDirectory(), "truemmer"));
         }
 
+        public static string GetGebaeudeDirectory()
+        {
+            return EnsureDirectory(Path.Combine(GetDataDirectory(), "gebaeude"));
+        }
+
         private static string EnsureDirectory(string path)
         {
             Directory.CreateDirectory(path);

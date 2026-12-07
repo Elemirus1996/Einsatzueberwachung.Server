@@ -98,6 +98,13 @@ namespace Einsatzueberwachung.Domain.Models
         /// </summary>
         public List<CompletedSearch>? CompletedSearches { get; set; }
 
+        // === Gebäude-Lagekarte & Clearance-Tracking (#108) ===
+        public Guid GebaeudeStorageId { get; set; }
+        public List<GebaeudeObjekt> GebaeudeObjekte { get; set; } = new();
+        public List<GebaeudeEtage> GebaeudeEtagen { get; set; } = new();
+        public List<GebaeudeMarker> GebaeudeMarker { get; set; } = new();
+        public List<GebaeudeAuditEntry> GebaeudeProtokoll { get; set; } = new();
+
         /// <summary>Nach Loeschfrist entfernte Datenarten (Loeschfristen.Laufwege usw.) mit Zeitpunkt (#151)</summary>
         public Dictionary<string, DateTime>? Geloescht { get; set; }
 
@@ -175,7 +182,12 @@ namespace Einsatzueberwachung.Domain.Models
                 ElwPosition = data.ElwPosition,
                 MapMarkers = data.MapMarkers?.ToList() ?? new List<MapMarker>(),
                 TrackSnapshots = data.TrackSnapshots?.ToList() ?? new(),
-                CompletedSearches = data.CompletedSearches?.ToList() ?? new()
+                CompletedSearches = data.CompletedSearches?.ToList() ?? new(),
+                GebaeudeStorageId = data.GebaeudeStorageId,
+                GebaeudeObjekte = data.GebaeudeObjekte?.ToList() ?? new(),
+                GebaeudeEtagen = data.GebaeudeEtagen?.ToList() ?? new(),
+                GebaeudeMarker = data.GebaeudeMarker?.Select(m => m.Clone()).ToList() ?? new(),
+                GebaeudeProtokoll = data.GebaeudeProtokoll?.ToList() ?? new()
             };
 
             var personalNamen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -7,11 +7,13 @@ namespace Einsatzueberwachung.Domain.Services
     {
         public async Task StartEinsatzAsync(EinsatzData einsatzData)
         {
+            var prevSzenario = _currentEinsatz.Szenario;
             await ApplyStaffelFallbackAsync(einsatzData);
             EnsureAlarmTime(einsatzData);
             EinsatzKontaktMigration.MigrateLegacyContacts(einsatzData);
 
             _currentEinsatz = einsatzData;
+            EnsureGebaeudeCollectionsInitialized();
             lock (_teamOrderSync)
                 _teams.Clear();
             _globalNotes.Clear();
@@ -27,12 +29,15 @@ namespace Einsatzueberwachung.Domain.Services
             };
             _globalNotes.Add(startNote);
 
+            if (_currentEinsatz.Szenario != prevSzenario)
+                SzenarioChanged?.Invoke();
             EinsatzChanged?.Invoke();
             NoteAdded?.Invoke(startNote);
         }
 
         public Task UpdateEinsatzAsync(EinsatzData einsatzData)
         {
+            var prevSzenario = _currentEinsatz.Szenario;
             _currentEinsatz.IstEinsatz = einsatzData.IstEinsatz;
             if (einsatzData.Szenario != EinsatzSzenarioType.Unbestimmt)
                 _currentEinsatz.Szenario = einsatzData.Szenario;
@@ -66,6 +71,8 @@ namespace Einsatzueberwachung.Domain.Services
             if (einsatzData.DiveraAlarmId.HasValue || ReferenceEquals(einsatzData, _currentEinsatz))
                 _currentEinsatz.DiveraAlarmId = einsatzData.DiveraAlarmId;
 
+            if (_currentEinsatz.Szenario != prevSzenario)
+                SzenarioChanged?.Invoke();
             EinsatzChanged?.Invoke();
             return Task.CompletedTask;
         }
@@ -92,6 +99,7 @@ namespace Einsatzueberwachung.Domain.Services
 
         public void ResetEinsatz()
         {
+            var prevSzenario = _currentEinsatz.Szenario;
             lock (_teamOrderSync)
             {
                 foreach (var team in _teams)
@@ -115,6 +123,8 @@ namespace Einsatzueberwachung.Domain.Services
             };
 
             EnsureCurrentEinsatzTeamReference();
+            if (_currentEinsatz.Szenario != prevSzenario)
+                SzenarioChanged?.Invoke();
             EinsatzChanged?.Invoke();
         }
 
@@ -158,6 +168,7 @@ namespace Einsatzueberwachung.Domain.Services
 
                 _teams.Clear();
                 _currentEinsatz = snapshot.CurrentEinsatz ?? new EinsatzData();
+                EnsureGebaeudeCollectionsInitialized();
                 EinsatzKontaktMigration.MigrateLegacyContacts(_currentEinsatz);
 
                 foreach (var team in snapshot.Teams ?? new List<Team>())
@@ -237,6 +248,7 @@ namespace Einsatzueberwachung.Domain.Services
 
             EnsureCurrentEinsatzTeamReference();
             MigrateTrackSnapshotsToCompletedSearches();
+            SzenarioChanged?.Invoke();
             EinsatzChanged?.Invoke();
 
             return Task.CompletedTask;

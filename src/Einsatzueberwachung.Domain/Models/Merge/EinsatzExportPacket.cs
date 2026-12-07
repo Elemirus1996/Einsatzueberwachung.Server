@@ -39,5 +39,11 @@ namespace Einsatzueberwachung.Domain.Models.Merge
         public List<TeamTrackSnapshot> TrackSnapshots { get; set; } = new();
         public EinsatzKontaktDaten? Einsatzkontakte { get; set; }
         public List<VermisstenInfo> Vermisste { get; set; } = new();
+
+        // === Gebäude-Lagekarte & Clearance-Tracking (#108) ===
+        public List<GebaeudeObjekt> GebaeudeObjekte { get; set; } = new();
+        public List<GebaeudeEtage> GebaeudeEtagen { get; set; } = new();
+        public List<GebaeudeMarker> GebaeudeMarker { get; set; } = new();
+        public List<GebaeudeAuditEntry> GebaeudeProtokoll { get; set; } = new();
     }
 }

@@ -1,0 +1,589 @@
+@page "/gebaeude"
+@page "/einsatz/gebaeude"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+
+<PageTitle>Gebäude-Lagekarte</PageTitle>
+
+<div class="gb-page">
+    @if (!EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte()
+        && (EinsatzService.CurrentEinsatz.GebaeudeObjekte?.Count ?? 0) == 0)
+    {
+        <div class="container py-4">
+            <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-3 mb-0">
+                <div>
+                    <i class="bi bi-building me-2" aria-hidden="true"></i>
+                    Die Gebäude-Lagekarte ist für die Szenarien <strong>Gebäudesuche</strong> und <strong>Trümmersuche</strong> vorgesehen.
+                    Aktuelles Szenario: <strong>@EinsatzService.CurrentEinsatz.Szenario.GetDisplayName()</strong>.
+                </div>
+                <button type="button" class="btn btn-sm btn-primary" @onclick="SwitchToGebaeudeSzenarioAsync">
+                    Auf „Gebäudesuche“ umstellen
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        @* Kopfbereich mit Objekt-Auswahl, PDF-Übergabeexport & Protokoll *@
+        <header class="gb-header-row">
+            <div class="gb-header-left">
+                <h1 class="gb-title mb-0">
+                    <i class="bi bi-building me-2" aria-hidden="true"></i>Gebäude-Lagekarte
+                </h1>
+
+                <div class="gb-objekt-tabs" role="tablist" aria-label="Einsatzobjekte">
+                    @foreach (var obj in _objekte)
+                    {
+                        var isAct = _selectedObjektId == obj.Id;
+                        <div class="gb-objekt-tab-wrap @(isAct ? "is-active" : "")">
+                            <button type="button"
+                                    role="tab"
+                                    aria-selected="@isAct.ToString().ToLowerInvariant()"
+                                    class="gb-objekt-tab"
+                                    @onclick="() => SelectObjektAsync(obj.Id)">
+                                @obj.Name
+                            </button>
+                            @if (isAct)
+                            {
+                                <button type="button"
+                                        class="gb-objekt-edit-btn"
+                                        title="Objekt umbenennen oder löschen"
+                                        aria-label="Objekt @obj.Name bearbeiten"
+                                        @onclick="() => OpenEditObjektModal(obj)">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                            }
+                        </div>
+                    }
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary gb-add-objekt-btn"
+                            title="Weiteres Gebäude / Objekt anlegen"
+                            @onclick="OpenCreateObjektModal">
+                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Objekt
+                    </button>
+                </div>
+            </div>
+
+            <div class="gb-header-actions">
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="/einsatz-karte"
+                   title="Zur Außenkarte (GPS & Suchgebiete) wechseln">
+                    <i class="bi bi-map me-1" aria-hidden="true"></i>Außenkarte
+                </a>
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        @onclick="() => _showProtokollModal = true">
+                    <i class="bi bi-journal-check me-1" aria-hidden="true"></i>Protokoll (@(_protokollCount))
+                </button>
+
+                <div class="gb-export-menu-wrap">
+                    <button type="button"
+                            class="btn btn-sm btn-primary"
+                            aria-expanded="@_exportMenuOpen.ToString().ToLowerInvariant()"
+                            @onclick="() => _exportMenuOpen = !_exportMenuOpen">
+                        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF-Übergabe
+                        <i class="bi bi-caret-down-fill ms-1" aria-hidden="true"></i>
+                    </button>
+                    @if (_exportMenuOpen)
+                    {
+                        <button type="button"
+                                class="gb-menu-backdrop"
+                                aria-label="Export-Menü schließen"
+                                @onclick="() => _exportMenuOpen = false"></button>
+                        <div class="gb-export-dropdown" role="menu">
+                            @if (SelectedEtage is not null)
+                            {
+                                <a class="gb-export-item"
+                                   role="menuitem"
+                                   href="@BuildExportUrl(SelectedEtage.Id)"
+                                   target="_blank"
+                                   @onclick="() => _exportMenuOpen = false">
+                                    <i class="bi bi-layers me-2" aria-hidden="true"></i>
+                                    <div>
+                                        <div class="fw-semibold">Aktuelle Etage (@SelectedEtage.Name)</div>
+                                        <div class="monitor-text-caption">Lageplan mit Legende + Räumungsliste dieser Ebene</div>
+                                    </div>
+                                </a>
+                            }
+                            <a class="gb-export-item"
+                               role="menuitem"
+                               href="@BuildExportUrl(null)"
+                               target="_blank"
+                               @onclick="() => _exportMenuOpen = false">
+                                <i class="bi bi-files me-2" aria-hidden="true"></i>
+                                <div>
+                                    <div class="fw-semibold">Gesamtdokument (alle Etagen)</div>
+                                    <div class="monitor-text-caption">Alle Lagepläne + vollständiger Räumungsbericht für Polizei/TEL</div>
+                                </div>
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </header>
+
+        @* 5.1 Permanente Live-Lageübersicht über alle Etagen *@
+        <GebaeudeStatusBar Statistik="_gesamtStatistik" />
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="alert @(_statusIsError ? "alert-danger" : "alert-info") py-2 mb-0 d-flex justify-content-between align-items-center">
+                <span>@_statusMessage</span>
+                <button type="button" class="btn-close btn-sm" aria-label="Meldung schließen" @onclick="() => _statusMessage = null"></button>
+            </div>
+        }
+
+        @* 3. Taktische Stempel-Werkzeugleiste + 5.2 Layer-Filter *@
+        <GebaeudeWerkzeugleiste ActiveStamp="_activeStamp"
+                                ActiveFilter="_activeFilter"
+                                HasActivePlan="@(SelectedEtage?.HatPlan == true)"
+                                DragEnabled="_dragEnabled"
+                                DefaultTeamName="@_defaultTeamName"
+                                Teams="EinsatzService.Teams"
+                                OnSelectStamp="SetActiveStampAsync"
+                                OnFilterChanged="SetActiveFilterAsync"
+                                OnDefaultTeamChanged="val => _defaultTeamName = val"
+                                OnToggleDrag="ToggleDragAsync"
+                                OnFitPlan="FitCurrentPlanAsync" />
+
+        @if (_activeStamp.HasValue && SelectedEtage?.HatPlan == true)
+        {
+            <div class="gb-placement-banner" role="status" aria-live="polite">
+                <span>
+                    <i class="bi bi-crosshair me-1" aria-hidden="true"></i>
+                    Platzierungsmodus aktiv: <strong>@_activeStamp.Value.GetKurzSymbol() — @_activeStamp.Value.GetDisplayName()</strong>
+                    @if (!string.IsNullOrWhiteSpace(_defaultTeamName))
+                    {
+                        <span> · Trupp: <strong>@_defaultTeamName</strong></span>
+                    }
+                    — Linksklick auf den Lageplan platziert den Stempel.
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => SetActiveStampAsync(null)">
+                    Beenden (Esc)
+                </button>
+            </div>
+        }
+
+        @* Haupt-Arbeitsfläche: Vertikale Etagen-Leiste | Interaktive Lagekarte | Optionales Detail-Seitenfenster *@
+        <div class="gb-workspace">
+            <GebaeudeEtagenLeiste EtagenVonObenNachUnten="EtagenSelectedObjektTopDown"
+                                  AlleMarker="_alleMarker"
+                                  SelectedEtageId="_selectedEtageId"
+                                  OnSelectFloor="SelectEtageAsync"
+                                  OnOpenCreateFloor="OpenCreateEtageModal"
+                                  OnEditFloor="OpenEditEtageModal"
+                                  OnUploadPlan="OpenUploadPlanDialog"
+                                  OnAdjustPlan="OpenAdjustPlanDialog" />
+
+            <div class="gb-map-stage">
+                @* Leaflet-Container bleibt im DOM, wird bei fehlendem Plan ausgeblendet *@
+                <div id="@MapElementId"
+                     class="gb-map-canvas @(SelectedEtage?.HatPlan == true ? "" : "d-none")"></div>
+
+                @if (SelectedEtage is null)
+                {
+                    <div class="gb-empty-stage">
+                        <i class="bi bi-layers gb-empty-icon" aria-hidden="true"></i>
+                        <h2 class="h5 mb-2">Noch keine Etage vorhanden</h2>
+                        <p class="monitor-text-secondary mb-3">
+                            Lege zunächst die Etagen des Einsatzobjekts an (z. B. Erdgeschoss, 1. Obergeschoss, Untergeschoss) und lade die zugehörigen Lagepläne hoch.
+                        </p>
+                        <button type="button" class="btn btn-primary" @onclick="OpenCreateEtageModal">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Etage anlegen
+                        </button>
+                    </div>
+                }
+                else if (!SelectedEtage.HatPlan)
+                {
+                    <div class="gb-empty-stage">
+                        <i class="bi bi-file-earmark-image gb-empty-icon" aria-hidden="true"></i>
+                        <h2 class="h5 mb-2">Kein Lageplan für „@SelectedEtage.Name“ hinterlegt</h2>
+                        <p class="monitor-text-secondary mb-3">
+                            Unterstützt werden PDF-Dokumente (auch mehrseitig mit Seitenauswahl), PNG, JPEG und SVG — inklusive Drehen (90°) und Zuschneiden.
+                        </p>
+                        <button type="button" class="btn btn-primary" @onclick="() => OpenUploadPlanDialog(SelectedEtage.Id)">
+                            <i class="bi bi-upload me-1" aria-hidden="true"></i>Lageplan hochladen
+                        </button>
+                    </div>
+                }
+
+                @* Popover für Schnell-Konvertierung (/) & Rechtsklick-Kontextmenü *@
+                @if (_floatingMenuMarker is not null)
+                {
+                    <div class="gb-floating-menu"
+                         style="left: @(_floatingMenuX)px; top: @(_floatingMenuY)px;"
+                         role="menu"
+                         aria-label="Schnellaktionen für @_floatingMenuMarker.DisplayId">
+                        <div class="gb-floating-header">
+                            <span class="font-monospace fw-bold">@_floatingMenuMarker.DisplayId</span>
+                            <span class="monitor-text-caption">@_floatingMenuMarker.Typ.GetDisplayName()</span>
+                        </div>
+
+                        @if (_floatingMenuMarker.Typ.GetKategorie() == GebaeudeMarkerKategorie.Clearance)
+                        {
+                            @if (_floatingMenuMarker.Typ != GebaeudeMarkerTyp.AbgesuchtFrei)
+                            {
+                                <button type="button"
+                                        class="gb-floating-btn gb-floating-clear"
+                                        role="menuitem"
+                                        @onclick="() => QuickConvertAsync(_floatingMenuMarker.Id, GebaeudeMarkerTyp.AbgesuchtFrei)">
+                                    <i class="bi bi-check2-circle me-2" aria-hidden="true"></i>In „Abgesucht / Frei (X)“ umwandeln
+                                </button>
+                            }
+                            @if (_floatingMenuMarker.Typ != GebaeudeMarkerTyp.Gesperrt)
+                            {
+                                <button type="button"
+                                        class="gb-floating-btn gb-floating-block"
+                                        role="menuitem"
+                                        @onclick="() => OpenConvertBlockedModal(_floatingMenuMarker.Id)">
+                                    <i class="bi bi-x-octagon-fill me-2" aria-hidden="true"></i>In „Gesperrt (X rot)“ umwandeln…
+                                </button>
+                            }
+                            @if (_floatingMenuMarker.Typ != GebaeudeMarkerTyp.NachsucheErforderlich)
+                            {
+                                <button type="button"
+                                        class="gb-floating-btn"
+                                        role="menuitem"
+                                        @onclick="() => QuickConvertAsync(_floatingMenuMarker.Id, GebaeudeMarkerTyp.NachsucheErforderlich)">
+                                    <i class="bi bi-question-diamond-fill me-2" aria-hidden="true"></i>In „Nachsuche (?)“ umwandeln
+                                </button>
+                            }
+                        }
+
+                        @if (_floatingMenuMarker.Typ == GebaeudeMarkerTyp.AkuteGefahr)
+                        {
+                            <button type="button"
+                                    class="gb-floating-btn"
+                                    role="menuitem"
+                                    @onclick="() => ToggleHazardResolvedAsync(_floatingMenuMarker)">
+                                <i class="bi @(_floatingMenuMarker.IstGefahrGeloest ? "bi-exclamation-triangle-fill" : "bi-shield-check") me-2" aria-hidden="true"></i>
+                                @(_floatingMenuMarker.IstGefahrGeloest ? "Gefahr wieder aktiv setzen" : "Gefahr als gesichert/behoben markieren")
+                            </button>
+                        }
+
+                        <button type="button"
+                                class="gb-floating-btn"
+                                role="menuitem"
+                                @onclick="() => OpenMarkerDetail(_floatingMenuMarker.Id)">
+                            <i class="bi bi-sliders me-2" aria-hidden="true"></i>Details, Notiz & Fotos öffnen
+                        </button>
+
+                        @if (_floatingIsContextMenu)
+                        {
+                            <button type="button"
+                                    class="gb-floating-btn gb-floating-danger"
+                                    role="menuitem"
+                                    @onclick="() => ConfirmDeleteMarker(_floatingMenuMarker.Id)">
+                                <i class="bi bi-trash me-2" aria-hidden="true"></i>Marker entfernen / stornieren…
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (_detailDraft is not null)
+            {
+                <GebaeudeMarkerDetailPanel Draft="_detailDraft"
+                                           OnSave="SaveMarkerDetailsAsync"
+                                           OnQuickConvert="typ => HandlePanelQuickConvertAsync(_detailDraft.Id, typ)"
+                                           OnDelete="ConfirmDeleteMarker"
+                                           OnPhotoUploaded="ReloadAfterExternalChangeAsync"
+                                           OnDeletePhoto="fotoId => DeleteMarkerPhotoAsync(_detailDraft.Id, fotoId)"
+                                           OnClose="CloseDetailPanel" />
+            }
+        </div>
+    }
+</div>
+
+@* Dialog: Plan-Upload / PDF-Seitenauswahl / Drehen & Zuschneiden *@
+@if (_planDialogEtage is not null)
+{
+    <GebaeudePlanDialog Etage="_planDialogEtage"
+                        AdjustExistingOnly="_planDialogAdjustOnly"
+                        MarkerCountOnFloor="@(_alleMarker.Count(m => m.EtageId == _planDialogEtage.Id))"
+                        OnPlanUploaded="OnPlanDialogCompletedAsync"
+                        OnSaveExistingAdjustment="OnSaveExistingPlanAdjustmentAsync"
+                        OnClose="ClosePlanDialog" />
+}
+
+@* Dialog: Gebäude-Protokoll *@
+@if (_showProtokollModal)
+{
+    <GebaeudeProtokollModal Protokoll="_protokoll"
+                            Etagen="_alleEtagen"
+                            OnClose="() => _showProtokollModal = false" />
+}
+
+@* Dialog: Objekt anlegen / bearbeiten *@
+@if (_showObjektModal)
+{
+    <div class="modal-backdrop show"></div>
+    <div class="modal show d-block"
+         tabindex="-1"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="gb-objekt-modal-title">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="gb-objekt-modal-title">
+                        @(_editingObjektId.HasValue ? "Einsatzobjekt bearbeiten" : "Neues Einsatzobjekt anlegen")
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="Dialog schließen" @onclick="() => _showObjektModal = false"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="gb-objekt-name-input">Bezeichnung des Gebäudes / Trakts *</label>
+                    <input id="gb-objekt-name-input"
+                           type="text"
+                           class="form-control"
+                           placeholder="z. B. Hauptgebäude, Haus B, Industriehalle Nord"
+                           @bind="_objektNameDraft" />
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <div>
+                        @if (_editingObjektId.HasValue && _objekte.Count > 1)
+                        {
+                            <button type="button" class="btn btn-outline-danger btn-sm" @onclick="DeleteCurrentObjektAsync">
+                                <i class="bi bi-trash me-1" aria-hidden="true"></i>Objekt löschen
+                            </button>
+                        }
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="() => _showObjektModal = false">Abbrechen</button>
+                        <button type="button" class="btn btn-primary" @onclick="SaveObjektModalAsync">Speichern</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Dialog: Etage anlegen / bearbeiten *@
+@if (_showEtageModal)
+{
+    <div class="modal-backdrop show"></div>
+    <div class="modal show d-block"
+         tabindex="-1"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="gb-etage-modal-title">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="gb-etage-modal-title">
+                        @(_editingEtageId.HasValue ? "Etage bearbeiten" : "Etage anlegen")
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="Dialog schließen" @onclick="() => _showEtageModal = false"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!_editingEtageId.HasValue)
+                    {
+                        <div class="mb-3">
+                            <span class="form-label d-block mb-1">Schnellvorlagen</span>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var (vorlageName, sortIdx) in GebaeudeEtage.StandardVorlagen)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary"
+                                            @onclick="() => ApplyEtagePreset(vorlageName, sortIdx)">
+                                        @vorlageName
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label" for="gb-etage-name-input">Bezeichnung der Etage *</label>
+                        <input id="gb-etage-name-input"
+                               type="text"
+                               class="form-control"
+                               placeholder="z. B. Erdgeschoss, Zwischenebene Nord, 1. OG"
+                               @bind="_etageNameDraft" />
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="gb-etage-sort-input">
+                            Höhenindex (Sortierung von unten nach oben: z. B. -1 = UG, 0 = EG, 1 = 1. OG)
+                        </label>
+                        <input id="gb-etage-sort-input"
+                               type="number"
+                               min="-20"
+                               max="100"
+                               class="form-control font-monospace"
+                               @bind="_etageSortDraft" />
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <div>
+                        @if (_editingEtageId.HasValue)
+                        {
+                            <button type="button" class="btn btn-outline-danger btn-sm" @onclick="DeleteEditingEtageAsync">
+                                <i class="bi bi-trash me-1" aria-hidden="true"></i>Etage löschen
+                            </button>
+                        }
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="() => _showEtageModal = false">Abbrechen</button>
+                        <button type="button" class="btn btn-primary" @onclick="SaveEtageModalAsync">
+                            @(_editingEtageId.HasValue ? "Speichern" : "Anlegen & Plan wählen")
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Pflichtdialog beim Setzen/Konvertieren auf „Gesperrt“ oder Personenfunde (L / D) *@
+@if (_pendingPrompt is not null)
+{
+    <div class="modal-backdrop show"></div>
+    <div class="modal show d-block"
+         tabindex="-1"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="gb-stamp-prompt-title">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="gb-stamp-prompt-title">
+                        <i class="bi @_pendingPrompt.Typ.GetBootstrapIcon() me-2" aria-hidden="true"></i>
+                        @_pendingPrompt.Typ.GetDisplayName() erfassen
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="Dialog schließen" @onclick="() => _pendingPrompt = null"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(_pendingPromptError))
+                    {
+                        <div class="alert alert-danger py-2 small">@_pendingPromptError</div>
+                    }
+
+                    @if (_pendingPrompt.Typ == GebaeudeMarkerTyp.Gesperrt)
+                    {
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold" for="gb-prompt-sperrgrund">Sperrgrund (Pflichtangabe) *</label>
+                            <input id="gb-prompt-sperrgrund"
+                                   type="text"
+                                   class="form-control"
+                                   placeholder="z. B. Brandschutztür verriegelt, Trümmerkegel, Einsturzgefahr, Gasgeruch"
+                                   @bind="_pendingPrompt.Sperrgrund" />
+                        </div>
+                    }
+                    else if (_pendingPrompt.Typ is GebaeudeMarkerTyp.Lebendfund or GebaeudeMarkerTyp.Totfund)
+                    {
+                        <div class="row g-2 mb-2">
+                            <div class="col-5">
+                                <label class="form-label" for="gb-prompt-persanzahl">Anzahl Personen</label>
+                                <input id="gb-prompt-persanzahl"
+                                       type="number"
+                                       min="1"
+                                       max="999"
+                                       class="form-control font-monospace"
+                                       @bind="_pendingPrompt.PersonenAnzahl" />
+                            </div>
+                            @if (_pendingPrompt.Typ == GebaeudeMarkerTyp.Lebendfund)
+                            {
+                                <div class="col-7">
+                                    <label class="form-label" for="gb-prompt-zustand">Zustand</label>
+                                    <select id="gb-prompt-zustand" class="form-select" @bind="_pendingPrompt.PersonenZustand">
+                                        @foreach (var z in Enum.GetValues<GebaeudePersonenZustand>())
+                                        {
+                                            <option value="@z">@z.GetDisplayName()</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label" for="gb-prompt-persbeschr">
+                                @(_pendingPrompt.Typ == GebaeudeMarkerTyp.Totfund ? "Auffindesituation / Beschreibung" : "Name / Beschreibung")
+                            </label>
+                            <input id="gb-prompt-persbeschr"
+                                   type="text"
+                                   class="form-control"
+                                   placeholder="@(_pendingPrompt.Typ == GebaeudeMarkerTyp.Totfund ? "Lage, Auffindesituation…" : "Name, Zustandshinweise…")"
+                                   @bind="_pendingPrompt.PersonenBeschreibung" />
+                        </div>
+                    }
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label" for="gb-prompt-raum">Raum / Bereich</label>
+                            <input id="gb-prompt-raum"
+                                   type="text"
+                                   class="form-control"
+                                   placeholder="optional"
+                                   @bind="_pendingPrompt.RaumBezeichnung" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="gb-prompt-team">Meldendes Team</label>
+                            <input id="gb-prompt-team"
+                                   type="text"
+                                   list="gb-teams-datalist"
+                                   class="form-control"
+                                   placeholder="optional"
+                                   @bind="_pendingPrompt.TeamName" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="gb-prompt-bemerkung">Bemerkung</label>
+                        <input id="gb-prompt-bemerkung"
+                               type="text"
+                               class="form-control"
+                               placeholder="optional"
+                               @bind="_pendingPrompt.Bemerkung" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="() => _pendingPrompt = null">Abbrechen</button>
+                    <button type="button" class="btn btn-primary" @onclick="ConfirmPendingPromptAsync">
+                        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Übernehmen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Bestätigungsdialog zum Stornieren/Löschen eines Markers *@
+@if (_deletingMarker is not null)
+{
+    <div class="modal-backdrop show"></div>
+    <div class="modal show d-block"
+         tabindex="-1"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="gb-delete-marker-title">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="gb-delete-marker-title">
+                        Marker @_deletingMarker.DisplayId entfernen
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="Dialog schließen" @onclick="() => _deletingMarker = null"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small mb-2">
+                        Soll der Stempel <strong>@_deletingMarker.DisplayId (@_deletingMarker.Typ.GetDisplayName())</strong> von der Karte entfernt werden?
+                        Der Vorgang bleibt im unveränderbaren Gebäude-Protokoll vollständig dokumentiert.
+                    </p>
+                    <label class="form-label small" for="gb-delete-reason">Stornogrund (optional)</label>
+                    <input id="gb-delete-reason"
+                           type="text"
+                           class="form-control form-control-sm"
+                           placeholder="z. B. Fehlklick, falscher Raum"
+                           @bind="_deleteReason" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _deletingMarker = null">Abbrechen</button>
+                    <button type="button" class="btn btn-danger btn-sm" @onclick="ExecuteDeleteMarkerAsync">
+                        <i class="bi bi-trash me-1" aria-hidden="true"></i>Entfernen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

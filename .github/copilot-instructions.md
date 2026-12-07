@@ -136,6 +136,7 @@ deploy/
 16. **TeamLogin.razor** — Team-Mobile Login (Token-gestützt)
 17. **TeamMobile.razor** — Team-Mobile Einsatzansicht mit Handy-GPS-Übertragung
 18. **Error.razor** — Fehlerseite
+19. **Gebaeude.razor** — Gebäude-Lagekarte & Clearance-Tracking (`/gebaeude`, Szenarien Gebäudesuche & Trümmer)
 
 ### REST-API Endpoints
 Alle REST-Endpoints sind über `/api/` erreichbar. Swagger-UI ist im Development-Modus unter `/swagger` verfügbar.
@@ -151,6 +152,7 @@ Alle REST-Endpoints sind über `/api/` erreichbar. Swagger-UI ist im Development
 | `/api/training` | `TrainingController` | Training-API für externe Trainings-App |
 | `/api/trainer` | `TrainerAuthController` | Trainer-Login/Logout (Cookie-Auth) |
 | `/api/update` | `UpdateController` | GitHub-Release-Check & Update-Anwendung |
+| `/api/gebaeude` | `GebaeudeController` | Gebäude-Lagepläne (Upload, Drehen/Zuschnitt, Abruf) & Marker-Fotos |
 | `/downloads/*` | Minimal API | PDF, Excel, JSON, ZIP Downloads |
 | `/health` | Built-in | Health-Check Endpoint |
 | `/hubs/einsatz` | `EinsatzHub` | SignalR WebSocket Hub |
@@ -291,6 +293,7 @@ Bevor du Dateien löschst oder massive Refactorings durchführst, die das ganze 
 * [2026-12-03] - **Vertikale Karten-Tabs auf Tablet/Desktop**: Aktive Tabs in der vertikalen Kartenleiste brauchen sichtbaren Innenabstand und ausreichend Abstand zueinander. Dafür `--control-inset` und `--control-gap` verwenden; die kompakte mobile Dock-Leiste bleibt unverändert.
 * [2026-12-03] - **Mission-Topbar bei Tabletbreite**: Status/Ort, Dauer/Uhrzeit und Aktionen bleiben in einer kompakten Zeile; der Ort wird bei Bedarf gekürzt, statt die gesamte Leiste umzubrechen. Dauer und Uhrzeit bleiben ungeschrumpft und einzeilig, das Datum darf unter der Uhrzeit stehen. Bei 768 px und weiteren Tabletgrößen Zeilenanzahl und Bounding-Boxes im Browser prüfen.
 * [2026-12-03] - **Gekoppelte Responsive-Zustände synchronisieren**: Wenn Tabs und eine zugehörige Aktion gemeinsam eine Toolbar bilden, müssen Beschriftungsreduktion und Aktionskürzung am selben container-basierten Breakpoint wechseln. Bei der betroffenen Tabletbreite im Browser prüfen, dass beide Zustände gleichzeitig wechseln und die Toolbar einzeilig bleibt.
+* [2026-12-07] - **Szenario-abhängige Navigation & Einstiegswege**: Komponenten, die auf `CurrentEinsatz.Szenario` reagieren (wie `NavMenu`), müssen sowohl `SzenarioChanged` als auch `EinsatzChanged` abonnieren, und Lifecycle-Methoden (`StartEinsatzAsync`, `UpdateEinsatzAsync`, `ResetEinsatz`, `ImportRuntimeSnapshotAsync`) müssen `SzenarioChanged` feuern, damit Menüpunkte innerhalb eines laufenden Blazor-Circuits sofort erscheinen. Szenario-spezifische Arbeitsflächen zusätzlich direkt aus `EinsatzMonitor` und `EinsatzKarte` verlinken, nicht nur über die Seitenleiste.
 
 ---
 

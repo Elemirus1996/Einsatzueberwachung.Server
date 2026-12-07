@@ -19,13 +19,15 @@ namespace Einsatzueberwachung.Domain.Services
 
         public void Log(string aktion, string details, string? teamName = null)
         {
-            var kategorie = aktion.StartsWith("Team") || aktion.StartsWith("Timer")
-                ? AuditLogKategorie.Team
-                : aktion.StartsWith("Einsatz")
-                    ? AuditLogKategorie.Einsatz
-                    : aktion.StartsWith("Notiz") || aktion.StartsWith("Funk")
-                        ? AuditLogKategorie.Notiz
-                        : AuditLogKategorie.System;
+            var kategorie = aktion.StartsWith("Gebäude")
+                ? AuditLogKategorie.Gebaeude
+                : aktion.StartsWith("Team") || aktion.StartsWith("Timer")
+                    ? AuditLogKategorie.Team
+                    : aktion.StartsWith("Einsatz")
+                        ? AuditLogKategorie.Einsatz
+                        : aktion.StartsWith("Notiz") || aktion.StartsWith("Funk")
+                            ? AuditLogKategorie.Notiz
+                            : AuditLogKategorie.System;
 
             var entry = new AuditLogEntry
             {

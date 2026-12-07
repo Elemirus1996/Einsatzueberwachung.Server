@@ -78,6 +78,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<TraccarTestService>();
         services.AddSingleton<LiveAbdeckungService>();
         services.AddSingleton<TruemmerKartenSpeicher>();
+        services.AddSingleton<GebaeudeMedienSpeicher>();
         services.AddHostedService<VpnDeviceCleanupService>();
         services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider, LeitungRevalidatingAuthStateProvider>();
 

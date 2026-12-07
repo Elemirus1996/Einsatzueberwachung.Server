@@ -111,6 +111,9 @@ namespace Einsatzueberwachung.Domain.Services
                 if (optionen.Zeigt("karten") && einsatz.MapMarkers?.Any() == true)
                     Abschnitt(c => ComposeBerichtPunkte(c, einsatz));
 
+                if (optionen.Zeigt("karten") && ((einsatz.GebaeudeEtagen?.Count ?? 0) > 0 || (einsatz.GebaeudeMarker?.Count ?? 0) > 0))
+                    Abschnitt(c => ComposeBerichtGebaeude(c, einsatz), neueSeite: true);
+
                 if (optionen.Zeigt("vorort") && ((einsatz.PersonalNamen?.Any() ?? false) || (einsatz.HundeNamen?.Any() ?? false)))
                     Abschnitt(c => ComposeBerichtVorOrt(c, einsatz));
 

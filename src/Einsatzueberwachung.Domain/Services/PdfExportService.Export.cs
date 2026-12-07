@@ -212,6 +212,8 @@ namespace Einsatzueberwachung.Domain.Services
                             column.Item().PaddingVertical(10).Element(c => ComposeTeams(c, teams, notes));
                             if (einsatzData.SearchAreas.Any())
                                 column.Item().PaddingVertical(10).Element(c => ComposeSuchgebiete(c, einsatzData.SearchAreas.ToList()));
+                            if ((einsatzData.GebaeudeEtagen?.Count ?? 0) > 0 || (einsatzData.GebaeudeMarker?.Count ?? 0) > 0)
+                                column.Item().PaddingVertical(10).Element(c => ComposeActiveGebaeudeSection(c, einsatzData));
                             if (tracks?.Any() == true)
                             {
                                 column.Item().PageBreak();

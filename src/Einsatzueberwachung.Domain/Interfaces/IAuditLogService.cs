@@ -29,6 +29,7 @@ namespace Einsatzueberwachung.Domain.Interfaces
         Einsatz,
         Team,
         Notiz,
-        System
+        System,
+        Gebaeude
     }
 }

@@ -1,0 +1,387 @@
+@* Modal für Plan-Upload, mehrseitige PDF-Seitenauswahl sowie 90°-Drehen & Zuschneiden (Abschnitt 2.2) *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="modal-backdrop show"></div>
+<div class="modal show d-block"
+     tabindex="-1"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="gb-plan-dialog-title">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="gb-plan-dialog-title">
+                    <i class="bi @(AdjustExistingOnly ? "bi-crop" : "bi-map") me-2" aria-hidden="true"></i>
+                    @(AdjustExistingOnly ? $"Lageplan anpassen — {Etage.Name}" : $"Lageplan für „{Etage.Name}“ hochladen")
+                </h5>
+                <button type="button"
+                        class="btn-close"
+                        aria-label="Dialog schließen"
+                        disabled="@_busy"
+                        @onclick="CloseAsync"></button>
+            </div>
+
+            <div class="modal-body">
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <div class="alert alert-danger py-2 mb-3">@_error</div>
+                }
+
+                @if (!AdjustExistingOnly)
+                {
+                    <div class="gb-plan-file-bar mb-3">
+                        <label class="btn btn-outline-primary mb-0">
+                            <i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Datei auswählen (PDF, PNG, JPEG, SVG)
+                            <input id="@FileInputId"
+                                   type="file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.svg,.webp,application/pdf,image/png,image/jpeg,image/svg+xml,image/webp"
+                                   hidden
+                                   disabled="@_busy"
+                                   @onchange="OnFileSelectedAsync" />
+                        </label>
+                        @if (!string.IsNullOrWhiteSpace(_loadedFileName))
+                        {
+                            <span class="small fw-semibold">@_loadedFileName</span>
+                        }
+                        else
+                        {
+                            <span class="monitor-text-caption">Maximale Dateigröße: 30 MB · Bei mehrseitigen PDFs erscheint die Seitenauswahl automatisch.</span>
+                        }
+                    </div>
+                }
+
+                @if (_isPdf && _pdfPageCount > 1)
+                {
+                    <div class="gb-pdf-pages-strip mb-3" role="region" aria-label="PDF-Seitenauswahl">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-semibold small">
+                                PDF-Seite für „@Etage.Name“ auswählen (@_pdfPageCount Seiten)
+                            </span>
+                            <span class="monitor-text-caption">Aktuell gewählt: Seite @_selectedPage</span>
+                        </div>
+                        <div class="gb-pdf-thumbs-scroll">
+                            @foreach (var thumb in _thumbnails)
+                            {
+                                var active = thumb.PageNumber == _selectedPage;
+                                <button type="button"
+                                        class="gb-pdf-thumb-btn @(active ? "is-selected" : "")"
+                                        disabled="@_busy"
+                                        @onclick="() => SelectPdfPageAsync(thumb.PageNumber)">
+                                    <img src="@thumb.DataUrl" alt="Vorschau Seite @thumb.PageNumber" />
+                                    <span>Seite @thumb.PageNumber</span>
+                                </button>
+                            }
+                        </div>
+                        @if (_pdfPageCount > _thumbnails.Count)
+                        {
+                            <div class="d-flex align-items-center gap-2 mt-2">
+                                <label class="small" for="gb-pdf-direct-page">Direkt zu Seite:</label>
+                                <input id="gb-pdf-direct-page"
+                                       type="number"
+                                       min="1"
+                                       max="@_pdfPageCount"
+                                       class="form-control form-control-sm font-monospace"
+                                       style="width: 90px;"
+                                       value="@_selectedPage"
+                                       @onchange="OnDirectPageInputAsync" />
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="gb-plan-editor-toolbar mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                disabled="@(!_planReady || _busy)"
+                                @onclick="() => RotateAsync(3)">
+                            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>90° links
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                disabled="@(!_planReady || _busy)"
+                                @onclick="() => RotateAsync(1)">
+                            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>90° rechts
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                disabled="@(!_planReady || _busy)"
+                                @onclick="ResetCropAsync">
+                            <i class="bi bi-aspect-ratio me-1" aria-hidden="true"></i>Zuschnitt zurücksetzen
+                        </button>
+                        @if (_planReady)
+                        {
+                            <span class="monitor-text-caption ms-auto">
+                                Drehung: @(_rotationDegrees)° · Rahmen an den weißen Griffpunkten ziehen, um Ränder zuzuschneiden
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <div class="gb-plan-canvas-wrap @(_planReady ? "" : "is-empty")">
+                    <canvas id="@CanvasId" class="gb-plan-editor-canvas"></canvas>
+                    @if (!_planReady)
+                    {
+                        <div class="gb-plan-canvas-placeholder">
+                            @if (_busy)
+                            {
+                                <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
+                                <span>Plan wird vorbereitet…</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-file-earmark-richtext me-2" aria-hidden="true"></i>
+                                <span>Bitte oben eine PDF-, PNG-, JPEG- oder SVG-Datei auswählen.</span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (AdjustExistingOnly && MarkerCountOnFloor > 0)
+                {
+                    <div class="form-check mt-3">
+                        <input id="gb-transform-existing-markers"
+                               class="form-check-input"
+                               type="checkbox"
+                               @bind="_transformMarkers" />
+                        <label class="form-check-label" for="gb-transform-existing-markers">
+                            Vorhandene @MarkerCountOnFloor Marker auf dieser Etage automatisch mitdrehen / an den Zuschnitt anpassen
+                        </label>
+                    </div>
+                }
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" disabled="@_busy" @onclick="CloseAsync">
+                    Abbrechen
+                </button>
+                <button type="button"
+                        class="btn btn-primary"
+                        disabled="@(!_planReady || _busy)"
+                        @onclick="ApplyAsync">
+                    @if (_busy)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                    }
+                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>
+                    @(AdjustExistingOnly ? "Anpassung speichern" : "Plan übernehmen")
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GebaeudeEtage Etage { get; set; } = default!;
+    [Parameter] public bool AdjustExistingOnly { get; set; }
+    [Parameter] public int MarkerCountOnFloor { get; set; }
+    [Parameter] public EventCallback<(int QuarterTurns, double CropLeft, double CropTop, double CropWidth, double CropHeight, bool TransformMarkers)> OnSaveExistingAdjustment { get; set; }
+    [Parameter] public EventCallback OnPlanUploaded { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private const string FileInputId = "gb-plan-upload-file-input";
+    private const string CanvasId = "gb-plan-editor-canvas";
+
+    private DotNetObjectReference<GebaeudePlanDialog>? _selfRef;
+    private bool _busy;
+    private bool _planReady;
+    private bool _isPdf;
+    private int _pdfPageCount;
+    private int _selectedPage = 1;
+    private int _rotationDegrees;
+    private string? _loadedFileName;
+    private string? _error;
+    private bool _transformMarkers = true;
+    private List<PdfThumbDto> _thumbnails = new();
+    private PlanTransformDto _transform = new(0, 0, 0, 100, 100);
+
+    public sealed record PdfThumbDto(int PageNumber, string DataUrl, int Width, int Height);
+    public sealed record LoadPlanResultDto(bool Ok, string? Error, bool IsPdf, string? FileName, int PageCount, int SelectedPage, List<PdfThumbDto>? Thumbnails);
+    public sealed record PlanTransformDto(int QuarterTurns, double CropLeft, double CropTop, double CropWidth, double CropHeight);
+    public sealed record SimpleResultDto(bool Ok, string? Error);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _selfRef = DotNetObjectReference.Create(this);
+
+        if (AdjustExistingOnly && Etage.HatPlan)
+        {
+            _busy = true;
+            StateHasChanged();
+            try
+            {
+                var url = $"/api/gebaeude/etagen/{Etage.Id}/plan?v={Etage.PlanUploadedAt?.Ticks ?? 0}";
+                var res = await JS.InvokeAsync<SimpleResultDto>("gebaeudePlanEditor.loadExistingPlanUrl", url, CanvasId, _selfRef);
+                if (res.Ok)
+                {
+                    _planReady = true;
+                }
+                else
+                {
+                    _error = res.Error ?? "Bestehender Plan konnte nicht geladen werden.";
+                }
+            }
+            catch (Exception ex)
+            {
+                _error = ex.Message;
+            }
+            finally
+            {
+                _busy = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task OnFileSelectedAsync()
+    {
+        _error = null;
+        _busy = true;
+        _planReady = false;
+        StateHasChanged();
+
+        try
+        {
+            _selfRef ??= DotNetObjectReference.Create(this);
+            var res = await JS.InvokeAsync<LoadPlanResultDto>("gebaeudePlanEditor.loadFromFileInput", FileInputId, CanvasId, _selfRef);
+            if (!res.Ok)
+            {
+                _error = res.Error ?? "Datei konnte nicht gelesen werden.";
+                return;
+            }
+
+            _loadedFileName = res.FileName;
+            _isPdf = res.IsPdf;
+            _pdfPageCount = res.PageCount;
+            _selectedPage = res.SelectedPage;
+            _thumbnails = res.Thumbnails ?? new();
+            _rotationDegrees = 0;
+            _transform = new PlanTransformDto(0, 0, 0, 100, 100);
+            _planReady = true;
+        }
+        catch (Exception ex)
+        {
+            _error = $"Fehler beim Laden der Datei: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+            if (_planReady)
+            {
+                try { await JS.InvokeVoidAsync("gebaeudePlanEditor.redraw"); } catch { /* ignore */ }
+            }
+        }
+    }
+
+    private async Task SelectPdfPageAsync(int pageNumber)
+    {
+        if (!_isPdf || _busy || pageNumber == _selectedPage) return;
+        _busy = true;
+        _error = null;
+        StateHasChanged();
+        try
+        {
+            var res = await JS.InvokeAsync<SimpleResultDto>("gebaeudePlanEditor.selectPdfPage", pageNumber);
+            if (res.Ok)
+            {
+                _selectedPage = pageNumber;
+                _rotationDegrees = 0;
+            }
+            else
+            {
+                _error = res.Error;
+            }
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private Task OnDirectPageInputAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var page))
+            return SelectPdfPageAsync(Math.Clamp(page, 1, _pdfPageCount));
+        return Task.CompletedTask;
+    }
+
+    private async Task RotateAsync(int deltaQuarterTurns)
+    {
+        _rotationDegrees = await JS.InvokeAsync<int>("gebaeudePlanEditor.rotate", deltaQuarterTurns);
+    }
+
+    private async Task ResetCropAsync()
+    {
+        await JS.InvokeVoidAsync("gebaeudePlanEditor.resetCrop");
+    }
+
+    [JSInvokable]
+    public Task OnPlanTransformChanged(PlanTransformDto dto)
+    {
+        _transform = dto;
+        _rotationDegrees = dto.QuarterTurns * 90;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ApplyAsync()
+    {
+        _busy = true;
+        _error = null;
+        StateHasChanged();
+
+        try
+        {
+            var currentTransform = await JS.InvokeAsync<PlanTransformDto>("gebaeudePlanEditor.getTransformState");
+            if (AdjustExistingOnly)
+            {
+                await OnSaveExistingAdjustment.InvokeAsync((
+                    currentTransform.QuarterTurns,
+                    currentTransform.CropLeft,
+                    currentTransform.CropTop,
+                    currentTransform.CropWidth,
+                    currentTransform.CropHeight,
+                    _transformMarkers));
+            }
+            else
+            {
+                var res = await JS.InvokeAsync<SimpleResultDto>("gebaeudePlanEditor.uploadPreparedPlan", Etage.Id.ToString());
+                if (!res.Ok)
+                {
+                    _error = res.Error ?? "Upload fehlgeschlagen.";
+                    return;
+                }
+                await OnPlanUploaded.InvokeAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Speichern fehlgeschlagen: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await CleanupJsAsync();
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task CleanupJsAsync()
+    {
+        try { await JS.InvokeVoidAsync("gebaeudePlanEditor.dispose"); } catch { /* ignore */ }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await CleanupJsAsync();
+        _selfRef?.Dispose();
+    }
+}

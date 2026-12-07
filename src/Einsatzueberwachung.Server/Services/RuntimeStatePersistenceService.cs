@@ -409,6 +409,7 @@ public sealed class RuntimeStatePersistenceService : BackgroundService
         _einsatzService.TeamPhoneLocationRemoved += OnPhoneRemovedDirty;
         _einsatzService.TeamMitteilungGespeichert += OnMitteilungDirty;
         _einsatzService.ResourcesChanged += OnDirty;
+        _einsatzService.GebaeudeChanged += OnDirty;
     }
 
     private void Unsubscribe()
@@ -426,6 +427,7 @@ public sealed class RuntimeStatePersistenceService : BackgroundService
         _einsatzService.TeamPhoneLocationRemoved -= OnPhoneRemovedDirty;
         _einsatzService.TeamMitteilungGespeichert -= OnMitteilungDirty;
         _einsatzService.ResourcesChanged -= OnDirty;
+        _einsatzService.GebaeudeChanged -= OnDirty;
     }
 
     private void OnDirty() => _isDirty = true;

@@ -62,12 +62,44 @@ namespace Einsatzueberwachung.Domain.Services
                     case Notizen:
                         a.GlobalNotesEntries = [];
                         a.MapMarkers = [];
+                        LoescheGebaeudeFotosAufPlatte(a);
+                        a.GebaeudeMarker = [];
+                        a.GebaeudeProtokoll = [];
                         break;
                     case Vermisste:
                         a.Vermisste = [];
+                        foreach (var gm in a.GebaeudeMarker ?? [])
+                            gm.PersonenBeschreibung = null;
                         break;
                 }
                 a.Geloescht[art] = jetzt;
+            }
+        }
+
+        private static void LoescheGebaeudeFotosAufPlatte(ArchivedEinsatz a)
+        {
+            if (a.GebaeudeMarker is null || a.GebaeudeMarker.Count == 0)
+                return;
+
+            var dataDir = Path.GetFullPath(AppPathResolver.GetDataDirectory());
+            var gebaeudeRoot = Path.GetFullPath(AppPathResolver.GetGebaeudeDirectory());
+            if (!gebaeudeRoot.EndsWith(Path.DirectorySeparatorChar))
+                gebaeudeRoot += Path.DirectorySeparatorChar;
+
+            foreach (var relPath in a.GebaeudeMarker.SelectMany(m => m.Fotos ?? []).Select(f => f.ImageRelativePath))
+            {
+                if (string.IsNullOrWhiteSpace(relPath)) continue;
+                try
+                {
+                    var norm = relPath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                    var full = Path.GetFullPath(Path.Combine(dataDir, norm));
+                    if (full.StartsWith(gebaeudeRoot, StringComparison.Ordinal) && File.Exists(full))
+                        File.Delete(full);
+                }
+                catch
+                {
+                    // Ignorieren
+                }
             }
         }
 
