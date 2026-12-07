@@ -81,12 +81,12 @@ namespace Einsatzueberwachung.Server.Services
             var ort = string.IsNullOrWhiteSpace(entry.EtageName)
                 ? entry.ObjektName
                 : $"{entry.ObjektName} / {entry.EtageName}";
-            var zustand = string.IsNullOrWhiteSpace(entry.AlterZustand)
-                ? entry.NeuerZustand ?? string.Empty
-                : $"{entry.AlterZustand} → {entry.NeuerZustand}";
+            var aktion = string.IsNullOrWhiteSpace(entry.MarkerDisplayId)
+                ? entry.Aktion
+                : $"{entry.MarkerDisplayId}: {entry.Aktion}";
             var details = string.IsNullOrWhiteSpace(ort)
-                ? $"{entry.Aktion}: {zustand}"
-                : $"[{ort}] {entry.Aktion}: {zustand}";
+                ? aktion
+                : $"[{ort}] {aktion}";
             _auditLog.Log("Gebäude-Lagekarte", details, entry.Bediener);
         }
 

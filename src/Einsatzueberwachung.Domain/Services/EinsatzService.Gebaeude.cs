@@ -622,7 +622,13 @@ public partial class EinsatzService
             etageName = etage?.Name ?? string.Empty;
 
             var vorher = DescribeMarkerState(marker);
-            var (teamId, teamName) = ResolveMarkerTeam(aktualisiert.AssignedTeamId, aktualisiert.AssignedTeamName);
+            var teamNameChanged = !string.Equals(
+                aktualisiert.AssignedTeamName,
+                marker.AssignedTeamName,
+                StringComparison.OrdinalIgnoreCase);
+            var (teamId, teamName) = ResolveMarkerTeam(
+                teamNameChanged ? null : aktualisiert.AssignedTeamId,
+                aktualisiert.AssignedTeamName);
 
             if (marker.Typ != aktualisiert.Typ)
             {
@@ -834,10 +840,14 @@ public partial class EinsatzService
             var prevMkCount = _currentEinsatz.GebaeudeMarker.Count;
             var prevAuCount = _currentEinsatz.GebaeudeProtokoll.Count;
 
-            var teamNames = _teams
-                .Where(t => !string.IsNullOrWhiteSpace(t.TeamId))
-                .GroupBy(t => t.TeamId, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First().TeamName, StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> teamNames;
+            lock (_teamOrderSync)
+            {
+                teamNames = _teams
+                    .Where(t => !string.IsNullOrWhiteSpace(t.TeamId))
+                    .GroupBy(t => t.TeamId, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().TeamName, StringComparer.OrdinalIgnoreCase);
+            }
 
             GebaeudePortableMedia.MergeIntoCollections(
                 packet,
@@ -923,19 +933,22 @@ public partial class EinsatzService
 
     private (string? TeamId, string? TeamName) ResolveMarkerTeam(string? teamId, string? teamName)
     {
-        if (!string.IsNullOrWhiteSpace(teamId))
-        {
-            var team = _teams.FirstOrDefault(t => string.Equals(t.TeamId, teamId.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (team is not null)
-                return (team.TeamId, team.TeamName);
-        }
-
         var cleanedName = TrimOrNull(teamName);
-        if (!string.IsNullOrWhiteSpace(cleanedName))
+        lock (_teamOrderSync)
         {
-            var byName = _teams.FirstOrDefault(t => string.Equals(t.TeamName, cleanedName, StringComparison.OrdinalIgnoreCase));
-            if (byName is not null)
-                return (byName.TeamId, byName.TeamName);
+            if (!string.IsNullOrWhiteSpace(teamId))
+            {
+                var team = _teams.FirstOrDefault(t => string.Equals(t.TeamId, teamId.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (team is not null)
+                    return (team.TeamId, team.TeamName);
+            }
+
+            if (!string.IsNullOrWhiteSpace(cleanedName))
+            {
+                var byName = _teams.FirstOrDefault(t => string.Equals(t.TeamName, cleanedName, StringComparison.OrdinalIgnoreCase));
+                if (byName is not null)
+                    return (byName.TeamId, byName.TeamName);
+            }
         }
 
         return (TrimOrNull(teamId), cleanedName);

@@ -115,7 +115,7 @@ public partial class PdfExportService
                 && m.Typ.MatchesFilter(ctx.Filter))
             .ToList();
 
-        var gesamtStatistik = GebaeudeStatistik.BerechneGesamt(ctx.AlleMarker);
+        var gesamtStatistik = GebaeudeStatistik.BerechneGesamt(sichtbareMarker);
 
         return Document.Create(container =>
         {

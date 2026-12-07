@@ -42,26 +42,25 @@ public static class GebaeudePortableMedia
                 continue;
 
             if (!TryResolveSafePath(relPath, out var fullPath) || !File.Exists(fullPath))
-                continue;
+                throw new InvalidDataException(
+                    $"Das referenzierte Gebäude-Medium '{Path.GetFileName(relPath)}' fehlt und kann nicht exportiert werden.");
 
-            try
-            {
-                var info = new FileInfo(fullPath);
-                if (info.Length <= 0 || info.Length > MaxMediaBytes)
-                    continue;
+            var info = new FileInfo(fullPath);
+            if (info.Length <= 0 || info.Length > MaxMediaBytes)
+                throw new InvalidDataException(
+                    $"Das Gebäude-Medium '{Path.GetFileName(fullPath)}' ist leer oder überschreitet die maximale Exportgröße von {MaxMediaBytes / (1024 * 1024)} MB.");
 
-                var bytes = File.ReadAllBytes(fullPath);
-                result.Add(new GebaeudeExportMedium
-                {
-                    RelativePath = relPath,
-                    FileName = Path.GetFileName(fullPath),
-                    ContentBase64 = Convert.ToBase64String(bytes)
-                });
-            }
-            catch
+            var bytes = File.ReadAllBytes(fullPath);
+            if (bytes.Length == 0 || bytes.LongLength > MaxMediaBytes)
+                throw new InvalidDataException(
+                    $"Das Gebäude-Medium '{Path.GetFileName(fullPath)}' ist leer oder überschreitet die maximale Exportgröße von {MaxMediaBytes / (1024 * 1024)} MB.");
+
+            result.Add(new GebaeudeExportMedium
             {
-                // Nicht lesbare Einzeldatei darf den Gesamtexport nicht abbrechen
-            }
+                RelativePath = relPath,
+                FileName = Path.GetFileName(fullPath),
+                ContentBase64 = Convert.ToBase64String(bytes)
+            });
         }
 
         return result;
@@ -171,7 +170,7 @@ public static class GebaeudePortableMedia
 
             // Wenn beide keinen eigenen Lageplan haben, auf bestehende Etage mappen;
             // wenn ein Plan beteiligt ist, eigene Etage mit Suffix anlegen, damit Prozent-Koordinaten exakt bleiben
-            if (sameNameFloor is not null && !srcEtage.HatPlan)
+            if (sameNameFloor is not null && !srcEtage.HatPlan && !sameNameFloor.HatPlan)
             {
                 etageIdMap[srcEtage.Id] = sameNameFloor.Id;
                 continue;

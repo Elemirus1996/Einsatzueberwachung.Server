@@ -3,6 +3,7 @@ using System.Text;
 using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
 using Einsatzueberwachung.Domain.Models.Enums;
+using Einsatzueberwachung.Domain.Models.Merge;
 using Einsatzueberwachung.Domain.Services;
 using Einsatzueberwachung.Server.Components.Pages;
 using Einsatzueberwachung.Server.Controllers;
@@ -141,6 +142,137 @@ public class GebaeudeModuleTests
         Assert.True(ugBadges.HatAktiveGefahr);
         Assert.Equal(1, ugBadges.AktiveGefahren);
         Assert.True(ugBadges.HatFundstelle);
+    }
+
+    [Fact]
+    public async Task MarkerDetails_AendernTeamnameLoestNeuesTeamStattAlteTeamIdAuf()
+    {
+        var svc = new EinsatzService();
+        var altesTeam = await svc.AddTeamAsync(new Team { TeamId = "team-old", TeamName = "Team Alt" });
+        var neuesTeam = await svc.AddTeamAsync(new Team { TeamId = "team-new", TeamName = "Team Neu" });
+        var objekt = await svc.EnsureDefaultGebaeudeObjektAsync();
+        var etage = await svc.AddGebaeudeEtageAsync(objekt.Id, "Erdgeschoss", 0);
+        var marker = await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
+        {
+            EtageId = etage.Id,
+            AssignedTeamId = altesTeam.TeamId,
+            AssignedTeamName = altesTeam.TeamName
+        });
+
+        marker.AssignedTeamName = neuesTeam.TeamName;
+        var aktualisiert = await svc.UpdateGebaeudeMarkerDetailsAsync(marker);
+
+        Assert.NotNull(aktualisiert);
+        Assert.Equal(neuesTeam.TeamId, aktualisiert!.AssignedTeamId);
+        Assert.Equal(neuesTeam.TeamName, aktualisiert.AssignedTeamName);
+    }
+
+    [Fact]
+    public void CollectMedien_LehntUebergrossesReferenziertesMediumAb()
+    {
+        var storageId = Guid.NewGuid();
+        var fileName = $"{Guid.NewGuid():N}.png";
+        var relativePath = $"gebaeude/{storageId:N}/plans/{fileName}";
+        var fullPath = Path.Combine(
+            AppPathResolver.GetGebaeudeDirectory(),
+            storageId.ToString("N"),
+            "plans",
+            fileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+
+        try
+        {
+            using (var stream = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write))
+                stream.SetLength(GebaeudePortableMedia.MaxMediaBytes + 1);
+
+            var floor = new GebaeudeEtage
+            {
+                PlanImageRelativePath = relativePath,
+                PlanWidthPx = 100,
+                PlanHeightPx = 100
+            };
+
+            var error = Assert.Throws<InvalidDataException>(() =>
+                GebaeudePortableMedia.CollectMedien([floor], []));
+            Assert.Contains("maximale Exportgröße", error.Message);
+        }
+        finally
+        {
+            File.Delete(fullPath);
+            Directory.Delete(Path.GetDirectoryName(fullPath)!);
+            Directory.Delete(Path.GetDirectoryName(Path.GetDirectoryName(fullPath)!)!);
+        }
+    }
+
+    [Fact]
+    public void MergeGebaeudePacket_EtagenOhnePlanWerdenNichtAufEtageMitPlanAbgebildet()
+    {
+        var objektId = Guid.NewGuid();
+        var bestehendeEtage = new GebaeudeEtage
+        {
+            ObjektId = objektId,
+            Name = "Erdgeschoss",
+            PlanImageRelativePath = "gebaeude/test/plans/existing.png",
+            PlanWidthPx = 100,
+            PlanHeightPx = 100
+        };
+        var importEtage = new GebaeudeEtage
+        {
+            Id = Guid.NewGuid(),
+            ObjektId = objektId,
+            Name = "Erdgeschoss"
+        };
+        var importMarker = new GebaeudeMarker { EtageId = importEtage.Id, XPercent = 25, YPercent = 75 };
+        var targetEtagen = new List<GebaeudeEtage> { bestehendeEtage };
+        var targetMarker = new List<GebaeudeMarker>();
+        var packet = new EinsatzExportPacket
+        {
+            GebaeudeObjekte = [new GebaeudeObjekt { Id = objektId, Name = "Haus" }],
+            GebaeudeEtagen = [importEtage],
+            GebaeudeMarker = [importMarker]
+        };
+
+        GebaeudePortableMedia.MergeIntoCollections(
+            packet,
+            Guid.NewGuid(),
+            [new GebaeudeObjekt { Id = objektId, Name = "Haus" }],
+            targetEtagen,
+            targetMarker,
+            []);
+
+        Assert.Equal(2, targetEtagen.Count);
+        Assert.NotEqual(bestehendeEtage.Id, targetMarker.Single().EtageId);
+        Assert.Equal("Erdgeschoss (Import)", targetEtagen.Single(e => e.Id == targetMarker[0].EtageId).Name);
+    }
+
+    [Fact]
+    public async Task GebaeudeAuditRelay_SchreibtKeinePersonenbeschreibungInAllgemeinesAuditLog()
+    {
+        var svc = new EinsatzService();
+        var auditLog = new AuditLogService();
+        var relay = new AuditLogRelayService(svc, auditLog);
+        await relay.StartAsync(CancellationToken.None);
+
+        try
+        {
+            var objekt = await svc.EnsureDefaultGebaeudeObjektAsync();
+            var etage = await svc.AddGebaeudeEtageAsync(objekt.Id, "Erdgeschoss", 0);
+            auditLog.Clear();
+            await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
+            {
+                EtageId = etage.Id,
+                Typ = GebaeudeMarkerTyp.Lebendfund,
+                PersonenBeschreibung = "Max Beispiel, ansprechbar"
+            });
+        }
+        finally
+        {
+            await relay.StopAsync(CancellationToken.None);
+        }
+
+        var logEntry = Assert.Single(auditLog.Entries.Where(entry => entry.Aktion == "Gebäude-Lagekarte"));
+        Assert.Contains("L-1", logEntry.Details);
+        Assert.DoesNotContain("Max Beispiel", logEntry.Details);
     }
 
     [Fact]
