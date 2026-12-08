@@ -116,6 +116,8 @@ public partial class PdfExportService
             .ToList();
 
         var gesamtStatistik = GebaeudeStatistik.BerechneGesamt(sichtbareMarker);
+        var alleEtagenStatistik = GebaeudeStatistik.BerechneGesamt(
+            ctx.AlleMarker.Where(m => m.Typ.MatchesFilter(ctx.Filter)));
 
         return Document.Create(container =>
         {
@@ -166,7 +168,7 @@ public partial class PdfExportService
 
                         // Seitenrand-Legende mit Symbolerklärung und Summenwerten (Abschnitt 6.2)
                         row.ConstantItem(182).Border(1).BorderColor(BerichtLinie).Background("#FAFBFD").Padding(7)
-                            .Element(leg => ComposeGebaeudeSeitenLegende(leg, etagenMarker, gesamtStatistik, ctx.Filter));
+                            .Element(leg => ComposeGebaeudeSeitenLegende(leg, etagenMarker, alleEtagenStatistik, ctx.Filter));
                     });
 
                     page.Footer().PaddingTop(4).Element(f => ComposeGebaeudePdfFooter(f, printTime));
