@@ -1,26 +1,21 @@
 @* Kompakte Etagenwahl mit Status und Aktionen für die ausgewählte Ebene *@
 
-<div class="gb-floor-picker" role="group" aria-label="Etagensteuerung">
+<div class="gb-floor-picker"
+     role="group"
+     aria-label="Gebäude- und Etagensteuerung"
+     @onclick="CloseMenus"
+     @onkeydown="HandleMenuKeydown">
     @LeadingContent
-
-    <label class="gb-floor-label" for="gb-floor-select">Etage</label>
 
     @if (EtagenVonObenNachUnten.Count == 0)
     {
         <span class="gb-floor-empty">Keine Etagen angelegt</span>
-        <button type="button"
-                class="btn btn-sm btn-outline-primary gb-floor-action-btn"
-                title="Erste Etage anlegen"
-                aria-label="Erste Etage anlegen"
-                @onclick="OnOpenCreateFloor">
-            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-            <span>Etage anlegen</span>
-        </button>
     }
     else
     {
         <select id="gb-floor-select"
                 class="form-select form-select-sm gb-floor-select"
+                aria-label="Etage"
                 value="@SelectedEtageId"
                 @onchange="OnFloorSelectChanged">
             @foreach (var etage in EtagenVonObenNachUnten)
@@ -31,91 +26,213 @@
 
         @if (SelectedEtage is { } currentEtage)
         {
-            var badges = GebaeudeStatistik.BerechneEtagenBadges(AlleMarker, currentEtage.Id);
+            var statistik = GebaeudeStatistik.BerechneGesamt(AlleMarker.Where(marker => marker.EtageId == currentEtage.Id));
             <div class="gb-floor-badges" aria-label="Status auf @currentEtage.Name">
-                <span class="gb-fbadge gb-fbadge-search @(badges.InAbsuche > 0 ? "is-nonzero" : "")"
-                      title="Räume in Absuche: @badges.InAbsuche">
-                    / @badges.InAbsuche
-                </span>
-                <span class="gb-fbadge gb-fbadge-clear @(badges.AbgesuchtFrei > 0 ? "is-nonzero" : "")"
-                      title="Freigegebene Räume: @badges.AbgesuchtFrei">
-                    X @badges.AbgesuchtFrei
-                </span>
-                @if (badges.HatAktiveGefahr)
+                @if (statistik.BereicheGesamt > 0)
                 {
-                    <span class="gb-fbadge gb-fbadge-hazard"
-                          title="Akute Gefahrenstellen auf dieser Ebene: @badges.AktiveGefahren">
-                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @badges.AktiveGefahren
+                    <span class="gb-fbadge gb-fbadge-total" title="Bereiche gesamt: @statistik.BereicheGesamt">
+                        <i class="bi bi-grid" aria-hidden="true"></i><span class="visually-hidden">Bereiche gesamt </span>@statistik.BereicheGesamt
                     </span>
                 }
-                @if (badges.HatFundstelle)
+                @if (statistik.InAbsuche > 0)
                 {
-                    <span class="gb-fbadge gb-fbadge-find"
-                          title="Fundstellen auf dieser Ebene: @badges.Fundstellen">
-                        <i class="bi bi-person-bounding-box" aria-hidden="true"></i> @badges.Fundstellen
+                    <span class="gb-fbadge gb-fbadge-search" title="In Absuche: @statistik.InAbsuche">
+                        <i class="bi bi-slash-lg" aria-hidden="true"></i><span class="visually-hidden">In Absuche </span>@statistik.InAbsuche
+                    </span>
+                }
+                @if (statistik.AbgesuchtFrei > 0)
+                {
+                    <span class="gb-fbadge gb-fbadge-clear" title="Abgesucht / Frei: @statistik.AbgesuchtFrei">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i><span class="visually-hidden">Abgesucht / Frei </span>@statistik.AbgesuchtFrei
+                    </span>
+                }
+                @if (statistik.Gesperrt > 0)
+                {
+                    <span class="gb-fbadge gb-fbadge-blocked has-alert" title="Gesperrt: @statistik.Gesperrt">
+                        <i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="visually-hidden">Gesperrt </span>@statistik.Gesperrt
+                    </span>
+                }
+                @if (statistik.NachsucheErforderlich > 0)
+                {
+                    <span class="gb-fbadge gb-fbadge-recheck" title="Nachsuche erforderlich: @statistik.NachsucheErforderlich">
+                        <i class="bi bi-question-diamond-fill" aria-hidden="true"></i><span class="visually-hidden">Nachsuche </span>@statistik.NachsucheErforderlich
+                    </span>
+                }
+                @if (statistik.LebendfundPersonen > 0)
+                {
+                    <span class="gb-fbadge gb-fbadge-livefind is-highlighted" title="Lebendfunde: @statistik.LebendfundPersonen">
+                        <i class="bi bi-person-heart" aria-hidden="true"></i><span class="visually-hidden">Lebendfunde </span>@statistik.LebendfundPersonen
+                    </span>
+                }
+                @if (statistik.TotfundPersonen > 0)
+                {
+                    <span class="gb-fbadge gb-fbadge-deceased is-highlighted" title="Totfunde: @statistik.TotfundPersonen">
+                        <i class="bi bi-person-x-fill" aria-hidden="true"></i><span class="visually-hidden">Totfunde </span>@statistik.TotfundPersonen
+                    </span>
+                }
+                @if (statistik.AktiveGefahren > 0)
+                {
+                    <span class="gb-fbadge gb-fbadge-hazard is-critical" title="Aktive Gefahren: @statistik.AktiveGefahren">
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span class="visually-hidden">Aktive Gefahren </span>@statistik.AktiveGefahren
                     </span>
                 }
             </div>
         }
+    }
 
-        <div class="gb-floor-actions" aria-label="Etagenaktionen">
+    <div class="gb-floor-actions" aria-label="Gebäude- und Etagenaktionen">
+        <div class="gb-picker-menu">
             <button type="button"
-                    class="btn btn-sm btn-outline-primary gb-floor-action-btn"
-                    title="Neue Etage anlegen"
-                    aria-label="Neue Etage anlegen"
-                    @onclick="OnOpenCreateFloor">
+                    class="btn btn-sm btn-outline-primary gb-floor-action-btn gb-add-menu-trigger"
+                    title="Gebäude oder Etage anlegen"
+                    aria-label="Gebäude oder Etage anlegen"
+                    aria-expanded="@_isCreateMenuOpen.ToString().ToLowerInvariant()"
+                    aria-controls="gb-create-menu"
+                    @onclick="ToggleCreateMenu"
+                    @onclick:stopPropagation="true">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
             </button>
-            @if (SelectedEtage is { } selectedEtage)
+            <div id="gb-create-menu"
+                 class="gb-picker-menu-items"
+                 role="group"
+                 aria-label="Anlegen"
+                 hidden="@(!_isCreateMenuOpen)">
+                <button type="button" class="gb-picker-menu-item" @onclick="OpenCreateObjectAsync" @onclick:stopPropagation="true">
+                    Gebäude / Objekt anlegen
+                </button>
+                <button type="button" class="gb-picker-menu-item" @onclick="OpenCreateFloorAsync" @onclick:stopPropagation="true">
+                    Etage anlegen
+                </button>
+            </div>
+        </div>
+        <div class="gb-picker-menu">
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary gb-floor-action-btn"
+                    title="Gebäude oder Etage bearbeiten"
+                    aria-label="Gebäude oder Etage bearbeiten"
+                    aria-expanded="@_isEditMenuOpen.ToString().ToLowerInvariant()"
+                    aria-controls="gb-edit-menu"
+                    disabled="@(SelectedObjekt is null && SelectedEtage is null)"
+                    @onclick="ToggleEditMenu"
+                    @onclick:stopPropagation="true">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+            <div id="gb-edit-menu"
+                 class="gb-picker-menu-items"
+                 role="group"
+                 aria-label="Bearbeiten"
+                 hidden="@(!_isEditMenuOpen)">
+                @if (SelectedObjekt is { } selectedObjekt)
+                {
+                    <button type="button" class="gb-picker-menu-item" @onclick="() => EditObjectAsync(selectedObjekt)" @onclick:stopPropagation="true">
+                        Gebäude bearbeiten
+                    </button>
+                }
+                @if (SelectedEtage is { } selectedEtageForEdit)
+                {
+                    <button type="button" class="gb-picker-menu-item" @onclick="() => EditFloorAsync(selectedEtageForEdit)" @onclick:stopPropagation="true">
+                        Etage bearbeiten
+                    </button>
+                }
+            </div>
+        </div>
+        @if (SelectedEtage is { } selectedEtage)
+        {
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary gb-floor-action-btn"
+                    title="Plan hochladen oder ersetzen"
+                    aria-label="Plan für @selectedEtage.Name hochladen"
+                    @onclick="() => OnUploadPlan.InvokeAsync(selectedEtage.Id)">
+                <i class="bi bi-upload" aria-hidden="true"></i>
+            </button>
+            @if (selectedEtage.HatPlan)
             {
                 <button type="button"
                         class="btn btn-sm btn-outline-secondary gb-floor-action-btn"
-                        title="Plan hochladen oder ersetzen"
-                        aria-label="Plan für @selectedEtage.Name hochladen"
-                        @onclick="() => OnUploadPlan.InvokeAsync(selectedEtage.Id)">
-                    <i class="bi bi-upload" aria-hidden="true"></i>
-                </button>
-                @if (selectedEtage.HatPlan)
-                {
-                    <button type="button"
-                            class="btn btn-sm btn-outline-secondary gb-floor-action-btn"
-                            title="Plan drehen (90°) oder zuschneiden"
-                            aria-label="Plan von @selectedEtage.Name drehen oder zuschneiden"
-                            @onclick="() => OnAdjustPlan.InvokeAsync(selectedEtage.Id)">
-                        <i class="bi bi-crop" aria-hidden="true"></i>
-                    </button>
-                }
-                <button type="button"
-                        class="btn btn-sm btn-outline-secondary gb-floor-action-btn"
-                        title="Etage umbenennen oder Position ändern"
-                        aria-label="Etage @selectedEtage.Name bearbeiten"
-                        @onclick="() => OnEditFloor.InvokeAsync(selectedEtage)">
-                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                        title="Plan drehen (90°) oder zuschneiden"
+                        aria-label="Plan von @selectedEtage.Name drehen oder zuschneiden"
+                        @onclick="() => OnAdjustPlan.InvokeAsync(selectedEtage.Id)">
+                    <i class="bi bi-crop" aria-hidden="true"></i>
                 </button>
             }
-        </div>
-    }
+        }
+    </div>
 </div>
 
 @code {
     [Parameter] public RenderFragment? LeadingContent { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<GebaeudeEtage> EtagenVonObenNachUnten { get; set; } = Array.Empty<GebaeudeEtage>();
     [Parameter, EditorRequired] public IReadOnlyList<GebaeudeMarker> AlleMarker { get; set; } = Array.Empty<GebaeudeMarker>();
+    [Parameter] public GebaeudeObjekt? SelectedObjekt { get; set; }
     [Parameter] public Guid? SelectedEtageId { get; set; }
     [Parameter] public EventCallback<Guid> OnSelectFloor { get; set; }
     [Parameter] public EventCallback OnOpenCreateFloor { get; set; }
+    [Parameter] public EventCallback OnOpenCreateObject { get; set; }
+    [Parameter] public EventCallback<GebaeudeObjekt> OnEditObject { get; set; }
     [Parameter] public EventCallback<GebaeudeEtage> OnEditFloor { get; set; }
     [Parameter] public EventCallback<Guid> OnUploadPlan { get; set; }
     [Parameter] public EventCallback<Guid> OnAdjustPlan { get; set; }
 
+    private bool _isCreateMenuOpen;
+    private bool _isEditMenuOpen;
+
     private GebaeudeEtage? SelectedEtage =>
         EtagenVonObenNachUnten.FirstOrDefault(etage => etage.Id == SelectedEtageId);
+
+    private void CloseMenus()
+    {
+        _isCreateMenuOpen = false;
+        _isEditMenuOpen = false;
+    }
+
+    private void ToggleCreateMenu()
+    {
+        _isEditMenuOpen = false;
+        _isCreateMenuOpen = !_isCreateMenuOpen;
+    }
+
+    private void ToggleEditMenu()
+    {
+        _isCreateMenuOpen = false;
+        _isEditMenuOpen = !_isEditMenuOpen;
+    }
+
+    private void HandleMenuKeydown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+            CloseMenus();
+    }
+
+    private async Task OpenCreateObjectAsync()
+    {
+        CloseMenus();
+        await OnOpenCreateObject.InvokeAsync();
+    }
+
+    private async Task OpenCreateFloorAsync()
+    {
+        CloseMenus();
+        await OnOpenCreateFloor.InvokeAsync();
+    }
+
+    private async Task EditObjectAsync(GebaeudeObjekt objekt)
+    {
+        CloseMenus();
+        await OnEditObject.InvokeAsync(objekt);
+    }
+
+    private async Task EditFloorAsync(GebaeudeEtage etage)
+    {
+        CloseMenus();
+        await OnEditFloor.InvokeAsync(etage);
+    }
 
     private Task OnFloorSelectChanged(ChangeEventArgs args)
     {
         if (!Guid.TryParse(args.Value?.ToString(), out var etageId))
             throw new InvalidOperationException("Die Etagen-Auswahl enthält keine gültige ID.");
 
+        CloseMenus();
         return OnSelectFloor.InvokeAsync(etageId);
     }
 }

@@ -297,6 +297,9 @@ Bevor du Dateien löschst oder massive Refactorings durchführst, die das ganze 
 * [2026-12-07] - **Gebäude-Marker-Editor**: Der Detail-Editor der Gebäudelagekarte wurde auf Nutzerwunsch entfernt, weil er auf kleineren Ansichten unterhalb der Karte aus dem sichtbaren Bereich rutschte und beim Öffnen die Kartenfläche veränderte. Markerplatzierung muss ohne automatisch eingeblendete Detailfläche auskommen; den Editor nur auf ausdrückliche Anforderung wieder einführen.
 * [2026-12-07] - **Einsatz-Audit-Log vereinheitlichen**: Einsatzaktionen einschließlich Gebäudeereignissen werden ausschließlich im gemeinsamen, persistenten und archivierten `AuditLogEntries` protokolliert; keine parallelen Fachprotokolle anlegen. Personenangaben strukturiert in `VermisstenInfo` speichern und aus Audit-Details heraushalten; Fundmarker referenzieren betroffene Personen über IDs.
 * [2026-12-08] - **Keine doppelten UI-Aktionen**: Eine Aktion erhält nur einen kanonischen Einstiegspunkt. Vor neuen Buttons oder Exporten vorhandene Navigation und bestehende Berichte nutzen; Fachinhalte in den vorhandenen Abschlussbericht integrieren statt parallele Exportwege anzulegen.
+* [2026-12-08] - **Kompakte Statusleisten**: Wenn Kennzahlenlabels bei enger Breite nicht mehr in eine Zeile passen, auf Symbol und Wert wechseln statt Labels über mehrere Zeilen zu stapeln. Labels für Assistenztechnologien zugänglich lassen und Statusleisten auf Mobilgeräten mit wenigen kompakten Spalten gestalten.
+* [2026-12-08] - **Gebäude-/Etagensteuerung**: Für das Bearbeiten von Gebäude und Etage ausschließlich den gemeinsamen Stift-Trigger mit Zielauswahl verwenden. Keine zusätzlichen Etagen-Stiftbuttons in der Aktionsleiste anzeigen.
+* [2026-12-08] - **Gebäude-Statusanzeigen**: Etagen-Badges und globale Lageübersicht müssen dieselben Kennzahlen, Zählweisen und Bootstrap-Icons verwenden. Lebend- und Totfunde getrennt ausweisen statt zu einer Fundstellenzahl zusammenzufassen.
 
 ---
 

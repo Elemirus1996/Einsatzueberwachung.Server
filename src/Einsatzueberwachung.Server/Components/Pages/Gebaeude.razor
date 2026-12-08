@@ -46,43 +46,34 @@
         @* Kompakte Etagenwahl mit den zugehörigen Planaktionen *@
         <GebaeudeEtagenLeiste EtagenVonObenNachUnten="EtagenSelectedObjektTopDown"
                               AlleMarker="_alleMarker"
+                              SelectedObjekt="@(_objekte.FirstOrDefault(obj => obj.Id == _selectedObjektId))"
                               SelectedEtageId="_selectedEtageId"
                               OnSelectFloor="SelectEtageAsync"
                               OnOpenCreateFloor="OpenCreateEtageModal"
+                              OnOpenCreateObject="OpenCreateObjektModal"
+                              OnEditObject="OpenEditObjektModal"
                               OnEditFloor="OpenEditEtageModal"
                               OnUploadPlan="OpenUploadPlanDialog"
                               OnAdjustPlan="OpenAdjustPlanDialog">
             <LeadingContent>
-                <div class="gb-objekt-tabs" role="tablist" aria-label="Einsatzobjekte">
-                    @foreach (var obj in _objekte)
+                <div class="gb-objekt-picker" role="group" aria-label="Gebäudeauswahl">
+                    @if (_objekte.Count > 0)
                     {
-                        var isAct = _selectedObjektId == obj.Id;
-                        <div class="gb-objekt-tab-wrap @(isAct ? "is-active" : "")">
-                            <button type="button"
-                                    role="tab"
-                                    aria-selected="@isAct.ToString().ToLowerInvariant()"
-                                    class="gb-objekt-tab"
-                                    @onclick="() => SelectObjektAsync(obj.Id)">
-                                @obj.Name
-                            </button>
-                            @if (isAct)
+                        <select id="gb-objekt-select"
+                                class="form-select form-select-sm gb-objekt-select"
+                                aria-label="Gebäude"
+                                value="@_selectedObjektId"
+                                @onchange="OnObjektSelectChanged">
+                            @foreach (var obj in _objekte)
                             {
-                                <button type="button"
-                                        class="gb-objekt-edit-btn"
-                                        title="Objekt umbenennen oder löschen"
-                                        aria-label="Objekt @obj.Name bearbeiten"
-                                        @onclick="() => OpenEditObjektModal(obj)">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </button>
+                                <option value="@obj.Id">@obj.Name</option>
                             }
-                        </div>
+                        </select>
                     }
-                    <button type="button"
-                            class="btn btn-sm btn-outline-secondary gb-add-objekt-btn"
-                            title="Weiteres Gebäude / Objekt anlegen"
-                            @onclick="OpenCreateObjektModal">
-                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Objekt
-                    </button>
+                    else
+                    {
+                        <span class="gb-objekt-empty">Kein Gebäude</span>
+                    }
                 </div>
             </LeadingContent>
         </GebaeudeEtagenLeiste>

@@ -290,6 +290,14 @@ public partial class Gebaeude : IAsyncDisposable
         await SyncMapAsync();
     }
 
+    private Task OnObjektSelectChanged(ChangeEventArgs args)
+    {
+        if (!Guid.TryParse(args.Value?.ToString(), out var objektId))
+            throw new InvalidOperationException("Die Gebäudeauswahl enthält keine gültige ID.");
+
+        return SelectObjektAsync(objektId);
+    }
+
     private async Task SelectEtageAsync(Guid etageId)
     {
         _selectedEtageId = etageId;

@@ -10,9 +10,11 @@
     padding: 0.75rem 1rem;
     min-height: calc(100dvh - 1rem);
     color: var(--ui-text);
+    container-name: gb-page;
+    container-type: inline-size;
 }
 
-/* Kopfzeile & Objekt-Tabs */
+/* Kopfzeile */
 .gb-header-row {
     display: flex;
     flex-wrap: wrap;
@@ -35,55 +37,25 @@
     letter-spacing: 0.01em;
 }
 
-.gb-objekt-tabs {
-    grid-area: objects;
+.gb-objekt-picker {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
+    flex: 1 1 0;
     min-width: 0;
-    max-width: 100%;
 }
 
-.gb-objekt-tab-wrap {
-    display: inline-flex;
-    align-items: stretch;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--theme-border-radius);
-    overflow: hidden;
-}
-
-.gb-objekt-tab-wrap.is-active {
-    border-color: var(--theme-primary-border);
-    background: var(--theme-primary-soft);
-}
-
-.gb-objekt-tab {
+.gb-objekt-select {
+    flex: 1 1 0;
+    min-width: 0;
     min-height: var(--control-size);
-    padding: var(--control-padding-block) var(--control-padding-inline);
-    border: 0;
-    background: transparent;
-    color: var(--ui-text);
-    font-size: var(--control-label-font-size);
-    font-weight: 600;
-    cursor: pointer;
+    font-size: var(--control-input-font-size);
 }
 
-.gb-objekt-edit-btn {
-    min-width: var(--control-size);
-    min-height: var(--control-size);
-    border: 0;
-    border-left: 1px solid var(--ui-border);
-    background: transparent;
+.gb-objekt-empty {
+    min-width: 0;
     color: var(--ui-muted);
-    cursor: pointer;
-}
-
-.gb-objekt-edit-btn:hover,
-.gb-objekt-edit-btn:focus-visible {
-    color: var(--ui-text);
-    background: var(--ui-surface-2);
+    font-size: var(--control-caption-font-size);
 }
 
 /* 5.1 Live-Lageübersicht (Statusbar) */
@@ -98,6 +70,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    min-width: 0;
     padding: 0.45rem 0.7rem;
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
@@ -105,16 +78,87 @@
 }
 
 ::deep .gb-stat-label {
+    min-width: 0;
     font-size: var(--control-caption-font-size);
     font-weight: 600;
     color: var(--ui-muted);
-    white-space: nowrap;
+    white-space: normal;
 }
 
 ::deep .gb-stat-value {
     font-size: 1.1rem;
     font-weight: 700;
     color: var(--ui-text);
+}
+
+@container gb-page (max-width: 1280px) {
+    ::deep .gb-stat-label-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    ::deep .gb-stat-item {
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+    }
+
+    ::deep .gb-stat-value {
+        flex-shrink: 0;
+        font-size: var(--control-label-font-size);
+    }
+}
+
+@container gb-page (max-width: 819.98px) {
+    ::deep .gb-statusbar {
+        grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
+    }
+}
+
+@container gb-page (min-width: 820px) and (max-width: 1280px) {
+    ::deep .gb-statusbar {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    ::deep .gb-statusbar.has-recheck {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+}
+
+@container gb-page (min-width: 1280px) and (max-width: 1450px) {
+    ::deep .gb-statusbar.has-recheck {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+
+    ::deep .gb-statusbar.has-recheck .gb-stat-label-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    ::deep .gb-statusbar.has-recheck .gb-stat-item {
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+    }
+
+    ::deep .gb-statusbar.has-recheck .gb-stat-value {
+        flex-shrink: 0;
+        font-size: var(--control-label-font-size);
+    }
 }
 
 ::deep .gb-stat-searching .gb-stat-value {
@@ -160,26 +204,18 @@
 
 /* Etagenwahl */
 ::deep .gb-floor-picker {
-    display: grid;
-    grid-template-columns: fit-content(26rem) max-content minmax(12rem, 0.8fr) minmax(0, 1fr) max-content;
-    grid-template-areas: "objects label select badges actions";
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.35rem;
+    min-width: 0;
     padding: 0.2rem 0 0.45rem;
     border-bottom: 1px solid var(--ui-border);
 }
 
-::deep .gb-floor-label {
-    grid-area: label;
-    margin: 0;
-    color: var(--ui-blue);
-    font-size: var(--control-label-font-size);
-    font-weight: 700;
-}
-
 ::deep .gb-floor-select,
 ::deep .gb-floor-empty {
-    grid-area: select;
+    flex: 1 1 0;
     min-width: 0;
 }
 
@@ -193,16 +229,56 @@
     font-size: var(--control-caption-font-size);
 }
 
+::deep .gb-picker-menu {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+::deep .gb-picker-menu-items {
+    position: absolute;
+    inset-block-start: calc(100% + 0.25rem);
+    inset-inline-end: 0;
+    z-index: 20;
+    display: grid;
+    min-width: 12rem;
+    padding: 0.25rem;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--theme-border-radius);
+    box-shadow: var(--theme-card-shadow);
+}
+
+::deep .gb-picker-menu-items[hidden] {
+    display: none;
+}
+
+::deep .gb-picker-menu-item {
+    min-height: var(--control-target-min);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    border: 0;
+    border-radius: var(--theme-border-radius);
+    background: transparent;
+    color: var(--ui-text);
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+}
+
+::deep .gb-picker-menu-item:hover,
+::deep .gb-picker-menu-item:focus-visible {
+    background: var(--ui-surface-2);
+}
+
 ::deep .gb-floor-actions {
-    grid-area: actions;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 0.3rem;
+    flex: 0 0 auto;
 }
 
 ::deep .gb-floor-action-btn {
-    grid-area: actions;
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -381,24 +457,12 @@
     .gb-workspace {
         grid-template-columns: 225px minmax(0, 1fr);
     }
-
-    ::deep .gb-floor-picker {
-        grid-template-columns: fit-content(24rem) max-content minmax(8rem, 0.8fr) minmax(0, 0.7fr) max-content;
-        gap: 0.35rem;
-    }
 }
 
 @media (max-width: 991.98px) {
     .gb-workspace {
         grid-template-columns: minmax(0, 1fr);
         min-height: 0;
-    }
-    ::deep .gb-floor-picker {
-        grid-template-columns: max-content minmax(0, 1fr) max-content;
-        grid-template-areas:
-            "objects objects objects"
-            "label select actions"
-            "badges badges badges";
     }
 
     ::deep .gb-toolbar {
@@ -435,9 +499,10 @@
 }
 
 ::deep .gb-floor-badges {
-    grid-area: badges;
     display: flex;
-    flex-wrap: wrap;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
     gap: 0.25rem;
 }
 
@@ -455,38 +520,44 @@
     border: 1px solid var(--ui-border);
 }
 
-::deep .gb-fbadge-search.is-nonzero {
+::deep .gb-fbadge-search {
     color: var(--warning-color);
     border-color: var(--warning-border);
     background: var(--warning-soft);
 }
 
-::deep .gb-fbadge-clear.is-nonzero {
+::deep .gb-fbadge-clear,
+::deep .gb-fbadge-livefind.is-highlighted {
     color: var(--success-color);
     border-color: var(--success-border);
     background: var(--success-soft);
 }
 
-::deep .gb-fbadge-hazard {
+::deep .gb-fbadge-blocked.has-alert,
+::deep .gb-fbadge-hazard.is-critical {
     color: var(--danger-color);
     border-color: var(--danger-border);
     background: var(--danger-soft);
 }
 
-::deep .gb-fbadge-find {
-    color: var(--info-color);
+::deep .gb-fbadge-deceased.is-highlighted {
     border-color: var(--info-border);
-    background: var(--info-soft);
+    background: var(--ui-surface-2);
 }
 
 @media (max-width: 479.98px) {
     ::deep .gb-floor-picker {
-        grid-template-columns: max-content minmax(0, 1fr);
-        grid-template-areas:
-            "objects objects"
-            "label select"
-            "badges badges"
-            "actions actions";
+        flex-wrap: wrap;
+    }
+
+    ::deep .gb-objekt-picker,
+    ::deep .gb-floor-select,
+    ::deep .gb-floor-empty {
+        flex-basis: calc(50% - 0.25rem);
+    }
+
+    ::deep .gb-floor-badges {
+        margin-inline-end: auto;
     }
 }
 

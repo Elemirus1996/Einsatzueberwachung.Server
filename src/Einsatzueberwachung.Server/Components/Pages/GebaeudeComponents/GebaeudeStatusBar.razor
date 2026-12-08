@@ -1,46 +1,47 @@
 @* Permanente Live-Lageübersicht über alle Etagen hinweg (Abschnitt 5.1) *@
 
-<section class="gb-statusbar" aria-label="Live-Lageübersicht Gebäudesuche">
+<section class="gb-statusbar @(Statistik.NachsucheErforderlich > 0 ? "has-recheck" : "")"
+         aria-label="Live-Lageübersicht Gebäudesuche">
     <div class="gb-stat-item" title="Summe aller erfassten Clearance-Bereiche (/, X, ?, Gesperrt)">
-        <span class="gb-stat-label">Bereiche gesamt</span>
+        <span class="gb-stat-label"><i class="bi bi-grid me-1" aria-hidden="true"></i><span class="gb-stat-label-text">Bereiche gesamt</span></span>
         <span class="gb-stat-value font-monospace">@Statistik.BereicheGesamt</span>
     </div>
 
     <div class="gb-stat-item gb-stat-searching" title="Räume/Abschnitte aktuell in Absuche (/)">
-        <span class="gb-stat-label"><i class="bi bi-slash-lg me-1" aria-hidden="true"></i>In Absuche</span>
+        <span class="gb-stat-label"><i class="bi bi-slash-lg me-1" aria-hidden="true"></i><span class="gb-stat-label-text">In Absuche</span></span>
         <span class="gb-stat-value font-monospace">@Statistik.InAbsuche</span>
     </div>
 
     <div class="gb-stat-item gb-stat-cleared" title="Abgesuchte und freigegebene Bereiche (grünes X)">
-        <span class="gb-stat-label"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Abgesucht / Frei</span>
+        <span class="gb-stat-label"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i><span class="gb-stat-label-text">Abgesucht / Frei</span></span>
         <span class="gb-stat-value font-monospace">@Statistik.AbgesuchtFrei</span>
     </div>
 
     <div class="gb-stat-item gb-stat-blocked @(Statistik.Gesperrt > 0 ? "has-alert" : "")" title="Nicht zugängliche oder gesperrte Bereiche (rotes X)">
-        <span class="gb-stat-label"><i class="bi bi-x-octagon-fill me-1" aria-hidden="true"></i>Gesperrt</span>
+        <span class="gb-stat-label"><i class="bi bi-x-octagon-fill me-1" aria-hidden="true"></i><span class="gb-stat-label-text">Gesperrt</span></span>
         <span class="gb-stat-value font-monospace">@Statistik.Gesperrt</span>
     </div>
 
     @if (Statistik.NachsucheErforderlich > 0)
     {
         <div class="gb-stat-item gb-stat-recheck" title="Bereiche mit erforderlicher Nachsuche (?)">
-            <span class="gb-stat-label"><i class="bi bi-question-diamond-fill me-1" aria-hidden="true"></i>Nachsuche</span>
+            <span class="gb-stat-label"><i class="bi bi-question-diamond-fill me-1" aria-hidden="true"></i><span class="gb-stat-label-text">Nachsuche</span></span>
             <span class="gb-stat-value font-monospace">@Statistik.NachsucheErforderlich</span>
         </div>
     }
 
     <div class="gb-stat-item gb-stat-livefind @(Statistik.LebendfundPersonen > 0 ? "is-highlighted" : "")" title="Summe gefundener lebender Personen aus allen L-Markern">
-        <span class="gb-stat-label"><i class="bi bi-person-heart me-1" aria-hidden="true"></i>Lebendfunde</span>
+        <span class="gb-stat-label"><i class="bi bi-person-heart me-1" aria-hidden="true"></i><span class="gb-stat-label-text">Lebendfunde</span></span>
         <span class="gb-stat-value font-monospace">@Statistik.LebendfundPersonen</span>
     </div>
 
     <div class="gb-stat-item gb-stat-deceased @(Statistik.TotfundPersonen > 0 ? "is-highlighted" : "")" title="Summe verstorbener Personen aus allen D-Markern">
-        <span class="gb-stat-label"><i class="bi bi-person-x-fill me-1" aria-hidden="true"></i>Totfunde</span>
+        <span class="gb-stat-label"><i class="bi bi-person-x-fill me-1" aria-hidden="true"></i><span class="gb-stat-label-text">Totfunde</span></span>
         <span class="gb-stat-value font-monospace">@Statistik.TotfundPersonen</span>
     </div>
 
     <div class="gb-stat-item gb-stat-hazard @(Statistik.AktiveGefahren > 0 ? "is-critical" : "")" title="Summe aller ungelösten Gefahrenstellen (!)">
-        <span class="gb-stat-label"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Aktive Gefahren</span>
+        <span class="gb-stat-label"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i><span class="gb-stat-label-text">Aktive Gefahren</span></span>
         <span class="gb-stat-value font-monospace">@Statistik.AktiveGefahren</span>
     </div>
 </section>
