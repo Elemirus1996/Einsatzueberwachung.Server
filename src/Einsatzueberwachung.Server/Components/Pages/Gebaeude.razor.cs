@@ -28,8 +28,6 @@ public partial class Gebaeude : IAsyncDisposable
     private List<GebaeudeObjekt> _objekte = new();
     private List<GebaeudeEtage> _alleEtagen = new();
     private List<GebaeudeMarker> _alleMarker = new();
-    private List<GebaeudeAuditEntry> _protokoll = new();
-    private int _protokollCount;
     private GebaeudeLageStatistik _gesamtStatistik = GebaeudeStatistik.BerechneGesamt(null);
 
     private Guid? _selectedObjektId;
@@ -50,8 +48,6 @@ public partial class Gebaeude : IAsyncDisposable
     // Modale Dialoge
     private GebaeudeEtage? _planDialogEtage;
     private bool _planDialogAdjustOnly;
-    private bool _showProtokollModal;
-    private bool _exportMenuOpen;
 
     private bool _showObjektModal;
     private Guid? _editingObjektId;
@@ -82,6 +78,7 @@ public partial class Gebaeude : IAsyncDisposable
         public int PersonenAnzahl { get; set; } = 1;
         public GebaeudePersonenZustand PersonenZustand { get; set; } = GebaeudePersonenZustand.Ansprechbar;
         public string? PersonenBeschreibung { get; set; }
+        public List<Guid> VermissteIds { get; set; } = new();
         public string? RaumBezeichnung { get; set; }
         public string? TeamName { get; set; }
         public string? Bemerkung { get; set; }
@@ -153,8 +150,6 @@ public partial class Gebaeude : IAsyncDisposable
             .ToList();
         _alleEtagen = (e.GebaeudeEtagen ?? new()).ToList();
         _alleMarker = (e.GebaeudeMarker ?? new()).Select(m => m.Clone()).ToList();
-        _protokoll = (e.GebaeudeProtokoll ?? new()).ToList();
-        _protokollCount = _protokoll.Count;
         _gesamtStatistik = GebaeudeStatistik.BerechneGesamt(_alleMarker);
 
         if (_selectedObjektId is null || _objekte.All(o => o.Id != _selectedObjektId.Value))
@@ -341,14 +336,6 @@ public partial class Gebaeude : IAsyncDisposable
     {
         if (!_mapInitialized) return;
         await JS.InvokeVoidAsync("gebaeudeMap.fitPlan", MapElementId);
-    }
-
-    private string BuildExportUrl(Guid? etageId)
-    {
-        var query = new List<string> { $"filter={_activeFilter}" };
-        if (etageId.HasValue)
-            query.Add($"etageId={etageId.Value}");
-        return "/downloads/gebaeude-bericht.pdf?" + string.Join("&", query);
     }
 
     // === JS-Interop Callbacks aus gebaeude-map.js ===
@@ -578,6 +565,7 @@ public partial class Gebaeude : IAsyncDisposable
                     PersonenAnzahl = Math.Max(1, _pendingPrompt.PersonenAnzahl),
                     PersonenZustand = _pendingPrompt.Typ == GebaeudeMarkerTyp.Lebendfund ? _pendingPrompt.PersonenZustand : null,
                     PersonenBeschreibung = _pendingPrompt.PersonenBeschreibung,
+                    VermissteIds = _pendingPrompt.VermissteIds.ToList(),
                     RaumBezeichnung = _pendingPrompt.RaumBezeichnung,
                     AssignedTeamName = _pendingPrompt.TeamName,
                     Bemerkung = _pendingPrompt.Bemerkung
@@ -594,6 +582,23 @@ public partial class Gebaeude : IAsyncDisposable
         catch (Exception ex)
         {
             _pendingPromptError = ex.Message;
+        }
+    }
+
+    private void SetVermisstenLink(Guid vermissteId, ChangeEventArgs args)
+    {
+        if (_pendingPrompt is null)
+            return;
+
+        var isChecked = args.Value is bool value && value;
+        if (isChecked)
+        {
+            if (!_pendingPrompt.VermissteIds.Contains(vermissteId))
+                _pendingPrompt.VermissteIds.Add(vermissteId);
+        }
+        else
+        {
+            _pendingPrompt.VermissteIds.RemoveAll(id => id == vermissteId);
         }
     }
 

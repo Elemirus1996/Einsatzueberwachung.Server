@@ -34,6 +34,7 @@ namespace Einsatzueberwachung.Domain.Services
                 MapMarkers = packet.MapMarkers.ToList(),
                 TrackSnapshots = packet.TrackSnapshots.ToList(),
                 Vermisste = (packet.Vermisste ?? []).ToList(),
+                AuditLogEntries = (packet.AuditLogEntries ?? []).ToList(),
                 GebaeudeStorageId = Guid.NewGuid()
             };
 
@@ -51,7 +52,6 @@ namespace Einsatzueberwachung.Domain.Services
                 archived.GebaeudeObjekte,
                 archived.GebaeudeEtagen,
                 archived.GebaeudeMarker,
-                archived.GebaeudeProtokoll,
                 targetZaehler: null,
                 teamIdRemapping: null,
                 targetTeamNamesById: teamNames,

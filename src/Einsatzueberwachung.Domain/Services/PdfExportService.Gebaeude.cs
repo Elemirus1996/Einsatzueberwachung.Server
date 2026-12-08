@@ -10,7 +10,7 @@ using QuestPDF.Infrastructure;
 namespace Einsatzueberwachung.Domain.Services;
 
 /// <summary>
-/// Druckoptimierter PDF-Lagekarten-Export und tabellarischer Räumungsbericht für die Gebäudesuche (#108).
+/// Druckoptimierter Gebäudeanhang für den aktiven und archivierten Einsatzbericht (#108).
 /// </summary>
 public partial class PdfExportService
 {
@@ -21,77 +21,43 @@ public partial class PdfExportService
         string Vorgangsnummer,
         string Einsatzleiter,
         bool IstEinsatz,
-        DateTime EinsatzDatum,
         StaffelInfo Staffel,
         IReadOnlyList<GebaeudeObjekt> Objekte,
         IReadOnlyList<GebaeudeEtage> AlleEtagen,
-        IReadOnlyList<GebaeudeMarker> AlleMarker,
-        Guid? NurEtageId,
-        GebaeudeLayerFilter Filter);
+        IReadOnlyList<GebaeudeMarker> AlleMarker);
 
-    public async Task<byte[]> ExportGebaeudeBerichtToPdfBytesAsync(
-        EinsatzData einsatzData,
-        Guid? etageId = null,
-        GebaeudeLayerFilter filter = GebaeudeLayerFilter.Alle)
-    {
-        var staffel = await ResolveStaffelInfoAsync(einsatzData);
-        var ctx = new GebaeudePdfContext(
-            Stichwort: einsatzData.Stichwort ?? string.Empty,
-            Einsatzort: einsatzData.Einsatzort ?? string.Empty,
-            EinsatzNummer: einsatzData.EinsatzNummer ?? string.Empty,
-            Vorgangsnummer: einsatzData.Vorgangsnummer ?? string.Empty,
-            Einsatzleiter: einsatzData.Einsatzleiter ?? string.Empty,
-            IstEinsatz: einsatzData.IstEinsatz,
-            EinsatzDatum: einsatzData.AlarmierungsZeit ?? einsatzData.EinsatzDatum,
-            Staffel: staffel,
-            Objekte: einsatzData.GebaeudeObjekte ?? new List<GebaeudeObjekt>(),
-            AlleEtagen: einsatzData.GebaeudeEtagen ?? new List<GebaeudeEtage>(),
-            AlleMarker: einsatzData.GebaeudeMarker ?? new List<GebaeudeMarker>(),
-            NurEtageId: etageId,
-            Filter: filter);
+    private static GebaeudePdfContext CreateGebaeudePdfContext(EinsatzData einsatz, StaffelInfo staffel) =>
+        new(
+            einsatz.Stichwort ?? string.Empty,
+            einsatz.Einsatzort ?? string.Empty,
+            einsatz.EinsatzNummer ?? string.Empty,
+            einsatz.Vorgangsnummer ?? string.Empty,
+            einsatz.Einsatzleiter ?? string.Empty,
+            einsatz.IstEinsatz,
+            staffel,
+            einsatz.GebaeudeObjekte ?? new List<GebaeudeObjekt>(),
+            einsatz.GebaeudeEtagen ?? new List<GebaeudeEtage>(),
+            einsatz.GebaeudeMarker ?? new List<GebaeudeMarker>());
 
-        var doc = CreateGebaeudePdfDocument(ctx);
-        return await Task.Run(() =>
-        {
-            using var ms = new MemoryStream();
-            doc.GeneratePdf(ms);
-            return ms.ToArray();
-        });
-    }
+    private static GebaeudePdfContext CreateGebaeudePdfContext(ArchivedEinsatz einsatz, StaffelInfo staffel) =>
+        new(
+            string.Empty,
+            einsatz.Einsatzort ?? string.Empty,
+            einsatz.EinsatzNummer ?? string.Empty,
+            einsatz.Vorgangsnummer ?? string.Empty,
+            einsatz.Einsatzleiter ?? string.Empty,
+            einsatz.IstEinsatz,
+            staffel,
+            einsatz.GebaeudeObjekte ?? new List<GebaeudeObjekt>(),
+            einsatz.GebaeudeEtagen ?? new List<GebaeudeEtage>(),
+            einsatz.GebaeudeMarker ?? new List<GebaeudeMarker>());
 
-    public async Task<byte[]> ExportArchivedGebaeudeBerichtToPdfBytesAsync(
-        ArchivedEinsatz archivedEinsatz,
-        Guid? etageId = null,
-        GebaeudeLayerFilter filter = GebaeudeLayerFilter.Alle)
-    {
-        var staffel = await ResolveStaffelInfoAsync(archivedEinsatz);
-        var ctx = new GebaeudePdfContext(
-            Stichwort: string.Empty,
-            Einsatzort: archivedEinsatz.Einsatzort ?? string.Empty,
-            EinsatzNummer: archivedEinsatz.EinsatzNummer ?? string.Empty,
-            Vorgangsnummer: archivedEinsatz.Vorgangsnummer ?? string.Empty,
-            Einsatzleiter: archivedEinsatz.Einsatzleiter ?? string.Empty,
-            IstEinsatz: archivedEinsatz.IstEinsatz,
-            EinsatzDatum: archivedEinsatz.AlarmierungsZeit ?? archivedEinsatz.EinsatzDatum,
-            Staffel: staffel,
-            Objekte: archivedEinsatz.GebaeudeObjekte ?? new List<GebaeudeObjekt>(),
-            AlleEtagen: archivedEinsatz.GebaeudeEtagen ?? new List<GebaeudeEtage>(),
-            AlleMarker: archivedEinsatz.GebaeudeMarker ?? new List<GebaeudeMarker>(),
-            NurEtageId: etageId,
-            Filter: filter);
-
-        var doc = CreateGebaeudePdfDocument(ctx);
-        return await Task.Run(() =>
-        {
-            using var ms = new MemoryStream();
-            doc.GeneratePdf(ms);
-            return ms.ToArray();
-        });
-    }
-
-    private Document CreateGebaeudePdfDocument(GebaeudePdfContext ctx)
+    private void AppendGebaeudePdfPages(IDocumentContainer container, GebaeudePdfContext ctx)
     {
         var printTime = Now;
+        if (ctx.AlleEtagen.Count == 0 && ctx.AlleMarker.Count == 0)
+            return;
+
         var objektOrder = ctx.Objekte
             .OrderBy(o => o.SortOrder)
             .ThenBy(o => o.CreatedAt)
@@ -104,23 +70,15 @@ public partial class PdfExportService
 
         // Etagen logisch von unten nach oben sortiert (Objekt -> SortIndex aufsteigend)
         var geordneteEtagen = ctx.AlleEtagen
-            .Where(e => !ctx.NurEtageId.HasValue || e.Id == ctx.NurEtageId.Value)
             .OrderBy(e => objektIndex.GetValueOrDefault(e.ObjektId, int.MaxValue))
             .ThenBy(e => e.SortIndex)
             .ThenBy(e => e.CreatedAt)
             .ToList();
 
-        var sichtbareMarker = ctx.AlleMarker
-            .Where(m => (!ctx.NurEtageId.HasValue || m.EtageId == ctx.NurEtageId.Value)
-                && m.Typ.MatchesFilter(ctx.Filter))
-            .ToList();
+        var sichtbareMarker = ctx.AlleMarker.ToList();
 
         var gesamtStatistik = GebaeudeStatistik.BerechneGesamt(sichtbareMarker);
-        var alleEtagenStatistik = GebaeudeStatistik.BerechneGesamt(
-            ctx.AlleMarker.Where(m => m.Typ.MatchesFilter(ctx.Filter)));
 
-        return Document.Create(container =>
-        {
             // 1. Je ausgewählter Etage eine eigene druckoptimierte A4-Querformat-Lagekartenseite mit Seitenrand-Legende
             foreach (var etage in geordneteEtagen)
             {
@@ -168,7 +126,7 @@ public partial class PdfExportService
 
                         // Seitenrand-Legende mit Symbolerklärung und Summenwerten (Abschnitt 6.2)
                         row.ConstantItem(182).Border(1).BorderColor(BerichtLinie).Background("#FAFBFD").Padding(7)
-                            .Element(leg => ComposeGebaeudeSeitenLegende(leg, etagenMarker, alleEtagenStatistik, ctx.Filter));
+                            .Element(leg => ComposeGebaeudeSeitenLegende(leg, etagenMarker, gesamtStatistik));
                     });
 
                     page.Footer().PaddingTop(4).Element(f => ComposeGebaeudePdfFooter(f, printTime));
@@ -183,12 +141,8 @@ public partial class PdfExportService
                 page.PageColor(Colors.White);
                 page.DefaultTextStyle(x => x.FontSize(9).FontColor(BerichtTinte));
 
-                var scopeTitle = ctx.NurEtageId.HasValue && geordneteEtagen.Count == 1
-                    ? $"Tabellarischer Räumungsbericht — {geordneteEtagen[0].Name}"
-                    : "Tabellarischer Räumungsbericht — Gesamtobjekt";
-
                 page.Header().PaddingBottom(8).Element(h =>
-                    ComposeGebaeudePdfHeader(h, ctx, scopeTitle, printTime));
+                    ComposeGebaeudePdfHeader(h, ctx, "Räumungsbericht — Gesamtobjekt", printTime));
 
                 page.Content().Column(col =>
                 {
@@ -265,7 +219,6 @@ public partial class PdfExportService
 
                 page.Footer().PaddingTop(4).Element(f => ComposeGebaeudePdfFooter(f, printTime));
             });
-        });
     }
 
     private void ComposeGebaeudePdfHeader(IContainer container, GebaeudePdfContext ctx, string untertitel, DateTime printTime)
@@ -323,7 +276,7 @@ public partial class PdfExportService
             row.RelativeItem().AlignMiddle().Text(txt =>
             {
                 txt.DefaultTextStyle(s => s.FontSize(7.5f).FontColor(BerichtGrau));
-                txt.Span($"Übergabedokument Gebäudesuche · Stand {printTime:dd.MM.yyyy HH:mm:ss} · Seite ");
+                txt.Span($"Einsatzbericht · Gebäudesuche · Stand {printTime:dd.MM.yyyy HH:mm:ss} · Seite ");
                 txt.CurrentPageNumber();
                 txt.Span(" von ");
                 txt.TotalPages();
@@ -335,18 +288,13 @@ public partial class PdfExportService
     private static void ComposeGebaeudeSeitenLegende(
         IContainer container,
         IReadOnlyCollection<GebaeudeMarker> etagenMarker,
-        GebaeudeLageStatistik gesamt,
-        GebaeudeLayerFilter filter)
+        GebaeudeLageStatistik gesamt)
     {
         var etagenStat = GebaeudeStatistik.BerechneGesamt(etagenMarker);
 
         container.Column(col =>
         {
             col.Item().Text("LEGENDE & SUMMEN").FontSize(8.5f).Bold().LetterSpacing(0.04f).FontColor(BerichtTinte);
-            if (filter != GebaeudeLayerFilter.Alle)
-            {
-                col.Item().PaddingTop(1).Text($"Filter: {filter.GetDisplayName()}").FontSize(7f).FontColor(BerichtRot);
-            }
 
             col.Item().PaddingTop(4).Table(t =>
             {
@@ -506,108 +454,6 @@ public partial class PdfExportService
             parts.Add($"{m.Fotos.Count} Foto(s)");
 
         return parts.Count == 0 ? "–" : string.Join(" · ", parts);
-    }
-
-    /// <summary>
-    /// Einbindung der Gebäudesuche in die Folgeseiten des Haupt-Einsatzberichts (Archiv & Abschluss).
-    /// </summary>
-    private static void ComposeBerichtGebaeude(ColumnDescriptor col, ArchivedEinsatz einsatz)
-    {
-        var etagen = einsatz.GebaeudeEtagen ?? new List<GebaeudeEtage>();
-        var marker = einsatz.GebaeudeMarker ?? new List<GebaeudeMarker>();
-        if (etagen.Count == 0 && marker.Count == 0)
-            return;
-
-        var objekte = (einsatz.GebaeudeObjekte ?? new List<GebaeudeObjekt>())
-            .OrderBy(o => o.SortOrder)
-            .ThenBy(o => o.CreatedAt)
-            .ToList();
-        var objektIndex = objekte.Select((o, idx) => (o.Id, idx)).ToDictionary(x => x.Id, x => x.idx);
-        var objektNamen = objekte.ToDictionary(o => o.Id, o => o.Name);
-        var etageSort = etagen.ToDictionary(e => e.Id, e => e.SortIndex);
-        var etageNamen = etagen.ToDictionary(e => e.Id, e => e.Name);
-
-        BerichtUeberschrift(col, "Gebäudesuche & Clearance-Übersicht");
-        var stat = GebaeudeStatistik.BerechneGesamt(marker);
-        col.Item().PaddingBottom(6).Element(c => ComposeGebaeudeSummenLeiste(c, stat));
-
-        foreach (var etage in etagen
-            .Where(e => e.HatPlan)
-            .OrderBy(e => objektIndex.GetValueOrDefault(e.ObjektId, int.MaxValue))
-            .ThenBy(e => e.SortIndex))
-        {
-            var planBytes = TryReadGebaeudeFileBytes(etage.PlanImageRelativePath);
-            if (planBytes is null || etage.PlanWidthPx <= 0 || etage.PlanHeightPx <= 0)
-                continue;
-
-            var etagenMarker = marker.Where(m => m.EtageId == etage.Id).ToList();
-            var objName = objektNamen.GetValueOrDefault(etage.ObjektId, "");
-            var titel = objekte.Count > 1 && !string.IsNullOrWhiteSpace(objName) ? $"{objName} — {etage.Name}" : etage.Name;
-
-            var ratio = Math.Clamp((float)etage.PlanWidthPx / etage.PlanHeightPx, 0.35f, 3.5f);
-            var svgW = 1000f * ratio;
-            const float svgH = 1000f;
-
-            col.Item().PaddingTop(6).EnsureSpace(260).Column(ec =>
-            {
-                ec.Item().PaddingBottom(2).Text($"{titel} ({etagenMarker.Count} Marker)").FontSize(9).Bold();
-                ec.Item().Height(230).Border(1).BorderColor(BerichtLinie).Padding(2)
-                    .AlignCenter().AlignMiddle().AspectRatio(ratio, AspectRatioOption.FitArea).Layers(layers =>
-                    {
-                        layers.PrimaryLayer().Image(planBytes).FitArea();
-                        layers.Layer().Svg(BuildGebaeudePlanOverlaySvg(svgW, svgH, etagenMarker));
-                    });
-            });
-        }
-
-        if (marker.Count > 0)
-        {
-            var sortiert = marker
-                .OrderBy(m => objektIndex.GetValueOrDefault(m.ObjektId, int.MaxValue))
-                .ThenBy(m => etageSort.GetValueOrDefault(m.EtageId, 0))
-                .ThenBy(m => (int)m.Typ)
-                .ThenBy(m => m.CreatedAt)
-                .ToList();
-
-            col.Item().PaddingTop(8).Element(c => ComposeGebaeudeRaeumungsTabelle(c, sortiert, objektNamen, etageNamen));
-        }
-    }
-
-    /// <summary>
-    /// Einbindung der Gebäudesuche in den laufenden Einsatzbericht (<see cref="CreateEinsatzDocument"/>).
-    /// </summary>
-    private void ComposeActiveGebaeudeSection(IContainer container, EinsatzData einsatzData)
-    {
-        var etagen = einsatzData.GebaeudeEtagen ?? new List<GebaeudeEtage>();
-        var marker = einsatzData.GebaeudeMarker ?? new List<GebaeudeMarker>();
-        if (etagen.Count == 0 && marker.Count == 0)
-            return;
-
-        var objekte = (einsatzData.GebaeudeObjekte ?? new List<GebaeudeObjekt>())
-            .OrderBy(o => o.SortOrder)
-            .ToList();
-        var objektIndex = objekte.Select((o, idx) => (o.Id, idx)).ToDictionary(x => x.Id, x => x.idx);
-        var objektNamen = objekte.ToDictionary(o => o.Id, o => o.Name);
-        var etageSort = etagen.ToDictionary(e => e.Id, e => e.SortIndex);
-        var etageNamen = etagen.ToDictionary(e => e.Id, e => e.Name);
-
-        container.Column(col =>
-        {
-            col.Item().Element(c => ComposeSectionHeader(c, $"Gebäudesuche ({etagen.Count} Etagen, {marker.Count} Marker)"));
-            col.Item().PaddingTop(8).Element(c => ComposeGebaeudeSummenLeiste(c, GebaeudeStatistik.BerechneGesamt(marker)));
-
-            if (marker.Count > 0)
-            {
-                var sortiert = marker
-                    .OrderBy(m => objektIndex.GetValueOrDefault(m.ObjektId, int.MaxValue))
-                    .ThenBy(m => etageSort.GetValueOrDefault(m.EtageId, 0))
-                    .ThenBy(m => (int)m.Typ)
-                    .ThenBy(m => m.CreatedAt)
-                    .ToList();
-
-                col.Item().PaddingTop(8).Element(c => ComposeGebaeudeRaeumungsTabelle(c, sortiert, objektNamen, etageNamen));
-            }
-        });
     }
 
     internal static string BuildGebaeudePlanOverlaySvg(float width, float height, IEnumerable<GebaeudeMarker> markers)

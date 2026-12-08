@@ -78,16 +78,7 @@ namespace Einsatzueberwachung.Server.Services
 
         private void OnGebaeudeAuditAdded(GebaeudeAuditEntry entry)
         {
-            var ort = string.IsNullOrWhiteSpace(entry.EtageName)
-                ? entry.ObjektName
-                : $"{entry.ObjektName} / {entry.EtageName}";
-            var aktion = string.IsNullOrWhiteSpace(entry.MarkerDisplayId)
-                ? entry.Aktion
-                : $"{entry.MarkerDisplayId}: {entry.Aktion}";
-            var details = string.IsNullOrWhiteSpace(ort)
-                ? aktion
-                : $"[{ort}] {aktion}";
-            _auditLog.Log("Gebäude-Lagekarte", details, entry.Bediener);
+            _auditLog.Log(GebaeudeAuditMigration.ToAuditLogEntry(entry));
         }
 
         private static string GetTeamTyp(Team team)

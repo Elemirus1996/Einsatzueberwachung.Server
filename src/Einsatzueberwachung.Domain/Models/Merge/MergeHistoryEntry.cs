@@ -47,10 +47,14 @@ namespace Einsatzueberwachung.Domain.Models.Merge
         /// <summary>IDs der hinzugefügten Vermissten-Einträge (Guid als String).</summary>
         public List<string> AddedVermisstenIds { get; set; } = new();
 
-        /// <summary>IDs der hinzugefügten Gebäude-Objekte, -Etagen, -Marker, -Protokolleinträge und Mediendateien.</summary>
+        /// <summary>IDs der hinzugefügten Einträge des gemeinsamen Einsatz-Audit-Logs.</summary>
+        public List<string> AddedAuditLogEntryIds { get; set; } = new();
+
+        /// <summary>IDs der hinzugefügten Gebäude-Objekte, -Etagen, -Marker und Mediendateien.</summary>
         public List<string> AddedGebaeudeObjektIds { get; set; } = new();
         public List<string> AddedGebaeudeEtageIds { get; set; } = new();
         public List<string> AddedGebaeudeMarkerIds { get; set; } = new();
+        /// <summary>Legacy-IDs migrierter Gebäude-Protokolleinträge, weiterhin für alte Merge-Reverts gelesen.</summary>
         public List<string> AddedGebaeudeAuditIds { get; set; } = new();
         public List<string> AddedGebaeudeMediaPaths { get; set; } = new();
 

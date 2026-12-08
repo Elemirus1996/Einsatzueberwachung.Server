@@ -24,13 +24,35 @@
     }
     else
     {
-        @* Kopfbereich mit Objekt-Auswahl, PDF-Übergabeexport & Protokoll *@
         <header class="gb-header-row">
             <div class="gb-header-left">
                 <h1 class="gb-title mb-0">
                     <i class="bi bi-building me-2" aria-hidden="true"></i>Gebäude-Lagekarte
                 </h1>
+            </div>
+        </header>
 
+        @* 5.1 Permanente Live-Lageübersicht über alle Etagen *@
+        <GebaeudeStatusBar Statistik="_gesamtStatistik" />
+
+        @if (_statusIsError && !string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="alert alert-danger py-2 mb-0 d-flex justify-content-between align-items-center">
+                <span>@_statusMessage</span>
+                <button type="button" class="btn-close btn-sm" aria-label="Meldung schließen" @onclick="() => _statusMessage = null"></button>
+            </div>
+        }
+
+        @* Kompakte Etagenwahl mit den zugehörigen Planaktionen *@
+        <GebaeudeEtagenLeiste EtagenVonObenNachUnten="EtagenSelectedObjektTopDown"
+                              AlleMarker="_alleMarker"
+                              SelectedEtageId="_selectedEtageId"
+                              OnSelectFloor="SelectEtageAsync"
+                              OnOpenCreateFloor="OpenCreateEtageModal"
+                              OnEditFloor="OpenEditEtageModal"
+                              OnUploadPlan="OpenUploadPlanDialog"
+                              OnAdjustPlan="OpenAdjustPlanDialog">
+            <LeadingContent>
                 <div class="gb-objekt-tabs" role="tablist" aria-label="Einsatzobjekte">
                     @foreach (var obj in _objekte)
                     {
@@ -62,100 +84,22 @@
                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Objekt
                     </button>
                 </div>
-            </div>
+            </LeadingContent>
+        </GebaeudeEtagenLeiste>
 
-            <div class="gb-header-actions">
-                <a class="btn btn-sm btn-outline-secondary"
-                   href="/einsatz-karte"
-                   title="Zur Außenkarte (GPS & Suchgebiete) wechseln">
-                    <i class="bi bi-map me-1" aria-hidden="true"></i>Außenkarte
-                </a>
-                <button type="button"
-                        class="btn btn-sm btn-outline-secondary"
-                        @onclick="() => _showProtokollModal = true">
-                    <i class="bi bi-journal-check me-1" aria-hidden="true"></i>Protokoll (@(_protokollCount))
-                </button>
-
-                <div class="gb-export-menu-wrap">
-                    <button type="button"
-                            class="btn btn-sm btn-primary"
-                            aria-expanded="@_exportMenuOpen.ToString().ToLowerInvariant()"
-                            @onclick="() => _exportMenuOpen = !_exportMenuOpen">
-                        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF-Übergabe
-                        <i class="bi bi-caret-down-fill ms-1" aria-hidden="true"></i>
-                    </button>
-                    @if (_exportMenuOpen)
-                    {
-                        <button type="button"
-                                class="gb-menu-backdrop"
-                                aria-label="Export-Menü schließen"
-                                @onclick="() => _exportMenuOpen = false"></button>
-                        <div class="gb-export-dropdown" role="menu">
-                            @if (SelectedEtage is not null)
-                            {
-                                <a class="gb-export-item"
-                                   role="menuitem"
-                                   href="@BuildExportUrl(SelectedEtage.Id)"
-                                   target="_blank"
-                                   @onclick="() => _exportMenuOpen = false">
-                                    <i class="bi bi-layers me-2" aria-hidden="true"></i>
-                                    <div>
-                                        <div class="fw-semibold">Aktuelle Etage (@SelectedEtage.Name)</div>
-                                        <div class="monitor-text-caption">Lageplan mit Legende + Räumungsliste dieser Ebene</div>
-                                    </div>
-                                </a>
-                            }
-                            <a class="gb-export-item"
-                               role="menuitem"
-                               href="@BuildExportUrl(null)"
-                               target="_blank"
-                               @onclick="() => _exportMenuOpen = false">
-                                <i class="bi bi-files me-2" aria-hidden="true"></i>
-                                <div>
-                                    <div class="fw-semibold">Gesamtdokument (alle Etagen)</div>
-                                    <div class="monitor-text-caption">Alle Lagepläne + vollständiger Räumungsbericht für Polizei/TEL</div>
-                                </div>
-                            </a>
-                        </div>
-                    }
-                </div>
-            </div>
-        </header>
-
-        @* 5.1 Permanente Live-Lageübersicht über alle Etagen *@
-        <GebaeudeStatusBar Statistik="_gesamtStatistik" />
-
-        @if (!string.IsNullOrWhiteSpace(_statusMessage))
-        {
-            <div class="alert @(_statusIsError ? "alert-danger" : "alert-info") py-2 mb-0 d-flex justify-content-between align-items-center">
-                <span>@_statusMessage</span>
-                <button type="button" class="btn-close btn-sm" aria-label="Meldung schließen" @onclick="() => _statusMessage = null"></button>
-            </div>
-        }
-
-        @* 3. Taktische Stempel-Werkzeugleiste + 5.2 Layer-Filter *@
-        <GebaeudeWerkzeugleiste ActiveStamp="_activeStamp"
-                                ActiveFilter="_activeFilter"
-                                HasActivePlan="@(SelectedEtage?.HatPlan == true)"
-                                DragEnabled="_dragEnabled"
-                                DefaultTeamName="@_defaultTeamName"
-                                Teams="EinsatzService.Teams"
-                                OnSelectStamp="SetActiveStampAsync"
-                                OnFilterChanged="SetActiveFilterAsync"
-                                OnDefaultTeamChanged="val => _defaultTeamName = val"
-                                OnToggleDrag="ToggleDragAsync"
-                                OnFitPlan="FitCurrentPlanAsync" />
-
-        @* Haupt-Arbeitsfläche: Vertikale Etagen-Leiste und interaktive Lagekarte *@
+        @* Haupt-Arbeitsfläche: Werkzeug-Seitenleiste und interaktive Lagekarte *@
         <div class="gb-workspace">
-            <GebaeudeEtagenLeiste EtagenVonObenNachUnten="EtagenSelectedObjektTopDown"
-                                  AlleMarker="_alleMarker"
-                                  SelectedEtageId="_selectedEtageId"
-                                  OnSelectFloor="SelectEtageAsync"
-                                  OnOpenCreateFloor="OpenCreateEtageModal"
-                                  OnEditFloor="OpenEditEtageModal"
-                                  OnUploadPlan="OpenUploadPlanDialog"
-                                  OnAdjustPlan="OpenAdjustPlanDialog" />
+            <GebaeudeWerkzeugleiste ActiveStamp="_activeStamp"
+                                    ActiveFilter="_activeFilter"
+                                    HasActivePlan="@(SelectedEtage?.HatPlan == true)"
+                                    DragEnabled="_dragEnabled"
+                                    DefaultTeamName="@_defaultTeamName"
+                                    Teams="EinsatzService.Teams"
+                                    OnSelectStamp="SetActiveStampAsync"
+                                    OnFilterChanged="SetActiveFilterAsync"
+                                    OnDefaultTeamChanged="val => _defaultTeamName = val"
+                                    OnToggleDrag="ToggleDragAsync"
+                                    OnFitPlan="FitCurrentPlanAsync" />
 
             <div class="gb-map-stage">
                 @* Leaflet-Container bleibt im DOM, wird bei fehlendem Plan ausgeblendet *@
@@ -269,14 +213,6 @@
                         OnPlanUploaded="OnPlanDialogCompletedAsync"
                         OnSaveExistingAdjustment="OnSaveExistingPlanAdjustmentAsync"
                         OnClose="ClosePlanDialog" />
-}
-
-@* Dialog: Gebäude-Protokoll *@
-@if (_showProtokollModal)
-{
-    <GebaeudeProtokollModal Protokoll="_protokoll"
-                            Etagen="_alleEtagen"
-                            OnClose="() => _showProtokollModal = false" />
 }
 
 @* Dialog: Objekt anlegen / bearbeiten *@
@@ -463,13 +399,37 @@
 
                         <div class="mb-2">
                             <label class="form-label" for="gb-prompt-persbeschr">
-                                @(_pendingPrompt.Typ == GebaeudeMarkerTyp.Totfund ? "Auffindesituation / Beschreibung" : "Name / Beschreibung")
+                                @(_pendingPrompt.Typ == GebaeudeMarkerTyp.Totfund ? "Auffindesituation / Fundnotiz" : "Ergänzende Fundnotiz")
                             </label>
                             <input id="gb-prompt-persbeschr"
                                    type="text"
                                    class="form-control"
-                                   placeholder="@(_pendingPrompt.Typ == GebaeudeMarkerTyp.Totfund ? "Lage, Auffindesituation…" : "Name, Zustandshinweise…")"
+                                   placeholder="z. B. Zustandshinweise oder Auffindesituation"
                                    @bind="_pendingPrompt.PersonenBeschreibung" />
+                        </div>
+
+                        <div class="mb-2">
+                            <span class="form-label d-block">Vermissten-Datensätze verknüpfen</span>
+                            @if (EinsatzService.CurrentEinsatz.Vermisste?.Count > 0)
+                            {
+                                @foreach (var vermisst in EinsatzService.CurrentEinsatz.Vermisste)
+                                {
+                                    var personId = $"gb-prompt-vermisst-{vermisst.Id:N}";
+                                    <div class="form-check">
+                                        <input id="@personId"
+                                               class="form-check-input"
+                                               type="checkbox"
+                                               checked="@_pendingPrompt.VermissteIds.Contains(vermisst.Id)"
+                                               @onchange="args => SetVermisstenLink(vermisst.Id, args)" />
+                                        <label class="form-check-label" for="@personId">@vermisst.VollerName</label>
+                                    </div>
+                                }
+                                <div class="form-text">Personendaten bleiben im Vermissten-Datensatz; hier wird nur der Fund zugeordnet.</div>
+                            }
+                            else
+                            {
+                                <div class="form-text">Für eine Zuordnung zuerst eine Person unter Vermissteninfo erfassen.</div>
+                            }
                         </div>
                     }
 

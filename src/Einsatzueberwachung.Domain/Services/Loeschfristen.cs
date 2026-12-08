@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
 
 namespace Einsatzueberwachung.Domain.Services
@@ -51,6 +52,7 @@ namespace Einsatzueberwachung.Domain.Services
         public static void Anwenden(ArchivedEinsatz a, IEnumerable<string> arten, DateTime jetzt)
         {
             a.Geloescht ??= new Dictionary<string, DateTime>(StringComparer.Ordinal);
+            a.AuditLogEntries ??= new List<AuditLogEntry>();
             foreach (var art in arten)
             {
                 switch (art)
@@ -65,7 +67,8 @@ namespace Einsatzueberwachung.Domain.Services
                         a.MapMarkers = [];
                         LoescheGebaeudeFotosAufPlatte(a);
                         a.GebaeudeMarker = [];
-                        a.GebaeudeProtokoll = [];
+                        a.AuditLogEntries.RemoveAll(entry =>
+                            entry.Kategorie is AuditLogKategorie.Notiz or AuditLogKategorie.Gebaeude);
                         break;
                     case Vermisste:
                         a.Vermisste = [];
@@ -86,6 +89,8 @@ namespace Einsatzueberwachung.Domain.Services
 
         private static void BereinigeGebaeudePersonendaten(ArchivedEinsatz a)
         {
+            a.GebaeudeMarker ??= new List<GebaeudeMarker>();
+            a.AuditLogEntries ??= new List<AuditLogEntry>();
             var bekannteBeschreibungen = (a.GebaeudeMarker ?? [])
                 .Select(m => m.PersonenBeschreibung?.Trim())
                 .Where(s => !string.IsNullOrWhiteSpace(s))
@@ -97,6 +102,7 @@ namespace Einsatzueberwachung.Domain.Services
             foreach (var gm in a.GebaeudeMarker ?? [])
             {
                 gm.PersonenBeschreibung = null;
+                gm.VermissteIds = [];
             }
 
             static string ScrubState(string? text, List<string> literals)
@@ -114,12 +120,9 @@ namespace Einsatzueberwachung.Domain.Services
                 return cleaned.Trim();
             }
 
-            foreach (var entry in a.GebaeudeProtokoll ?? [])
+            foreach (var entry in a.AuditLogEntries.Where(entry => entry.Kategorie == AuditLogKategorie.Gebaeude))
             {
-                if (!string.IsNullOrWhiteSpace(entry.AlterZustand))
-                    entry.AlterZustand = ScrubState(entry.AlterZustand, bekannteBeschreibungen);
-                if (!string.IsNullOrWhiteSpace(entry.NeuerZustand))
-                    entry.NeuerZustand = ScrubState(entry.NeuerZustand, bekannteBeschreibungen);
+                entry.Details = ScrubState(entry.Details, bekannteBeschreibungen);
             }
 
             foreach (var note in a.GlobalNotesEntries ?? [])

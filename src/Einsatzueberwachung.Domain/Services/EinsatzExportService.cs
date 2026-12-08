@@ -74,6 +74,8 @@ namespace Einsatzueberwachung.Domain.Services
             {
                 packet.Vermisste.AddRange(einsatz.Vermisste);
             }
+            if (einsatz.AuditLogEntries is { Count: > 0 })
+                packet.AuditLogEntries.AddRange(einsatz.AuditLogEntries);
 
             if (einsatz.GebaeudeObjekte is { Count: > 0 })
                 packet.GebaeudeObjekte.AddRange(einsatz.GebaeudeObjekte);
@@ -81,8 +83,6 @@ namespace Einsatzueberwachung.Domain.Services
                 packet.GebaeudeEtagen.AddRange(einsatz.GebaeudeEtagen);
             if (einsatz.GebaeudeMarker is { Count: > 0 })
                 packet.GebaeudeMarker.AddRange(einsatz.GebaeudeMarker.Select(m => m.Clone()));
-            if (einsatz.GebaeudeProtokoll is { Count: > 0 })
-                packet.GebaeudeProtokoll.AddRange(einsatz.GebaeudeProtokoll);
             packet.GebaeudeMedien.AddRange(
                 GebaeudePortableMedia.CollectMedien(packet.GebaeudeEtagen, packet.GebaeudeMarker));
 
@@ -143,6 +143,8 @@ namespace Einsatzueberwachung.Domain.Services
             {
                 packet.Vermisste.AddRange(archived.Vermisste);
             }
+            if (archived.AuditLogEntries is { Count: > 0 })
+                packet.AuditLogEntries.AddRange(archived.AuditLogEntries);
 
             if (archived.GebaeudeObjekte is { Count: > 0 })
                 packet.GebaeudeObjekte.AddRange(archived.GebaeudeObjekte);
@@ -150,8 +152,6 @@ namespace Einsatzueberwachung.Domain.Services
                 packet.GebaeudeEtagen.AddRange(archived.GebaeudeEtagen);
             if (archived.GebaeudeMarker is { Count: > 0 })
                 packet.GebaeudeMarker.AddRange(archived.GebaeudeMarker.Select(m => m.Clone()));
-            if (archived.GebaeudeProtokoll is { Count: > 0 })
-                packet.GebaeudeProtokoll.AddRange(archived.GebaeudeProtokoll);
             packet.GebaeudeMedien.AddRange(
                 GebaeudePortableMedia.CollectMedien(packet.GebaeudeEtagen, packet.GebaeudeMarker));
 

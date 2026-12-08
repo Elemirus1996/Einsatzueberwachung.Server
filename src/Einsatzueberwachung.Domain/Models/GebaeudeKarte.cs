@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models.Enums;
 using Einsatzueberwachung.Domain.Services;
 
@@ -80,6 +81,8 @@ public class GebaeudeMarker
     public GebaeudePersonenZustand? PersonenZustand { get; set; }
     /// <summary>Name, Beschreibung oder Auffindesituation.</summary>
     public string? PersonenBeschreibung { get; set; }
+    /// <summary>Verknüpfte strukturierte Vermissten-Datensätze dieses Fundmarkers.</summary>
+    public List<Guid> VermissteIds { get; set; } = new();
     public DateTime? SichtungsZeitpunkt { get; set; }
 
     /// <summary>Spezifisches Hundeverhalten bei <see cref="GebaeudeMarkerTyp.K9Anzeige"/> (z. B. Verbellen, Scharren, Bringseln).</summary>
@@ -99,6 +102,7 @@ public class GebaeudeMarker
     {
         var copy = (GebaeudeMarker)MemberwiseClone();
         copy.Fotos = Fotos.Select(f => f.Clone()).ToList();
+        copy.VermissteIds = VermissteIds?.ToList() ?? new List<Guid>();
         return copy;
     }
 }
@@ -136,6 +140,46 @@ public class GebaeudeAuditEntry
     public string Aktion { get; set; } = string.Empty;
     public string? AlterZustand { get; set; }
     public string? NeuerZustand { get; set; }
+}
+
+public static class GebaeudeAuditMigration
+{
+    private static readonly System.Text.RegularExpressions.Regex PersonenInfoRegex = new(
+        @"(?: · )?(?:Personen-Info|Info): .*?(?= · (?:Verhalten|Status|Notiz|Pos \()|$)",
+        System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    public static AuditLogEntry ToAuditLogEntry(GebaeudeAuditEntry legacyEntry)
+    {
+        ArgumentNullException.ThrowIfNull(legacyEntry);
+
+        var ort = string.IsNullOrWhiteSpace(legacyEntry.EtageName)
+            ? legacyEntry.ObjektName
+            : $"{legacyEntry.ObjektName} / {legacyEntry.EtageName}";
+        var aktion = string.IsNullOrWhiteSpace(legacyEntry.MarkerDisplayId)
+            ? legacyEntry.Aktion
+            : $"{legacyEntry.MarkerDisplayId}: {legacyEntry.Aktion}";
+        var details = string.IsNullOrWhiteSpace(ort) ? aktion : $"[{ort}] {aktion}";
+
+        var vorher = ScrubPersonenInfo(legacyEntry.AlterZustand);
+        var nachher = ScrubPersonenInfo(legacyEntry.NeuerZustand);
+        if (!string.IsNullOrWhiteSpace(vorher))
+            details += $" | Vorher: {vorher}";
+        if (!string.IsNullOrWhiteSpace(nachher))
+            details += $" | Nachher: {nachher}";
+
+        return new AuditLogEntry
+        {
+            Id = legacyEntry.Id == Guid.Empty ? Guid.NewGuid().ToString() : legacyEntry.Id.ToString(),
+            Timestamp = legacyEntry.Timestamp,
+            Aktion = "Gebäude-Lagekarte",
+            Details = details,
+            TeamName = legacyEntry.Bediener,
+            Kategorie = AuditLogKategorie.Gebaeude
+        };
+    }
+
+    public static string ScrubPersonenInfo(string? state)
+        => string.IsNullOrWhiteSpace(state) ? string.Empty : PersonenInfoRegex.Replace(state, string.Empty).Trim();
 }
 
 /// <summary>

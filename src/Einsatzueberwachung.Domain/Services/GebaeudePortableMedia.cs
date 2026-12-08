@@ -72,7 +72,6 @@ public static class GebaeudePortableMedia
         List<GebaeudeObjekt> targetObjekte,
         List<GebaeudeEtage> targetEtagen,
         List<GebaeudeMarker> targetMarker,
-        List<GebaeudeAuditEntry> targetProtokoll,
         Dictionary<string, int>? targetZaehler = null,
         IReadOnlyDictionary<string, string>? teamIdRemapping = null,
         IReadOnlyDictionary<string, string>? targetTeamNamesById = null,
@@ -81,8 +80,7 @@ public static class GebaeudePortableMedia
         var hasImportedGebaeude =
             (packet.GebaeudeObjekte?.Count ?? 0) > 0 ||
             (packet.GebaeudeEtagen?.Count ?? 0) > 0 ||
-            (packet.GebaeudeMarker?.Count ?? 0) > 0 ||
-            (packet.GebaeudeProtokoll?.Count ?? 0) > 0;
+            (packet.GebaeudeMarker?.Count ?? 0) > 0;
 
         if (!hasImportedGebaeude)
             return;
@@ -325,56 +323,17 @@ public static class GebaeudePortableMedia
             }
         }
 
-        // 4. Audit-Protokoll zusammenführen
-        var existingAuditIds = new HashSet<Guid>(targetProtokoll.Select(a => a.Id));
-        foreach (var srcAudit in (packet.GebaeudeProtokoll ?? []).OrderBy(a => a.Timestamp))
-        {
-            if (existingAuditIds.Contains(srcAudit.Id))
-                continue;
-
-            var mappedObjId = srcAudit.ObjektId.HasValue && objektIdMap.TryGetValue(srcAudit.ObjektId.Value, out var mo)
-                ? mo
-                : srcAudit.ObjektId;
-            var mappedEtId = srcAudit.EtageId.HasValue && etageIdMap.TryGetValue(srcAudit.EtageId.Value, out var me)
-                ? me
-                : srcAudit.EtageId;
-
-            var markerDisp = srcAudit.MarkerDisplayId;
-            if (!string.IsNullOrWhiteSpace(markerDisp) && displayIdRemap.TryGetValue(markerDisp, out var remappedDisp))
-                markerDisp = remappedDisp;
-
-            var copy = new GebaeudeAuditEntry
-            {
-                Id = srcAudit.Id == Guid.Empty ? Guid.NewGuid() : srcAudit.Id,
-                Timestamp = srcAudit.Timestamp,
-                Bediener = srcAudit.Bediener,
-                ObjektId = mappedObjId,
-                ObjektName = srcAudit.ObjektName,
-                EtageId = mappedEtId,
-                EtageName = srcAudit.EtageName,
-                MarkerDisplayId = markerDisp,
-                Aktion = srcAudit.Aktion,
-                AlterZustand = srcAudit.AlterZustand,
-                NeuerZustand = srcAudit.NeuerZustand
-            };
-
-            targetProtokoll.Add(copy);
-            existingAuditIds.Add(copy.Id);
-            historyEntry?.AddedGebaeudeAuditIds.Add(copy.Id.ToString());
-        }
     }
 
     public static void RevertFromCollections(
         MergeHistoryEntry entry,
         List<GebaeudeObjekt>? objekte,
         List<GebaeudeEtage>? etagen,
-        List<GebaeudeMarker>? marker,
-        List<GebaeudeAuditEntry>? protokoll)
+        List<GebaeudeMarker>? marker)
     {
         var markerSet = ParseGuidSet(entry.AddedGebaeudeMarkerIds);
         var etageSet = ParseGuidSet(entry.AddedGebaeudeEtageIds);
         var objektSet = ParseGuidSet(entry.AddedGebaeudeObjektIds);
-        var auditSet = ParseGuidSet(entry.AddedGebaeudeAuditIds);
 
         if (markerSet.Count > 0)
             marker?.RemoveAll(m => markerSet.Contains(m.Id));
@@ -382,8 +341,6 @@ public static class GebaeudePortableMedia
             etagen?.RemoveAll(e => etageSet.Contains(e.Id));
         if (objektSet.Count > 0)
             objekte?.RemoveAll(o => objektSet.Contains(o.Id));
-        if (auditSet.Count > 0)
-            protokoll?.RemoveAll(a => auditSet.Contains(a.Id));
 
         foreach (var relPath in entry.AddedGebaeudeMediaPaths ?? [])
         {

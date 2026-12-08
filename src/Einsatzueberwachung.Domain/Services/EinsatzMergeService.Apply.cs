@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
 using Einsatzueberwachung.Domain.Models.Enums;
 using Einsatzueberwachung.Domain.Models.Merge;
@@ -150,11 +151,15 @@ namespace Einsatzueberwachung.Domain.Services
                 var areaSet = new HashSet<string>(entry.AddedSearchAreaIds);
                 var markerSet = new HashSet<string>(entry.AddedMapMarkerIds);
                 var trackSet = new HashSet<string>(entry.AddedTrackSnapshotIds);
+                var auditLogIds = new HashSet<string>(
+                    entry.AddedAuditLogEntryIds.Concat(entry.AddedGebaeudeAuditIds),
+                    StringComparer.Ordinal);
 
                 archived.Teams.RemoveAll(t => teamSet.Contains(t.TeamId));
                 archived.GlobalNotesEntries.RemoveAll(n => noteSet.Contains(n.Id));
                 archived.SearchAreas.RemoveAll(a => areaSet.Contains(a.Id));
                 archived.TrackSnapshots.RemoveAll(t => trackSet.Contains(t.Id));
+                archived.AuditLogEntries.RemoveAll(a => auditLogIds.Contains(a.Id));
 
                 if (archived.Vermisste is not null)
                 {
@@ -169,8 +174,7 @@ namespace Einsatzueberwachung.Domain.Services
                     entry,
                     archived.GebaeudeObjekte,
                     archived.GebaeudeEtagen,
-                    archived.GebaeudeMarker,
-                    archived.GebaeudeProtokoll);
+                    archived.GebaeudeMarker);
 
                 foreach (var id in entry.CreatedPersonalIds)
                     await _masterDataService.DeletePersonalAsync(id);
@@ -278,7 +282,30 @@ namespace Einsatzueberwachung.Domain.Services
                 historyEntry.AddedVermisstenIds.Add(vermisst.Id.ToString());
             }
 
+            MergeAuditLogEntriesIntoActiveEinsatz(session.Packet.AuditLogEntries, historyEntry);
             await _einsatzService.MergeGebaeudePacketAsync(session.Packet, teamRemapping, historyEntry);
+        }
+
+        private void MergeAuditLogEntriesIntoActiveEinsatz(
+            IEnumerable<AuditLogEntry>? importedEntries,
+            MergeHistoryEntry historyEntry)
+        {
+            var existingIds = new HashSet<string>(
+                (_einsatzService.CurrentEinsatz.AuditLogEntries ?? new()).Select(entry => entry.Id),
+                StringComparer.Ordinal);
+
+            foreach (var entry in importedEntries ?? [])
+            {
+                if (!existingIds.Add(entry.Id))
+                    continue;
+
+                if (_auditLogService is not null)
+                    _auditLogService.Log(entry);
+                else
+                    _einsatzService.CurrentEinsatz.AuditLogEntries.Add(entry);
+
+                historyEntry.AddedAuditLogEntryIds.Add(entry.Id);
+            }
         }
 
         private static VermisstenInfo DeepCloneVermisst(VermisstenInfo source)
@@ -367,12 +394,24 @@ namespace Einsatzueberwachung.Domain.Services
                 historyEntry.AddedVermisstenIds.Add(vermisst.Id.ToString());
             }
 
+            archived.AuditLogEntries ??= new();
+            var localAuditLogIds = new HashSet<string>(
+                archived.AuditLogEntries.Select(entry => entry.Id),
+                StringComparer.Ordinal);
+            foreach (var entry in session.Packet.AuditLogEntries ?? new())
+            {
+                if (!localAuditLogIds.Add(entry.Id))
+                    continue;
+
+                archived.AuditLogEntries.Add(entry);
+                historyEntry.AddedAuditLogEntryIds.Add(entry.Id);
+            }
+
             if (archived.GebaeudeStorageId == Guid.Empty)
                 archived.GebaeudeStorageId = Guid.NewGuid();
             archived.GebaeudeObjekte ??= new();
             archived.GebaeudeEtagen ??= new();
             archived.GebaeudeMarker ??= new();
-            archived.GebaeudeProtokoll ??= new();
 
             var archivedTeamNames = archived.Teams
                 .Where(t => !string.IsNullOrWhiteSpace(t.TeamId))
@@ -385,7 +424,6 @@ namespace Einsatzueberwachung.Domain.Services
                 archived.GebaeudeObjekte,
                 archived.GebaeudeEtagen,
                 archived.GebaeudeMarker,
-                archived.GebaeudeProtokoll,
                 targetZaehler: null,
                 teamIdRemapping: remapping,
                 targetTeamNamesById: archivedTeamNames,

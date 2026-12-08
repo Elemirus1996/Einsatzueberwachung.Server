@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
 using Einsatzueberwachung.Domain.Models.Enums;
@@ -22,13 +23,30 @@ namespace Einsatzueberwachung.Tests;
 public class GebaeudeModuleTests
 {
     [Fact]
-    public async Task MarkerLifecyle_ClearanceUndPflichtSperrgrund_UndUnveraenderbaresProtokoll()
+    public void LegacyGebaeudeProtokoll_WirdInsGemeinsameAuditLogMigriert()
+    {
+        const string legacyJson = "{\"GebaeudeProtokoll\":[{\"Id\":\"e318ba15-37c3-43c6-bc16-87dcc3dbb57c\",\"Timestamp\":\"2026-01-01T00:00:00Z\",\"ObjektName\":\"Hauptgebäude\",\"EtageName\":\"Erdgeschoss\",\"MarkerDisplayId\":\"L-1\",\"Aktion\":\"Fund dokumentiert\",\"NeuerZustand\":\"Personen-Info: Lena Beispiel · Status: gerettet\"}]}";
+
+        var einsatz = JsonSerializer.Deserialize<EinsatzData>(legacyJson)!;
+        var migrated = Assert.Single(einsatz.AuditLogEntries);
+
+        Assert.Equal(AuditLogKategorie.Gebaeude, migrated.Kategorie);
+        Assert.Contains("L-1: Fund dokumentiert", migrated.Details);
+        Assert.DoesNotContain("Lena Beispiel", migrated.Details);
+        Assert.DoesNotContain("GebaeudeProtokoll", JsonSerializer.Serialize(einsatz));
+    }
+
+    [Fact]
+    public async Task MarkerLifecycle_ClearanceUndPflichtSperrgrund_LandetImGemeinsamenAuditLog()
     {
         var svc = new EinsatzService();
+        var auditLog = new AuditLogService(svc);
+        var relay = new AuditLogRelayService(svc, auditLog);
+        await relay.StartAsync(CancellationToken.None);
         var obj = await svc.EnsureDefaultGebaeudeObjektAsync("EL · Tablet 1");
         var eg = await svc.AddGebaeudeEtageAsync(obj.Id, "Erdgeschoss", 0, "EL · Tablet 1");
 
-        // 1. In Absuche (/) platzieren -> kein Eintrag in Monitor-Notizen, aber im Gebäude-Protokoll
+        // 1. In Absuche (/) platzieren -> kein Eintrag in Monitor-Notizen
         var inAbsuche = await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
         {
             EtageId = eg.Id,
@@ -71,14 +89,20 @@ public class GebaeudeModuleTests
         Assert.Single(svc.GlobalNotes);
         Assert.Contains("Brandschutztür verriegelt", svc.GlobalNotes[0].Text);
 
-        // 5. Verschieben & Stornieren bleiben im Protokoll erhalten
+        // 5. Verschieben & Stornieren bleiben im gemeinsamen Audit-Log erhalten
         await svc.MoveGebaeudeMarkerAsync(frei.Id, 30.0, 62.0, "EL · Tablet 1");
         var deleted = await svc.RemoveGebaeudeMarkerAsync(frei.Id, "Doppelt erfasst", "EL · Tablet 1");
+        await relay.StopAsync(CancellationToken.None);
 
         Assert.True(deleted);
         Assert.Single(svc.CurrentEinsatz.GebaeudeMarker); // Nur noch S-1 aktiv
-        Assert.Contains(svc.CurrentEinsatz.GebaeudeProtokoll, p => p.Aktion.Contains("verschoben"));
-        Assert.Contains(svc.CurrentEinsatz.GebaeudeProtokoll, p => p.Aktion.Contains("gelöscht") && p.NeuerZustand!.Contains("Doppelt erfasst"));
+        Assert.Contains(auditLog.Entries, entry =>
+            entry.Kategorie == AuditLogKategorie.Gebaeude &&
+            entry.Details.Contains("verschoben", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(auditLog.Entries, entry =>
+            entry.Kategorie == AuditLogKategorie.Gebaeude &&
+            entry.Details.Contains("gelöscht", StringComparison.OrdinalIgnoreCase) &&
+            entry.Details.Contains("Doppelt erfasst", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -237,8 +261,7 @@ public class GebaeudeModuleTests
             Guid.NewGuid(),
             [new GebaeudeObjekt { Id = objektId, Name = "Haus" }],
             targetEtagen,
-            targetMarker,
-            []);
+            targetMarker);
 
         Assert.Equal(2, targetEtagen.Count);
         Assert.NotEqual(bestehendeEtage.Id, targetMarker.Single().EtageId);
@@ -249,7 +272,7 @@ public class GebaeudeModuleTests
     public async Task GebaeudeAuditRelay_SchreibtKeinePersonenbeschreibungInAllgemeinesAuditLog()
     {
         var svc = new EinsatzService();
-        var auditLog = new AuditLogService();
+        var auditLog = new AuditLogService(svc);
         var relay = new AuditLogRelayService(svc, auditLog);
         await relay.StartAsync(CancellationToken.None);
 
@@ -332,8 +355,19 @@ public class GebaeudeModuleTests
     public async Task SnapshotArchivUndLoeschfristen_BewahrenUndBereinigenGebaeudedaten()
     {
         var svc = new EinsatzService();
+        var auditLog = new AuditLogService(svc);
+        var relay = new AuditLogRelayService(svc, auditLog);
+        await relay.StartAsync(CancellationToken.None);
         svc.CurrentEinsatz.Szenario = EinsatzSzenarioType.Gebaeude;
         svc.CurrentEinsatz.Einsatzort = "Altes Klinikum";
+        var vermisst = new VermisstenInfo
+        {
+            Vorname = "Max",
+            Nachname = "Beispiel",
+            Alter = "74",
+            Beschreibung = "Graue Jacke"
+        };
+        await svc.UpsertVermisstenAsync(vermisst);
         var obj = await svc.EnsureDefaultGebaeudeObjektAsync();
         var eg = await svc.AddGebaeudeEtageAsync(obj.Id, "Erdgeschoss", 0);
         var placed = await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
@@ -342,6 +376,7 @@ public class GebaeudeModuleTests
             Typ = GebaeudeMarkerTyp.Lebendfund,
             PersonenAnzahl = 2,
             PersonenBeschreibung = "Max Beispiel, 74J",
+            VermissteIds = [vermisst.Id],
             XPercent = 42,
             YPercent = 58
         });
@@ -349,6 +384,7 @@ public class GebaeudeModuleTests
         // Zweite Bearbeitung, damit PersonenBeschreibung sowohl in AlterZustand als auch NeuerZustand steht
         placed.PersonenBeschreibung = "Max Beispiel, ansprechbar";
         await svc.UpdateGebaeudeMarkerDetailsAsync(placed);
+        await relay.StopAsync(CancellationToken.None);
 
         // Runtime-Snapshot Roundtrip
         var runtimeSnap = svc.ExportRuntimeSnapshot();
@@ -363,29 +399,33 @@ public class GebaeudeModuleTests
         var archived = ArchivedEinsatz.FromEinsatzData(archiveInput, "Person gefunden - lebend");
         Assert.Single(archived.GebaeudeEtagen);
         Assert.Single(archived.GebaeudeMarker);
-        Assert.NotEmpty(archived.GebaeudeProtokoll);
+        Assert.Contains(archived.Vermisste, person => person.Id == vermisst.Id && person.VollerName == "Max Beispiel");
+        Assert.Contains(vermisst.Id, archived.GebaeudeMarker[0].VermissteIds);
+        Assert.Contains(archived.AuditLogEntries, entry => entry.Kategorie == AuditLogKategorie.Gebaeude);
         Assert.Contains(archived.GlobalNotesEntries, n => n.Text.Contains("Max Beispiel"));
-        Assert.Contains(archived.GebaeudeProtokoll, p =>
-            (p.AlterZustand?.Contains("Max Beispiel") ?? false) || (p.NeuerZustand?.Contains("Max Beispiel") ?? false));
+        Assert.DoesNotContain(archived.AuditLogEntries.Where(entry => entry.Kategorie == AuditLogKategorie.Gebaeude),
+            entry => entry.Details.Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase));
 
-        // Löschfrist "Vermisste" schwärzt/entfernt Personendaten in Markern, Protokoll UND Monitor-Notizen
+        // Löschfrist "Vermisste" entfernt strukturierte und markergebundene Personendaten.
         var jetzt = new DateTime(2026, 12, 4, 12, 0, 0);
         Loeschfristen.Anwenden(archived, [Loeschfristen.Vermisste], jetzt);
+        Assert.Empty(archived.Vermisste);
         Assert.Single(archived.GebaeudeMarker);
         Assert.Null(archived.GebaeudeMarker[0].PersonenBeschreibung);
+        Assert.Empty(archived.GebaeudeMarker[0].VermissteIds);
         Assert.DoesNotContain(archived.GlobalNotesEntries, n => (n.Text ?? string.Empty).Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(archived.GebaeudeProtokoll, p =>
-            (p.AlterZustand ?? string.Empty).Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase) ||
-            (p.NeuerZustand ?? string.Empty).Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(archived.AuditLogEntries.Where(entry => entry.Kategorie == AuditLogKategorie.Gebaeude),
+            entry => entry.Details.Contains("Max Beispiel", StringComparison.OrdinalIgnoreCase));
 
-        // Löschfrist "Notizen" entfernt Marker und Gebäude-Protokoll
+        // Löschfrist "Notizen" entfernt Marker und Gebäude-Einträge aus dem gemeinsamen Audit-Log.
         Loeschfristen.Anwenden(archived, [Loeschfristen.Notizen], jetzt);
         Assert.Empty(archived.GebaeudeMarker);
-        Assert.Empty(archived.GebaeudeProtokoll);
+        Assert.DoesNotContain(archived.AuditLogEntries, entry =>
+            entry.Kategorie is AuditLogKategorie.Notiz or AuditLogKategorie.Gebaeude);
     }
 
     [Fact]
-    public async Task PdfExport_GebaeudeUebergabeUndHauptbericht_LiefertGueltigePdfs()
+    public async Task PdfExport_GebaeudeanhangIstImHauptberichtEnthalten()
     {
         var svc = new EinsatzService();
         svc.CurrentEinsatz.EinsatzNummer = "GB-2026-42";
@@ -442,21 +482,26 @@ public class GebaeudeModuleTests
 
             var pdfService = new PdfExportService();
 
-            // 1. Einzel-Etagen-PDF
-            var singleFloorPdf = await pdfService.ExportGebaeudeBerichtToPdfBytesAsync(svc.CurrentEinsatz, eg.Id);
-            Assert.True(singleFloorPdf.Length > 1500);
-            Assert.Equal("%PDF-", Encoding.ASCII.GetString(singleFloorPdf, 0, 5));
+            // Aktiver Einsatzbericht enthält den vollständigen Gebäudeanhang.
+            var activeReportPdf = await pdfService.ExportEinsatzToPdfBytesAsync(
+                svc.CurrentEinsatz, svc.Teams, svc.GlobalNotes);
+            Assert.True(activeReportPdf.Length > 2000);
+            Assert.Equal("%PDF-", Encoding.ASCII.GetString(activeReportPdf, 0, 5));
 
-            // 2. Gesamtdokument über alle Etagen inkl. Räumungsbericht
-            var fullBuildingPdf = await pdfService.ExportGebaeudeBerichtToPdfBytesAsync(svc.CurrentEinsatz);
-            Assert.True(fullBuildingPdf.Length > singleFloorPdf.Length);
-            Assert.Equal("%PDF-", Encoding.ASCII.GetString(fullBuildingPdf, 0, 5));
-
-            // 3. Archivierter Gesamteinsatzbericht inkl. Gebäude-Folgeseite (Quer- UND Hochformat-Plan!)
+            // Der archivierte Einsatzbericht enthält dieselben Lagepläne und Räumungsdaten.
             var archived = ArchivedEinsatz.FromEinsatzData(EinsatzAbschlussService.BuildArchiveSnapshot(svc), "Suche abgeschlossen");
             var mainReportPdf = await pdfService.ExportArchivedEinsatzToPdfBytesAsync(archived, new PdfBerichtOptionen());
             Assert.True(mainReportPdf.Length > 2000);
             Assert.Equal("%PDF-", Encoding.ASCII.GetString(mainReportPdf, 0, 5));
+
+            var reportWithoutBuilding = ArchivedEinsatz.FromEinsatzData(
+                EinsatzAbschlussService.BuildArchiveSnapshot(svc), "Suche abgeschlossen");
+            reportWithoutBuilding.GebaeudeObjekte = [];
+            reportWithoutBuilding.GebaeudeEtagen = [];
+            reportWithoutBuilding.GebaeudeMarker = [];
+            var reportWithoutBuildingPdf = await pdfService.ExportArchivedEinsatzToPdfBytesAsync(
+                reportWithoutBuilding, new PdfBerichtOptionen());
+            Assert.True(mainReportPdf.Length > reportWithoutBuildingPdf.Length);
         }
         finally
         {
@@ -571,7 +616,6 @@ public class GebaeudeModuleTests
         Assert.False(LeitungAccess.IsAnonymousPage(typeof(Gebaeude)));
         Assert.False(PublicAccess.IsPublicPath("/gebaeude"));
         Assert.False(PublicAccess.IsPublicPath("/api/gebaeude/etagen"));
-        Assert.False(PublicAccess.IsPublicPath("/downloads/gebaeude-bericht.pdf"));
 
         // Pfad-Traversal-Schutz
         Assert.False(GebaeudeMedienSpeicher.TryResolveFullPath("../../etc/passwd", out _));
@@ -585,7 +629,9 @@ public class GebaeudeModuleTests
 
         var svc1 = new EinsatzService();
         var collar1 = new CollarTrackingService(svc1);
-        var persistence1 = new RuntimeStatePersistenceService(factory, svc1, collar1, NullLogger<RuntimeStatePersistenceService>.Instance);
+        var auditLog1 = new AuditLogService(svc1);
+        var persistence1 = new RuntimeStatePersistenceService(
+            factory, svc1, collar1, NullLogger<RuntimeStatePersistenceService>.Instance, auditLogService: auditLog1);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await persistence1.StartAsync(cts.Token);
@@ -595,6 +641,7 @@ public class GebaeudeModuleTests
         }
         await Task.Delay(50);
 
+        auditLog1.Log("Gebäude-Lagekarte", "Erdgeschoss: Fund dokumentiert");
         var obj = await svc1.AddGebaeudeObjektAsync("Industriewerk West");
         var eg = await svc1.AddGebaeudeEtageAsync(obj.Id, "Erdgeschoss", 0);
         await svc1.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
@@ -616,6 +663,7 @@ public class GebaeudeModuleTests
         Assert.Equal("Industriewerk West", svc2.CurrentEinsatz.GebaeudeObjekte[0].Name);
         Assert.Single(svc2.CurrentEinsatz.GebaeudeMarker);
         Assert.Equal("SP-1", svc2.CurrentEinsatz.GebaeudeMarker[0].DisplayId);
+        Assert.Contains(svc2.CurrentEinsatz.AuditLogEntries, entry => entry.Kategorie == AuditLogKategorie.Gebaeude);
     }
 
     [Fact]
@@ -692,11 +740,19 @@ public class GebaeudeModuleTests
         }
 
         var (savedSrcEtage, _) = await srcSpeicher.SpeicherePlanAsync(srcEg.Id, testPng, "nord-eg.png");
+        var vermisst = new VermisstenInfo
+        {
+            Vorname = "Lena",
+            Nachname = "Beispiel",
+            Alter = "31"
+        };
+        await sourceSvc.UpsertVermisstenAsync(vermisst);
         var srcMarker = await sourceSvc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
         {
             EtageId = srcEg.Id,
             Typ = GebaeudeMarkerTyp.Lebendfund,
             PersonenAnzahl = 1,
+            VermissteIds = [vermisst.Id],
             AssignedTeamId = exportedTeam.TeamId,
             AssignedTeamName = exportedTeam.TeamName,
             RaumBezeichnung = "Raum 0.05",
@@ -704,6 +760,14 @@ public class GebaeudeModuleTests
             YPercent = 66.6
         }, "EL Nord");
         var (savedSrcFoto, _) = await srcSpeicher.SpeichereMarkerFotoAsync(srcMarker.Id, testPng, "fundort.png");
+        var auditEntry = new AuditLogEntry
+        {
+            Id = "building-audit-entry",
+            Aktion = "Gebäude-Lagekarte",
+            Details = "[Hauptgebäude / Erdgeschoss] L-1: Fund dokumentiert",
+            Kategorie = AuditLogKategorie.Gebaeude
+        };
+        sourceSvc.CurrentEinsatz.AuditLogEntries.Add(auditEntry);
 
         var exportService = new EinsatzExportService(sourceSvc, sourceMaster);
         var packet = await exportService.BuildExportPacketAsync([exportedTeam.TeamId], "Abschnitt Nord");
@@ -751,6 +815,9 @@ public class GebaeudeModuleTests
             var importedActiveMarker = targetSvc.CurrentEinsatz.GebaeudeMarker.First(m => m.Id == srcMarker.Id);
             Assert.Equal("L-2", importedActiveMarker.DisplayId);
             Assert.NotEqual("team-shared", importedActiveMarker.AssignedTeamId); // Auf neue konfliktfreie TeamId umgebogen!
+            Assert.Contains(vermisst.Id, importedActiveMarker.VermissteIds);
+            Assert.Contains(targetSvc.CurrentEinsatz.Vermisste, person => person.Id == vermisst.Id);
+            Assert.Contains(targetSvc.CurrentEinsatz.AuditLogEntries, entry => entry.Id == auditEntry.Id);
             var importedActiveEtage = targetSvc.CurrentEinsatz.GebaeudeEtagen.First(e => e.Id == importedActiveMarker.EtageId);
             Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(importedActiveEtage.PlanImageRelativePath, out var activePlanFull) && File.Exists(activePlanFull));
             Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(importedActiveMarker.Fotos[0].ImageRelativePath, out var activeFotoFull) && File.Exists(activeFotoFull));
@@ -759,6 +826,8 @@ public class GebaeudeModuleTests
             await mergeSvc.RevertMergeAsync(activeHistory.MergeId, archivedEinsatzId: null);
             Assert.Single(targetSvc.CurrentEinsatz.GebaeudeEtagen);
             Assert.Single(targetSvc.CurrentEinsatz.GebaeudeMarker);
+            Assert.DoesNotContain(targetSvc.CurrentEinsatz.AuditLogEntries, entry => entry.Id == auditEntry.Id);
+            Assert.DoesNotContain(targetSvc.CurrentEinsatz.Vermisste, person => person.Id == vermisst.Id);
             Assert.False(File.Exists(activePlanFull));
             Assert.False(File.Exists(activeFotoFull));
 
@@ -777,14 +846,17 @@ public class GebaeudeModuleTests
             Assert.Single(targetArchived.GebaeudeObjekte);
             Assert.Single(targetArchived.GebaeudeEtagen);
             Assert.Single(targetArchived.GebaeudeMarker);
-            Assert.NotEmpty(targetArchived.GebaeudeProtokoll);
+            Assert.Contains(targetArchived.AuditLogEntries, entry => entry.Id == auditEntry.Id);
+            Assert.Contains(targetArchived.Vermisste, person => person.Id == vermisst.Id);
+            Assert.Contains(vermisst.Id, targetArchived.GebaeudeMarker[0].VermissteIds);
             Assert.True(GebaeudeMedienSpeicher.TryResolveFullPath(targetArchived.GebaeudeEtagen[0].PlanImageRelativePath, out var archPlanFull) && File.Exists(archPlanFull));
 
             await mergeSvc.RevertMergeAsync(archHistory.MergeId, targetArchived.Id);
             Assert.Empty(targetArchived.GebaeudeObjekte);
             Assert.Empty(targetArchived.GebaeudeEtagen);
             Assert.Empty(targetArchived.GebaeudeMarker);
-            Assert.Empty(targetArchived.GebaeudeProtokoll);
+            Assert.DoesNotContain(targetArchived.AuditLogEntries, entry => entry.Id == auditEntry.Id);
+            Assert.DoesNotContain(targetArchived.Vermisste, person => person.Id == vermisst.Id);
             Assert.False(File.Exists(archPlanFull));
 
             // === PFAD C: Import als neuer Archiveintrag (ArchivService.ImportPacketAsNewEinsatzAsync) ===
@@ -795,7 +867,9 @@ public class GebaeudeModuleTests
             Assert.Single(newlyImportedArchive.GebaeudeObjekte);
             Assert.Single(newlyImportedArchive.GebaeudeEtagen);
             Assert.Single(newlyImportedArchive.GebaeudeMarker);
-            Assert.NotEmpty(newlyImportedArchive.GebaeudeProtokoll);
+            Assert.Contains(newlyImportedArchive.AuditLogEntries, entry => entry.Id == auditEntry.Id);
+            Assert.Contains(newlyImportedArchive.Vermisste, person => person.Id == vermisst.Id);
+            Assert.Contains(vermisst.Id, newlyImportedArchive.GebaeudeMarker[0].VermissteIds);
 
             var newArchPlanRel = newlyImportedArchive.GebaeudeEtagen[0].PlanImageRelativePath;
             var newArchFotoRel = newlyImportedArchive.GebaeudeMarker[0].Fotos[0].ImageRelativePath;

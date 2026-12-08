@@ -8,8 +8,10 @@ namespace Einsatzueberwachung.Domain.Interfaces
     public interface IAuditLogService
     {
         IReadOnlyList<AuditLogEntry> Entries { get; }
+        event Action? Changed;
 
         void Log(string aktion, string details, string? teamName = null);
+        void Log(AuditLogEntry entry);
         void Clear();
         Task<List<AuditLogEntry>> GetEntriesAsync(int maxCount = 500);
     }

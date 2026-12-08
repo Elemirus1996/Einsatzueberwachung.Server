@@ -36,10 +36,13 @@
 }
 
 .gb-objekt-tabs {
+    grid-area: objects;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .gb-objekt-tab-wrap {
@@ -81,52 +84,6 @@
 .gb-objekt-edit-btn:focus-visible {
     color: var(--ui-text);
     background: var(--ui-surface-2);
-}
-
-.gb-header-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.gb-export-menu-wrap {
-    position: relative;
-}
-
-.gb-menu-backdrop {
-    position: fixed;
-    inset: 0;
-    border: 0;
-    background: transparent;
-    z-index: var(--z-backdrop);
-}
-
-.gb-export-dropdown {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.35rem);
-    width: min(360px, 90vw);
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--theme-border-radius);
-    box-shadow: var(--theme-card-shadow);
-    padding: 0.35rem;
-    z-index: var(--z-dropdown);
-}
-
-.gb-export-item {
-    display: flex;
-    align-items: flex-start;
-    padding: 0.55rem 0.65rem;
-    border-radius: calc(var(--theme-border-radius) * 0.75);
-    color: var(--ui-text);
-    text-decoration: none;
-}
-
-.gb-export-item:hover,
-.gb-export-item:focus-visible {
-    background: var(--ui-surface-2);
-    color: var(--ui-text);
 }
 
 /* 5.1 Live-Lageübersicht (Statusbar) */
@@ -201,42 +158,99 @@
     color: var(--danger-color);
 }
 
-/* 3. Taktische Stempel-Toolbar */
+/* Etagenwahl */
+::deep .gb-floor-picker {
+    display: grid;
+    grid-template-columns: fit-content(26rem) max-content minmax(12rem, 0.8fr) minmax(0, 1fr) max-content;
+    grid-template-areas: "objects label select badges actions";
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.2rem 0 0.45rem;
+    border-bottom: 1px solid var(--ui-border);
+}
+
+::deep .gb-floor-label {
+    grid-area: label;
+    margin: 0;
+    color: var(--ui-blue);
+    font-size: var(--control-label-font-size);
+    font-weight: 700;
+}
+
+::deep .gb-floor-select,
+::deep .gb-floor-empty {
+    grid-area: select;
+    min-width: 0;
+}
+
+::deep .gb-floor-select {
+    min-height: var(--control-size);
+    font-size: var(--control-input-font-size);
+}
+
+::deep .gb-floor-empty {
+    color: var(--ui-muted);
+    font-size: var(--control-caption-font-size);
+}
+
+::deep .gb-floor-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.3rem;
+}
+
+::deep .gb-floor-action-btn {
+    grid-area: actions;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-size);
+    min-height: var(--control-target-min);
+    padding: 0.2rem 0.45rem;
+    white-space: nowrap;
+}
+
+/* 3. Taktische Stempel-Werkzeugleiste */
 ::deep .gb-toolbar {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.55rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.55rem;
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
     border-radius: var(--theme-border-radius);
 }
 
-::deep .gb-tool-section {
+::deep .gb-tool-group {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
     gap: 0.3rem;
 }
 
-::deep .gb-tool-divider {
-    width: 1px;
-    align-self: stretch;
-    margin: 0.15rem 0.15rem;
-    background: var(--ui-border);
+::deep .gb-tool-group-title,
+::deep .gb-tool-control-label {
+    color: var(--ui-muted);
+    font-size: var(--control-caption-font-size);
+    font-weight: 600;
 }
 
-::deep .gb-tool-spacer {
-    flex: 1 1 auto;
+::deep .gb-stamp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
 }
 
 ::deep .gb-stamp-btn {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 0.35rem;
+    width: 100%;
+    min-width: 0;
     min-height: var(--control-size);
-    padding: var(--control-padding-block) 0.55rem;
+    padding: var(--control-padding-block) 0.4rem;
     background: var(--ui-surface-2);
     border: 1px solid var(--ui-border);
     border-radius: var(--theme-border-radius);
@@ -245,6 +259,10 @@
     font-weight: 600;
     cursor: pointer;
     transition: var(--theme-transition);
+}
+
+::deep .gb-stamp-select {
+    justify-content: center;
 }
 
 ::deep .gb-stamp-btn:hover:not(:disabled),
@@ -265,6 +283,7 @@
 
 ::deep .gb-stamp-chip {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     min-width: 1.5rem;
@@ -277,6 +296,13 @@
     background: var(--ui-surface);
     color: var(--ui-text);
     border: 1px solid var(--ui-border);
+}
+
+::deep .gb-stamp-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 ::deep .gb-stamp-inabsuche .gb-stamp-chip,
@@ -298,20 +324,45 @@
 }
 
 ::deep .gb-team-input {
-    width: 175px;
+    width: 100%;
+    min-width: 0;
     min-height: var(--control-size);
     font-size: var(--control-input-font-size);
 }
 
 ::deep .gb-filter-select {
-    width: auto;
+    width: 100%;
     min-height: var(--control-size);
     font-size: var(--control-input-font-size);
 }
 
+::deep .gb-tool-controls {
+    display: grid;
+    gap: 0.45rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--ui-border);
+}
+
+::deep .gb-tool-control {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+::deep .gb-tool-control-label {
+    margin: 0;
+}
+
+::deep .gb-tool-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
 ::deep .gb-icon-btn {
-    min-width: var(--control-size);
-    min-height: var(--control-size);
+    width: 100%;
+    min-height: var(--control-target-min);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -320,7 +371,7 @@
 /* Haupt-Arbeitsbereich */
 .gb-workspace {
     display: grid;
-    grid-template-columns: 225px minmax(0, 1fr);
+    grid-template-columns: 250px minmax(0, 1fr);
     gap: 0.6rem;
     flex: 1 1 auto;
     min-height: 540px;
@@ -328,92 +379,63 @@
 
 @media (max-width: 1199.98px) {
     .gb-workspace {
-        grid-template-columns: 195px minmax(0, 1fr);
+        grid-template-columns: 225px minmax(0, 1fr);
+    }
+
+    ::deep .gb-floor-picker {
+        grid-template-columns: fit-content(24rem) max-content minmax(8rem, 0.8fr) minmax(0, 0.7fr) max-content;
+        gap: 0.35rem;
     }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
     .gb-workspace {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
     }
-}
+    ::deep .gb-floor-picker {
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+        grid-template-areas:
+            "objects objects objects"
+            "label select actions"
+            "badges badges badges";
+    }
 
-/* 2.3 Vertikale Etagen-Schnellwahlleiste */
-::deep .gb-floor-rail {
-    display: flex;
-    flex-direction: column;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--theme-border-radius);
-    padding: 0.5rem;
-    gap: 0.45rem;
-    max-height: calc(100dvh - 220px);
-    overflow-y: auto;
-}
+    ::deep .gb-toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+    }
 
-::deep .gb-floor-rail-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 0.2rem 0.25rem;
-    border-bottom: 1px solid var(--ui-border);
-}
+    ::deep .gb-stamp-select,
+    ::deep .gb-tool-group-clearance,
+    ::deep .gb-tool-controls {
+        grid-column: 1 / -1;
+    }
 
-::deep .gb-floor-rail-title {
-    font-size: var(--control-label-font-size);
-    font-weight: 700;
-    color: var(--ui-blue);
-}
+    ::deep .gb-tool-group-people,
+    ::deep .gb-tool-group-other {
+        grid-column: span 1;
+    }
 
-::deep .gb-floor-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-}
+    ::deep .gb-tool-group-people .gb-stamp-grid,
+    ::deep .gb-tool-group-other .gb-stamp-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 
-::deep .gb-floor-item {
-    border: 1px solid var(--ui-border);
-    border-radius: var(--theme-border-radius);
-    background: var(--ui-surface-2);
-    overflow: hidden;
-}
+    ::deep .gb-tool-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end;
+        gap: 0.35rem;
+    }
 
-::deep .gb-floor-item.is-active {
-    border-color: var(--ui-blue);
-    background: var(--ui-surface);
-    box-shadow: var(--theme-card-shadow);
-}
-
-::deep .gb-floor-select-btn {
-    width: 100%;
-    text-align: left;
-    border: 0;
-    background: transparent;
-    color: var(--ui-text);
-    padding: 0.5rem 0.6rem;
-    cursor: pointer;
-}
-
-::deep .gb-floor-name-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.35rem;
-    margin-bottom: 0.3rem;
-}
-
-::deep .gb-floor-name {
-    font-weight: 600;
-    font-size: var(--control-label-font-size);
-    word-break: break-word;
-}
-
-::deep .gb-floor-noplan {
-    color: var(--ui-muted);
-    font-size: 0.85rem;
+    ::deep .gb-tool-actions {
+        grid-column: 1 / -1;
+    }
 }
 
 ::deep .gb-floor-badges {
+    grid-area: badges;
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
@@ -457,17 +479,15 @@
     background: var(--info-soft);
 }
 
-::deep .gb-floor-item-actions {
-    display: flex;
-    gap: 0.25rem;
-    padding: 0.3rem 0.5rem 0.45rem;
-    border-top: 1px solid var(--ui-border);
-}
-
-::deep .gb-mini-btn {
-    flex: 1 1 0;
-    min-height: var(--control-target-min);
-    padding: 0.2rem;
+@media (max-width: 479.98px) {
+    ::deep .gb-floor-picker {
+        grid-template-columns: max-content minmax(0, 1fr);
+        grid-template-areas:
+            "objects objects"
+            "label select"
+            "badges badges"
+            "actions actions";
+    }
 }
 
 /* Kartenbühne & Leaflet-Marker */

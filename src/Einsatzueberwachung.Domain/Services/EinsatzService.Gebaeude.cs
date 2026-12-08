@@ -19,7 +19,6 @@ public partial class EinsatzService
         _currentEinsatz.GebaeudeObjekte ??= new List<GebaeudeObjekt>();
         _currentEinsatz.GebaeudeEtagen ??= new List<GebaeudeEtage>();
         _currentEinsatz.GebaeudeMarker ??= new List<GebaeudeMarker>();
-        _currentEinsatz.GebaeudeProtokoll ??= new List<GebaeudeAuditEntry>();
         _currentEinsatz.GebaeudeMarkerZaehler ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     }
 
@@ -430,6 +429,7 @@ public partial class EinsatzService
                 ? Math.Max(1, entwurf.PersonenAnzahl)
                 : 0;
             marker.PersonenBeschreibung = TrimOrNull(entwurf.PersonenBeschreibung);
+            marker.VermissteIds = GetValidVermisstenIdsUnsafe(entwurf.VermissteIds, marker.Typ);
             marker.AnzeigeVerhalten = TrimOrNull(entwurf.AnzeigeVerhalten);
             if (entwurf.Typ == GebaeudeMarkerTyp.Totfund && !marker.SichtungsZeitpunkt.HasValue)
                 marker.SichtungsZeitpunkt = now;
@@ -652,6 +652,7 @@ public partial class EinsatzService
                 : 0;
             marker.PersonenZustand = aktualisiert.PersonenZustand;
             marker.PersonenBeschreibung = TrimOrNull(aktualisiert.PersonenBeschreibung);
+            marker.VermissteIds = GetValidVermisstenIdsUnsafe(aktualisiert.VermissteIds, marker.Typ);
             marker.SichtungsZeitpunkt = aktualisiert.SichtungsZeitpunkt;
             marker.AnzeigeVerhalten = TrimOrNull(aktualisiert.AnzeigeVerhalten);
             marker.IstGefahrGeloest = aktualisiert.IstGefahrGeloest;
@@ -838,7 +839,6 @@ public partial class EinsatzService
             var prevObjCount = _currentEinsatz.GebaeudeObjekte.Count;
             var prevEtCount = _currentEinsatz.GebaeudeEtagen.Count;
             var prevMkCount = _currentEinsatz.GebaeudeMarker.Count;
-            var prevAuCount = _currentEinsatz.GebaeudeProtokoll.Count;
 
             Dictionary<string, string> teamNames;
             lock (_teamOrderSync)
@@ -855,7 +855,6 @@ public partial class EinsatzService
                 _currentEinsatz.GebaeudeObjekte,
                 _currentEinsatz.GebaeudeEtagen,
                 _currentEinsatz.GebaeudeMarker,
-                _currentEinsatz.GebaeudeProtokoll,
                 _currentEinsatz.GebaeudeMarkerZaehler,
                 teamIdRemapping,
                 teamNames,
@@ -863,8 +862,7 @@ public partial class EinsatzService
 
             changed = _currentEinsatz.GebaeudeObjekte.Count != prevObjCount
                 || _currentEinsatz.GebaeudeEtagen.Count != prevEtCount
-                || _currentEinsatz.GebaeudeMarker.Count != prevMkCount
-                || _currentEinsatz.GebaeudeProtokoll.Count != prevAuCount;
+                || _currentEinsatz.GebaeudeMarker.Count != prevMkCount;
         }
 
         if (changed)
@@ -881,6 +879,7 @@ public partial class EinsatzService
             (historyEntry.AddedGebaeudeObjektIds?.Count ?? 0) > 0 ||
             (historyEntry.AddedGebaeudeEtageIds?.Count ?? 0) > 0 ||
             (historyEntry.AddedGebaeudeMarkerIds?.Count ?? 0) > 0 ||
+            (historyEntry.AddedAuditLogEntryIds?.Count ?? 0) > 0 ||
             (historyEntry.AddedGebaeudeAuditIds?.Count ?? 0) > 0 ||
             (historyEntry.AddedGebaeudeMediaPaths?.Count ?? 0) > 0;
 
@@ -894,8 +893,12 @@ public partial class EinsatzService
                 historyEntry,
                 _currentEinsatz.GebaeudeObjekte,
                 _currentEinsatz.GebaeudeEtagen,
-                _currentEinsatz.GebaeudeMarker,
-                _currentEinsatz.GebaeudeProtokoll);
+                _currentEinsatz.GebaeudeMarker);
+
+            var importedAuditIds = new HashSet<string>(
+                (historyEntry.AddedAuditLogEntryIds ?? new()).Concat(historyEntry.AddedGebaeudeAuditIds ?? new()),
+                StringComparer.Ordinal);
+            _currentEinsatz.AuditLogEntries.RemoveAll(entry => importedAuditIds.Contains(entry.Id));
         }
 
         RaiseGebaeudeEvents(null);
@@ -997,7 +1000,6 @@ public partial class EinsatzService
             NeuerZustand = neuerZustand
         };
 
-        _currentEinsatz.GebaeudeProtokoll.Add(entry);
         return entry;
     }
 
@@ -1080,6 +1082,8 @@ public partial class EinsatzService
             parts.Add($"Personen: {Math.Max(1, m.PersonenAnzahl)}");
             if (m.PersonenZustand.HasValue)
                 parts.Add($"Zustand: {m.PersonenZustand.Value.GetDisplayName()}");
+            if (m.VermissteIds is { Count: > 0 })
+                parts.Add($"Vermissten-Datensätze: {m.VermissteIds.Count}");
             if (!string.IsNullOrWhiteSpace(m.PersonenBeschreibung))
                 parts.Add($"Personen-Info: {m.PersonenBeschreibung}");
         }
@@ -1092,6 +1096,17 @@ public partial class EinsatzService
 
         parts.Add(string.Format(CultureInfo.InvariantCulture, "Pos ({0:F1}%, {1:F1}%)", m.XPercent, m.YPercent));
         return string.Join(" · ", parts);
+    }
+
+    private List<Guid> GetValidVermisstenIdsUnsafe(IEnumerable<Guid>? vermissteIds, GebaeudeMarkerTyp typ)
+    {
+        if (typ is not (GebaeudeMarkerTyp.Lebendfund or GebaeudeMarkerTyp.Totfund)
+            || vermissteIds is null
+            || _currentEinsatz.Vermisste is null)
+            return new List<Guid>();
+
+        var existingIds = _currentEinsatz.Vermisste.Select(person => person.Id).ToHashSet();
+        return vermissteIds.Where(existingIds.Contains).Distinct().ToList();
     }
 
     private string NormalizeBediener(string? bediener)

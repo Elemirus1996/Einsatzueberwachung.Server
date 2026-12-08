@@ -286,16 +286,6 @@
                                 @onclick="() => _pdfAuswahlOffen = !_pdfAuswahlOffen" aria-expanded="@_pdfAuswahlOffen.ToString().ToLowerInvariant()">
                             <i class="bi bi-file-earmark-pdf me-1"></i>PDF
                         </button>
-                        @if ((_selected.GebaeudeEtagen?.Count ?? 0) > 0 || (_selected.GebaeudeMarker?.Count ?? 0) > 0)
-                        {
-                            <a class="btn btn-sm btn-outline-primary"
-                               href="/downloads/gebaeude-bericht.pdf?archivId=@Uri.EscapeDataString(_selected.Id)"
-                               target="_blank"
-                               rel="noopener"
-                               title="Gebäude-Lagekarte & Räumungsbericht als PDF herunterladen">
-                                <i class="bi bi-building me-1"></i>Gebäude-PDF
-                            </a>
-                        }
                         <button class="btn btn-sm btn-outline-secondary" @onclick="CloseDetails">Schließen</button>
                     </div>
                 </div>

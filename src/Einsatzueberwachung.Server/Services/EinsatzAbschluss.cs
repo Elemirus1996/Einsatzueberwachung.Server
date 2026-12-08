@@ -268,6 +268,7 @@ public sealed class EinsatzAbschlussService
             SearchAreas = current.SearchAreas.ToList(),
             GlobalNotesEntries = einsatzService.GlobalNotes.ToList(),
             TrackSnapshots = current.TrackSnapshots.ToList(),
+            AuditLogEntries = current.AuditLogEntries?.ToList() ?? new List<AuditLogEntry>(),
             // Szenario, abgeschlossene Suchen und Vermisste fehlten bis 1.10 im Archiv
             CompletedSearches = current.CompletedSearches?.ToList() ?? new List<CompletedSearch>(),
             Vermisste = current.Vermisste?.ToList() ?? new List<VermisstenInfo>(),
@@ -275,7 +276,6 @@ public sealed class EinsatzAbschlussService
             GebaeudeObjekte = current.GebaeudeObjekte?.ToList() ?? new List<GebaeudeObjekt>(),
             GebaeudeEtagen = current.GebaeudeEtagen?.ToList() ?? new List<GebaeudeEtage>(),
             GebaeudeMarker = current.GebaeudeMarker?.Select(m => m.Clone()).ToList() ?? new List<GebaeudeMarker>(),
-            GebaeudeProtokoll = current.GebaeudeProtokoll?.ToList() ?? new List<GebaeudeAuditEntry>(),
             GebaeudeMarkerZaehler = current.GebaeudeMarkerZaehler is not null
                 ? new Dictionary<string, int>(current.GebaeudeMarkerZaehler)
                 : new Dictionary<string, int>()
