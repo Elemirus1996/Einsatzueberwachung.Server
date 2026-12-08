@@ -164,6 +164,7 @@
             dragEnabled: true,
             selectedMarkerId: null,
             keyHandler: null,
+            focusHandler: null,
             resizeObserver: null
         };
 
@@ -181,6 +182,14 @@
                     .catch(() => { /* ignore */ });
             }
         });
+
+        const focusWithoutScroll = () => {
+            if (document.activeElement !== el) {
+                el.focus({ preventScroll: true });
+            }
+        };
+        el.addEventListener("mousedown", focusWithoutScroll, true);
+        inst.focusHandler = focusWithoutScroll;
 
         const keyHandler = (ev) => {
             const tag = (ev.target && ev.target.tagName ? ev.target.tagName : "").toLowerCase();
@@ -363,6 +372,9 @@
         if (!inst) return;
         if (inst.keyHandler) {
             document.removeEventListener("keydown", inst.keyHandler);
+        }
+        if (inst.focusHandler) {
+            inst.el.removeEventListener("mousedown", inst.focusHandler, true);
         }
         if (inst.resizeObserver) {
             try { inst.resizeObserver.disconnect(); } catch { /* ignore */ }

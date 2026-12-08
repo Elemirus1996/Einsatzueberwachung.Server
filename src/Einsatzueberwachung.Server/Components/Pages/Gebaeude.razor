@@ -146,24 +146,6 @@
                                 OnToggleDrag="ToggleDragAsync"
                                 OnFitPlan="FitCurrentPlanAsync" />
 
-        @if (_activeStamp.HasValue && SelectedEtage?.HatPlan == true)
-        {
-            <div class="gb-placement-banner" role="status" aria-live="polite">
-                <span>
-                    <i class="bi bi-crosshair me-1" aria-hidden="true"></i>
-                    Platzierungsmodus aktiv: <strong>@_activeStamp.Value.GetKurzSymbol() — @_activeStamp.Value.GetDisplayName()</strong>
-                    @if (!string.IsNullOrWhiteSpace(_defaultTeamName))
-                    {
-                        <span> · Trupp: <strong>@_defaultTeamName</strong></span>
-                    }
-                    — Linksklick auf den Lageplan platziert den Stempel.
-                </span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => SetActiveStampAsync(null)">
-                    Beenden (Esc)
-                </button>
-            </div>
-        }
-
         @* Haupt-Arbeitsfläche: Vertikale Etagen-Leiste und interaktive Lagekarte *@
         <div class="gb-workspace">
             <GebaeudeEtagenLeiste EtagenVonObenNachUnten="EtagenSelectedObjektTopDown"

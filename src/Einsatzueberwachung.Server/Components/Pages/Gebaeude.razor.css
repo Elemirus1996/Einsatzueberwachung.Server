@@ -317,18 +317,6 @@
     justify-content: center;
 }
 
-.gb-placement-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.35rem 0.75rem;
-    background: var(--theme-alert-warning);
-    border: 1px solid var(--theme-alert-warning-border);
-    border-radius: var(--theme-border-radius);
-    font-size: var(--control-label-font-size);
-}
-
 /* Haupt-Arbeitsbereich */
 .gb-workspace {
     display: grid;
