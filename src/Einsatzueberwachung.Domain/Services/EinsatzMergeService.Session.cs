@@ -109,6 +109,24 @@ namespace Einsatzueberwachung.Domain.Services
             session.NewMarkerCount = packet.MapMarkers.Count(m => !localMarkerIds.Contains(m.Id));
             session.NewTrackSnapshotCount = packet.TrackSnapshots.Count(t => !localTrackIds.Contains(t.Id));
 
+            HashSet<Guid> localGebaeudeEtagenIds;
+            HashSet<Guid> localGebaeudeMarkerIds;
+            if (targetArchivedEinsatzId is null)
+            {
+                var ce = _einsatzService.CurrentEinsatz;
+                localGebaeudeEtagenIds = new HashSet<Guid>((ce.GebaeudeEtagen ?? []).Select(e => e.Id));
+                localGebaeudeMarkerIds = new HashSet<Guid>((ce.GebaeudeMarker ?? []).Select(m => m.Id));
+            }
+            else
+            {
+                var arch = await _archivService.GetByIdAsync(targetArchivedEinsatzId);
+                localGebaeudeEtagenIds = new HashSet<Guid>((arch?.GebaeudeEtagen ?? []).Select(e => e.Id));
+                localGebaeudeMarkerIds = new HashSet<Guid>((arch?.GebaeudeMarker ?? []).Select(m => m.Id));
+            }
+
+            session.NewGebaeudeEtagenCount = (packet.GebaeudeEtagen ?? []).Count(e => !localGebaeudeEtagenIds.Contains(e.Id));
+            session.NewGebaeudeMarkerCount = (packet.GebaeudeMarker ?? []).Count(m => !localGebaeudeMarkerIds.Contains(m.Id));
+
             return session;
         }
 

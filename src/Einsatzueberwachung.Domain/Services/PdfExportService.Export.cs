@@ -245,6 +245,8 @@ namespace Einsatzueberwachung.Domain.Services
                             row.ConstantItem(100).Element(ComposeFussLogo);
                         });
                 });
+
+                AppendGebaeudePdfPages(container, CreateGebaeudePdfContext(einsatzData, staffelInfo));
             });
         }
 
@@ -287,6 +289,8 @@ namespace Einsatzueberwachung.Domain.Services
 
                     page.Footer().Element(c => ComposeBerichtFuss(c, einsatz));
                 });
+
+                AppendGebaeudePdfPages(container, CreateGebaeudePdfContext(einsatz, staffelInfo));
             });
         }
     }

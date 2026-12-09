@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
 using Einsatzueberwachung.Domain.Models.Enums;
 using Einsatzueberwachung.Domain.Models.Merge;
@@ -121,6 +122,8 @@ namespace Einsatzueberwachung.Domain.Services
                         await _einsatzService.RemoveVermisstenAsync(vid);
                 }
 
+                await _einsatzService.RevertGebaeudeMergeAsync(entry);
+
                 foreach (var id in entry.CreatedPersonalIds)
                     await _masterDataService.DeletePersonalAsync(id);
                 foreach (var id in entry.CreatedDogIds)
@@ -148,11 +151,15 @@ namespace Einsatzueberwachung.Domain.Services
                 var areaSet = new HashSet<string>(entry.AddedSearchAreaIds);
                 var markerSet = new HashSet<string>(entry.AddedMapMarkerIds);
                 var trackSet = new HashSet<string>(entry.AddedTrackSnapshotIds);
+                var auditLogIds = new HashSet<string>(
+                    entry.AddedAuditLogEntryIds.Concat(entry.AddedGebaeudeAuditIds),
+                    StringComparer.Ordinal);
 
                 archived.Teams.RemoveAll(t => teamSet.Contains(t.TeamId));
                 archived.GlobalNotesEntries.RemoveAll(n => noteSet.Contains(n.Id));
                 archived.SearchAreas.RemoveAll(a => areaSet.Contains(a.Id));
                 archived.TrackSnapshots.RemoveAll(t => trackSet.Contains(t.Id));
+                archived.AuditLogEntries.RemoveAll(a => auditLogIds.Contains(a.Id));
 
                 if (archived.Vermisste is not null)
                 {
@@ -162,6 +169,12 @@ namespace Einsatzueberwachung.Domain.Services
                             .Where(g => g != Guid.Empty));
                     archived.Vermisste.RemoveAll(v => vermisstenSet.Contains(v.Id));
                 }
+
+                GebaeudePortableMedia.RevertFromCollections(
+                    entry,
+                    archived.GebaeudeObjekte,
+                    archived.GebaeudeEtagen,
+                    archived.GebaeudeMarker);
 
                 foreach (var id in entry.CreatedPersonalIds)
                     await _masterDataService.DeletePersonalAsync(id);
@@ -185,14 +198,21 @@ namespace Einsatzueberwachung.Domain.Services
             var einsatz = _einsatzService.CurrentEinsatz;
             var localTrackIds = new HashSet<string>(einsatz.TrackSnapshots.Select(t => t.Id));
             var localMarkerIds = new HashSet<string>((await _einsatzService.GetMapMarkersAsync()).Select(m => m.Id));
+            var teamRemapping = new Dictionary<string, string>(remapping, StringComparer.OrdinalIgnoreCase);
 
             foreach (var teamItem in session.TeamItems.Where(t => t.ShouldImport))
             {
+                var originalTeamId = teamItem.ImportedTeam.TeamId;
                 var team = ApplyRemappingToTeam(teamItem.ImportedTeam, remapping);
 
                 if (teamItem.HasLocalConflict)
                 {
                     team.TeamId = Guid.NewGuid().ToString();
+                }
+
+                if (!string.IsNullOrEmpty(originalTeamId))
+                {
+                    teamRemapping[originalTeamId] = team.TeamId;
                 }
 
                 await _einsatzService.AddTeamAsync(team);
@@ -261,6 +281,31 @@ namespace Einsatzueberwachung.Domain.Services
                 await _einsatzService.UpsertVermisstenAsync(DeepCloneVermisst(vermisst));
                 historyEntry.AddedVermisstenIds.Add(vermisst.Id.ToString());
             }
+
+            MergeAuditLogEntriesIntoActiveEinsatz(session.Packet.AuditLogEntries, historyEntry);
+            await _einsatzService.MergeGebaeudePacketAsync(session.Packet, teamRemapping, historyEntry);
+        }
+
+        private void MergeAuditLogEntriesIntoActiveEinsatz(
+            IEnumerable<AuditLogEntry>? importedEntries,
+            MergeHistoryEntry historyEntry)
+        {
+            var existingIds = new HashSet<string>(
+                (_einsatzService.CurrentEinsatz.AuditLogEntries ?? new()).Select(entry => entry.Id),
+                StringComparer.Ordinal);
+
+            foreach (var entry in importedEntries ?? [])
+            {
+                if (!existingIds.Add(entry.Id))
+                    continue;
+
+                if (_auditLogService is not null)
+                    _auditLogService.Log(entry);
+                else
+                    _einsatzService.CurrentEinsatz.AuditLogEntries.Add(entry);
+
+                historyEntry.AddedAuditLogEntryIds.Add(entry.Id);
+            }
         }
 
         private static VermisstenInfo DeepCloneVermisst(VermisstenInfo source)
@@ -284,9 +329,17 @@ namespace Einsatzueberwachung.Domain.Services
             foreach (var teamItem in session.TeamItems.Where(t => t.ShouldImport))
             {
                 var archivedTeam = ArchivedTeam.FromTeam(teamItem.ImportedTeam);
+                if (archived.Teams.Any(t => string.Equals(t.TeamId, archivedTeam.TeamId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    archivedTeam.TeamId = Guid.NewGuid().ToString();
+                }
                 archivedTeam.MemberNames = teamItem.ResolvedMemberNames.ToList();
                 archived.Teams.Add(archivedTeam);
-                historyEntry.AddedTeamIds.Add(teamItem.ImportedTeam.TeamId);
+                historyEntry.AddedTeamIds.Add(archivedTeam.TeamId);
+                if (!string.IsNullOrEmpty(teamItem.ImportedTeam.TeamId))
+                {
+                    remapping[teamItem.ImportedTeam.TeamId] = archivedTeam.TeamId;
+                }
             }
 
             foreach (var noteItem in session.NoteItems.Where(n => !n.IsAlreadyPresent && n.ShouldImport))
@@ -340,6 +393,41 @@ namespace Einsatzueberwachung.Domain.Services
                 archived.Vermisste.Add(DeepCloneVermisst(vermisst));
                 historyEntry.AddedVermisstenIds.Add(vermisst.Id.ToString());
             }
+
+            archived.AuditLogEntries ??= new();
+            var localAuditLogIds = new HashSet<string>(
+                archived.AuditLogEntries.Select(entry => entry.Id),
+                StringComparer.Ordinal);
+            foreach (var entry in session.Packet.AuditLogEntries ?? new())
+            {
+                if (!localAuditLogIds.Add(entry.Id))
+                    continue;
+
+                archived.AuditLogEntries.Add(entry);
+                historyEntry.AddedAuditLogEntryIds.Add(entry.Id);
+            }
+
+            if (archived.GebaeudeStorageId == Guid.Empty)
+                archived.GebaeudeStorageId = Guid.NewGuid();
+            archived.GebaeudeObjekte ??= new();
+            archived.GebaeudeEtagen ??= new();
+            archived.GebaeudeMarker ??= new();
+
+            var archivedTeamNames = archived.Teams
+                .Where(t => !string.IsNullOrWhiteSpace(t.TeamId))
+                .GroupBy(t => t.TeamId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().TeamName, StringComparer.OrdinalIgnoreCase);
+
+            GebaeudePortableMedia.MergeIntoCollections(
+                session.Packet,
+                archived.GebaeudeStorageId,
+                archived.GebaeudeObjekte,
+                archived.GebaeudeEtagen,
+                archived.GebaeudeMarker,
+                targetZaehler: null,
+                teamIdRemapping: remapping,
+                targetTeamNamesById: archivedTeamNames,
+                historyEntry: historyEntry);
 
             archived.LastMergedAt = Now;
 

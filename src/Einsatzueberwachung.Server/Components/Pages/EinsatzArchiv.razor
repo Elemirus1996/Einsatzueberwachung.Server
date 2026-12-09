@@ -419,6 +419,21 @@
                         </div>
                     }
 
+                    @if ((_selected.GebaeudeEtagen?.Count ?? 0) > 0 || (_selected.GebaeudeMarker?.Count ?? 0) > 0)
+                    {
+                        var gbStat = GebaeudeStatistik.BerechneGesamt(_selected.GebaeudeMarker);
+                        <h5 class="mt-3">Gebäudesuche</h5>
+                        <div class="d-flex flex-wrap gap-3 small mb-2">
+                            <span><strong>Etagen:</strong> @(_selected.GebaeudeEtagen?.Count ?? 0)</span>
+                            <span><strong>Bereiche erfasst:</strong> @gbStat.BereicheGesamt</span>
+                            <span><strong>Frei (X):</strong> @gbStat.AbgesuchtFrei</span>
+                            <span><strong>Gesperrt:</strong> @gbStat.Gesperrt</span>
+                            <span><strong>Lebendfunde (Pers.):</strong> @gbStat.LebendfundPersonen</span>
+                            <span><strong>Totfunde (Pers.):</strong> @gbStat.TotfundPersonen</span>
+                            <span><strong>Aktive Gefahren:</strong> @gbStat.AktiveGefahren</span>
+                        </div>
+                    }
+
                     @if (_selected.TrackSnapshots.Count > 0)
                     {
                         <h5 class="mt-3">GPS-Tracks</h5>

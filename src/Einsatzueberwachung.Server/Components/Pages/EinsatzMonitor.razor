@@ -245,14 +245,13 @@
                                 }
                                 else if (panel.PanelId == KnownPanels.Suchgebiete)
                                 {
+                                    var isGebaeudeSzenario = EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte();
                                     <a class="dashboard-panel-title-popout"
-                                       href="/einsatz-karte"
-                                       target="_blank"
-                                       rel="noopener noreferrer"
-                                       aria-label="Suchgebiete auf der Karte in neuem Fenster öffnen"
-                                       title="Suchgebiete auf der Karte öffnen">
-                                        <span>@PanelLabel(panel.PanelId)</span>
-                                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                       href="@(isGebaeudeSzenario ? "/gebaeude" : "/einsatz-karte")"
+                                       aria-label="@(isGebaeudeSzenario ? "Gebäude-Lagekarte öffnen" : "Suchgebiete auf der Karte öffnen")"
+                                       title="@(isGebaeudeSzenario ? "Gebäude-Lagekarte öffnen" : "Suchgebiete auf der Karte öffnen")">
+                                        <span>@(isGebaeudeSzenario ? "Gebäude & Suchgebiete" : PanelLabel(panel.PanelId))</span>
+                                        <i class="bi bi-arrow-up-right-square" aria-hidden="true"></i>
                                     </a>
                                 }
                                 else if (panel.PanelId == KnownPanels.Ressourcen)
@@ -572,7 +571,10 @@
                                     break;
 
                                 case KnownPanels.Suchgebiete:
-                                    <MonitorSearchAreasPanel Items="GetMonitorSearchAreaItems()" />
+                                    <MonitorSearchAreasPanel Items="GetMonitorSearchAreaItems()"
+                                                             ShowGebaeudeKarte="EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte()"
+                                                             GebaeudeEtagen="EinsatzService.CurrentEinsatz.GebaeudeEtagen"
+                                                             GebaeudeMarker="EinsatzService.CurrentEinsatz.GebaeudeMarker" />
                                     break;
 
                                 case KnownPanels.Vermissten:

@@ -2,6 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Serialization;
+using Einsatzueberwachung.Domain.Interfaces;
 
 namespace Einsatzueberwachung.Domain.Models.Merge
 {
@@ -39,5 +42,42 @@ namespace Einsatzueberwachung.Domain.Models.Merge
         public List<TeamTrackSnapshot> TrackSnapshots { get; set; } = new();
         public EinsatzKontaktDaten? Einsatzkontakte { get; set; }
         public List<VermisstenInfo> Vermisste { get; set; } = new();
+        public List<AuditLogEntry> AuditLogEntries { get; set; } = new();
+
+        // === Gebäude-Lagekarte & Clearance-Tracking (#108) ===
+        public List<GebaeudeObjekt> GebaeudeObjekte { get; set; } = new();
+        public List<GebaeudeEtage> GebaeudeEtagen { get; set; } = new();
+        public List<GebaeudeMarker> GebaeudeMarker { get; set; } = new();
+        public List<GebaeudeExportMedium> GebaeudeMedien { get; set; } = new();
+
+        [JsonPropertyName("GebaeudeProtokoll")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<GebaeudeAuditEntry>? LegacyGebaeudeProtokoll
+        {
+            get => null;
+            set
+            {
+                if (value is null)
+                    return;
+
+                var existingIds = AuditLogEntries.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
+                foreach (var legacyEntry in value)
+                {
+                    var migrated = GebaeudeAuditMigration.ToAuditLogEntry(legacyEntry);
+                    if (existingIds.Add(migrated.Id))
+                        AuditLogEntries.Add(migrated);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Eingebettete Bilddatei (Lageplan oder Marker-Foto) für den portablen .einsatz-export.json-Austausch.
+    /// </summary>
+    public class GebaeudeExportMedium
+    {
+        public string RelativePath { get; set; } = string.Empty;
+        public string FileName { get; set; } = string.Empty;
+        public string ContentBase64 { get; set; } = string.Empty;
     }
 }

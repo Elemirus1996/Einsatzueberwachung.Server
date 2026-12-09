@@ -164,8 +164,10 @@ public sealed class VpnDeviceTests : IDisposable
     private sealed class FakeAudit : IAuditLogService
     {
         public List<string> Logged { get; } = [];
+        public event Action? Changed { add { } remove { } }
         public IReadOnlyList<AuditLogEntry> Entries => [];
         public void Log(string aktion, string details, string? teamName = null) => Logged.Add($"{aktion}: {details}");
+        public void Log(AuditLogEntry entry) => Logged.Add($"{entry.Aktion}: {entry.Details}");
         public void Clear() => Logged.Clear();
         public Task<List<AuditLogEntry>> GetEntriesAsync(int maxCount = 500) => Task.FromResult(new List<AuditLogEntry>());
     }

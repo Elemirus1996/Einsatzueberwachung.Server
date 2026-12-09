@@ -30,6 +30,7 @@
                     <select class="form-select form-select-sm" @bind="_kategorie">
                         <option value="">Alle Kategorien</option>
                         <option value="Einsatz">Einsatz</option>
+                        <option value="Gebaeude">Gebäude</option>
                         <option value="Team">Team</option>
                         <option value="Notiz">Notiz</option>
                         <option value="System">System</option>
@@ -143,10 +144,11 @@
 
     private static string GetKategorieBadge(AuditLogKategorie k) => k switch
     {
-        AuditLogKategorie.Einsatz => "bg-primary",
-        AuditLogKategorie.Team    => "bg-success",
-        AuditLogKategorie.Notiz  => "bg-info text-dark",
-        AuditLogKategorie.System => "bg-secondary",
+        AuditLogKategorie.Einsatz  => "bg-primary",
+        AuditLogKategorie.Gebaeude => "bg-warning text-dark",
+        AuditLogKategorie.Team     => "bg-success",
+        AuditLogKategorie.Notiz    => "bg-info text-dark",
+        AuditLogKategorie.System   => "bg-secondary",
         _ => "bg-secondary"
     };
 }

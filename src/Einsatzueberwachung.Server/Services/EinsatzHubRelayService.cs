@@ -32,6 +32,8 @@ public sealed class EinsatzHubRelayService : IHostedService
         _einsatzService.TruemmerKarteRemoved += OnTruemmerKarteRemoved;
         _einsatzService.TruemmerAreaUpserted += OnTruemmerAreaUpserted;
         _einsatzService.TruemmerAreaRemoved += OnTruemmerAreaRemoved;
+        _einsatzService.GebaeudeChanged += OnGebaeudeChanged;
+        _einsatzService.GebaeudeAuditAdded += OnGebaeudeAuditAdded;
         _einsatzService.TeamPhoneTrackPointAdded += OnTeamPhoneTrackPointAdded;
         _einsatzService.ResourcesChanged += OnResourcesChanged;
 
@@ -53,6 +55,8 @@ public sealed class EinsatzHubRelayService : IHostedService
         _einsatzService.TruemmerKarteRemoved -= OnTruemmerKarteRemoved;
         _einsatzService.TruemmerAreaUpserted -= OnTruemmerAreaUpserted;
         _einsatzService.TruemmerAreaRemoved -= OnTruemmerAreaRemoved;
+        _einsatzService.GebaeudeChanged -= OnGebaeudeChanged;
+        _einsatzService.GebaeudeAuditAdded -= OnGebaeudeAuditAdded;
         _einsatzService.TeamPhoneTrackPointAdded -= OnTeamPhoneTrackPointAdded;
         _einsatzService.ResourcesChanged -= OnResourcesChanged;
 
@@ -95,6 +99,17 @@ public sealed class EinsatzHubRelayService : IHostedService
 
     private void OnTruemmerAreaRemoved(Guid id)
         => _ = PublishAsync("truemmer.area.removed", new { id });
+
+    private void OnGebaeudeChanged()
+        => _ = PublishAsync("gebaeude.changed", new
+        {
+            objekte = _einsatzService.CurrentEinsatz.GebaeudeObjekte?.Count ?? 0,
+            etagen = _einsatzService.CurrentEinsatz.GebaeudeEtagen?.Count ?? 0,
+            marker = _einsatzService.CurrentEinsatz.GebaeudeMarker?.Count ?? 0
+        });
+
+    private void OnGebaeudeAuditAdded(GebaeudeAuditEntry entry)
+        => _ = PublishAsync("gebaeude.audit.added", entry);
 
     private void OnTeamAdded(Team team) => _ = PublishAsync("team.added", team);
 

@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
+using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models.Enums;
 using Einsatzueberwachung.Domain.Models.Merge;
 using Einsatzueberwachung.Domain.Services;
@@ -91,12 +93,40 @@ namespace Einsatzueberwachung.Domain.Models
 
         // === GPS-Tracks ===
         public List<TeamTrackSnapshot> TrackSnapshots { get; set; } = new();
+        public List<AuditLogEntry> AuditLogEntries { get; set; } = new();
 
         /// <summary>
         /// Abgeschlossene Suchen (gruppiert). Max. 1 Hund- + 1 Mensch-Track pro Suche.
         /// Kann null sein bei alten archivierten Einsätzen – Fallback auf <see cref="TrackSnapshots"/>.
         /// </summary>
         public List<CompletedSearch>? CompletedSearches { get; set; }
+
+        // === Gebäude-Lagekarte & Clearance-Tracking (#108) ===
+        public Guid GebaeudeStorageId { get; set; }
+        public List<GebaeudeObjekt> GebaeudeObjekte { get; set; } = new();
+        public List<GebaeudeEtage> GebaeudeEtagen { get; set; } = new();
+        public List<GebaeudeMarker> GebaeudeMarker { get; set; } = new();
+
+        [JsonPropertyName("GebaeudeProtokoll")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<GebaeudeAuditEntry>? LegacyGebaeudeProtokoll
+        {
+            get => null;
+            set
+            {
+                if (value is null)
+                    return;
+
+                AuditLogEntries ??= new List<AuditLogEntry>();
+                var existingIds = AuditLogEntries.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
+                foreach (var legacyEntry in value)
+                {
+                    var migrated = GebaeudeAuditMigration.ToAuditLogEntry(legacyEntry);
+                    if (existingIds.Add(migrated.Id))
+                        AuditLogEntries.Add(migrated);
+                }
+            }
+        }
 
         /// <summary>Nach Loeschfrist entfernte Datenarten (Loeschfristen.Laufwege usw.) mit Zeitpunkt (#151)</summary>
         public Dictionary<string, DateTime>? Geloescht { get; set; }
@@ -175,7 +205,12 @@ namespace Einsatzueberwachung.Domain.Models
                 ElwPosition = data.ElwPosition,
                 MapMarkers = data.MapMarkers?.ToList() ?? new List<MapMarker>(),
                 TrackSnapshots = data.TrackSnapshots?.ToList() ?? new(),
-                CompletedSearches = data.CompletedSearches?.ToList() ?? new()
+                CompletedSearches = data.CompletedSearches?.ToList() ?? new(),
+                AuditLogEntries = data.AuditLogEntries?.ToList() ?? new(),
+                GebaeudeStorageId = data.GebaeudeStorageId,
+                GebaeudeObjekte = data.GebaeudeObjekte?.ToList() ?? new(),
+                GebaeudeEtagen = data.GebaeudeEtagen?.ToList() ?? new(),
+                GebaeudeMarker = data.GebaeudeMarker?.Select(m => m.Clone()).ToList() ?? new()
             };
 
             var personalNamen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -243,8 +243,17 @@ namespace Einsatzueberwachung.Domain.Services
                 return Task.CompletedTask;
 
             _currentEinsatz.Vermisste.Remove(entry);
+            var markerLinksChanged = false;
+            foreach (var marker in _currentEinsatz.GebaeudeMarker ?? [])
+            {
+                if (marker.VermissteIds?.Remove(id) == true)
+                    markerLinksChanged = true;
+            }
+
             VermisstenInfoChanged?.Invoke();
             VermisstenRemoved?.Invoke(id);
+            if (markerLinksChanged)
+                GebaeudeChanged?.Invoke();
             EinsatzChanged?.Invoke();
             return Task.CompletedTask;
         }

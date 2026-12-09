@@ -23,6 +23,7 @@ namespace Einsatzueberwachung.Server.Services
             _einsatzService.TeamUpdated += OnTeamUpdated;
             _einsatzService.NoteAdded += OnNoteAdded;
             _einsatzService.TeamWarningTriggered += OnTeamWarning;
+            _einsatzService.GebaeudeAuditAdded += OnGebaeudeAuditAdded;
             return Task.CompletedTask;
         }
 
@@ -34,6 +35,7 @@ namespace Einsatzueberwachung.Server.Services
             _einsatzService.TeamUpdated -= OnTeamUpdated;
             _einsatzService.NoteAdded -= OnNoteAdded;
             _einsatzService.TeamWarningTriggered -= OnTeamWarning;
+            _einsatzService.GebaeudeAuditAdded -= OnGebaeudeAuditAdded;
             return Task.CompletedTask;
         }
 
@@ -72,6 +74,11 @@ namespace Einsatzueberwachung.Server.Services
         {
             string stufe = isSecond ? "2. Warnung (kritisch)" : "1. Warnung";
             _auditLog.Log("Timer-Warnung", $"{stufe} — Laufzeit: {team.ElapsedTime:hh\\:mm\\:ss}", team.TeamName);
+        }
+
+        private void OnGebaeudeAuditAdded(GebaeudeAuditEntry entry)
+        {
+            _auditLog.Log(GebaeudeAuditMigration.ToAuditLogEntry(entry));
         }
 
         private static string GetTeamTyp(Team team)

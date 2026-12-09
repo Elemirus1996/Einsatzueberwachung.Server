@@ -1,0 +1,165 @@
+@* Taktisches Stempel-Werkzeug, Team-Vorauswahl und Layer-Filter (Abschnitt 3 & 5.2) *@
+
+<aside class="gb-toolbar" aria-label="Taktische Stempel und Kartenfilter">
+    <button type="button"
+            class="gb-stamp-btn gb-stamp-select @(ActiveStamp is null ? "is-active" : "")"
+            title="Auswählen & Verschieben (Esc)"
+            aria-pressed="@(ActiveStamp is null ? "true" : "false")"
+            @onclick="() => OnSelectStamp.InvokeAsync(null)">
+        <i class="bi bi-cursor-fill" aria-hidden="true"></i>
+        <span>Auswahl</span>
+    </button>
+
+    @* Clearance *@
+    <div class="gb-tool-group gb-tool-group-clearance" role="group" aria-label="Clearance-Stempel">
+        <span class="gb-tool-group-title" aria-hidden="true">Clearance</span>
+        <div class="gb-stamp-grid">
+            @foreach (var typ in new[] { GebaeudeMarkerTyp.InAbsuche, GebaeudeMarkerTyp.AbgesuchtFrei, GebaeudeMarkerTyp.Gesperrt, GebaeudeMarkerTyp.NachsucheErforderlich })
+            {
+                var isAct = ActiveStamp == typ;
+                <button type="button"
+                        class="gb-stamp-btn gb-stamp-@typ.ToString().ToLowerInvariant() @(isAct ? "is-active" : "")"
+                        title="@typ.GetDisplayName() — @typ.GetBeschreibung()"
+                        aria-pressed="@isAct.ToString().ToLowerInvariant()"
+                        disabled="@(!HasActivePlan)"
+                        @onclick="() => ToggleStampAsync(typ)">
+                    <span class="gb-stamp-chip">@typ.GetKurzSymbol()</span>
+                    <span class="gb-stamp-label">@KurzLabel(typ)</span>
+                </button>
+            }
+        </div>
+    </div>
+
+    @* Personen und Funde *@
+    <div class="gb-tool-group gb-tool-group-people" role="group" aria-label="Personen- und Fundmarker">
+        <span class="gb-tool-group-title" aria-hidden="true">Personen &amp; Funde</span>
+        <div class="gb-stamp-grid">
+            @foreach (var typ in new[] { GebaeudeMarkerTyp.Lebendfund, GebaeudeMarkerTyp.Totfund, GebaeudeMarkerTyp.SpurGegenstand })
+            {
+                var isAct = ActiveStamp == typ;
+                <button type="button"
+                        class="gb-stamp-btn gb-stamp-@typ.ToString().ToLowerInvariant() @(isAct ? "is-active" : "")"
+                        title="@typ.GetDisplayName() — @typ.GetBeschreibung()"
+                        aria-pressed="@isAct.ToString().ToLowerInvariant()"
+                        disabled="@(!HasActivePlan)"
+                        @onclick="() => ToggleStampAsync(typ)">
+                    <span class="gb-stamp-chip">@typ.GetKurzSymbol()</span>
+                    <span class="gb-stamp-label">@KurzLabel(typ)</span>
+                </button>
+            }
+        </div>
+    </div>
+
+    @* Kynologie und Gefahren *@
+    <div class="gb-tool-group gb-tool-group-other" role="group" aria-label="Kynologische Marker und Gefahren">
+        <span class="gb-tool-group-title" aria-hidden="true">Weitere</span>
+        <div class="gb-stamp-grid">
+            @foreach (var typ in new[] { GebaeudeMarkerTyp.K9Anzeige, GebaeudeMarkerTyp.WitterungLuftzug, GebaeudeMarkerTyp.AkuteGefahr })
+            {
+                var isAct = ActiveStamp == typ;
+                <button type="button"
+                        class="gb-stamp-btn gb-stamp-@typ.ToString().ToLowerInvariant() @(isAct ? "is-active" : "")"
+                        title="@typ.GetDisplayName() — @typ.GetBeschreibung()"
+                        aria-pressed="@isAct.ToString().ToLowerInvariant()"
+                        disabled="@(!HasActivePlan)"
+                        @onclick="() => ToggleStampAsync(typ)">
+                    <span class="gb-stamp-chip">@typ.GetKurzSymbol()</span>
+                    <span class="gb-stamp-label">@KurzLabel(typ)</span>
+                </button>
+            }
+        </div>
+    </div>
+
+    @* Vorauswahl des Teams und Kartenoptionen *@
+    <div class="gb-tool-controls">
+        <div class="gb-tool-control gb-team-preset">
+            <label class="gb-tool-control-label" for="gb-default-team-input">Trupp für neue Stempel</label>
+            <input id="gb-default-team-input"
+                   type="text"
+                   list="gb-teams-datalist"
+                   class="form-control form-control-sm gb-team-input"
+                   placeholder="Optional auswählen"
+                   value="@DefaultTeamName"
+                   @oninput="e => OnDefaultTeamChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            <datalist id="gb-teams-datalist">
+                @foreach (var team in Teams)
+                {
+                    <option value="@team.TeamName"></option>
+                }
+            </datalist>
+        </div>
+
+        <div class="gb-tool-control">
+            <label class="gb-tool-control-label" for="gb-layer-filter">Sichtbare Ebene</label>
+            <select id="gb-layer-filter"
+                    class="form-select form-select-sm gb-filter-select"
+                    value="@ActiveFilter"
+                    @onchange="OnFilterSelectChanged">
+                @foreach (var f in Enum.GetValues<GebaeudeLayerFilter>())
+                {
+                    <option value="@f">@f.GetDisplayName()</option>
+                }
+            </select>
+        </div>
+
+        <div class="gb-tool-actions" role="group" aria-label="Kartenaktionen">
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary gb-icon-btn"
+                    title="@(DragEnabled ? "Verschieben per Drag-and-Drop aktiv (klicken zum Sperren)" : "Positionen gesperrt (klicken zum Entsperren)")"
+                    aria-label="@(DragEnabled ? "Marker-Verschieben sperren" : "Marker-Verschieben entsperren")"
+                    aria-pressed="@(!DragEnabled ? "true" : "false")"
+                    @onclick="() => OnToggleDrag.InvokeAsync()">
+                <i class="bi @(DragEnabled ? "bi-arrows-move" : "bi-lock-fill")" aria-hidden="true"></i>
+            </button>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary gb-icon-btn"
+                    title="Gesamten Plan einpassen"
+                    aria-label="Gesamten Plan einpassen"
+                    disabled="@(!HasActivePlan)"
+                    @onclick="() => OnFitPlan.InvokeAsync()">
+                <i class="bi bi-fullscreen" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+</aside>
+
+@code {
+    [Parameter] public GebaeudeMarkerTyp? ActiveStamp { get; set; }
+    [Parameter] public GebaeudeLayerFilter ActiveFilter { get; set; } = GebaeudeLayerFilter.Alle;
+    [Parameter] public bool HasActivePlan { get; set; }
+    [Parameter] public bool DragEnabled { get; set; } = true;
+    [Parameter] public string DefaultTeamName { get; set; } = string.Empty;
+    [Parameter] public IReadOnlyList<Team> Teams { get; set; } = Array.Empty<Team>();
+
+    [Parameter] public EventCallback<GebaeudeMarkerTyp?> OnSelectStamp { get; set; }
+    [Parameter] public EventCallback<GebaeudeLayerFilter> OnFilterChanged { get; set; }
+    [Parameter] public EventCallback<string> OnDefaultTeamChanged { get; set; }
+    [Parameter] public EventCallback OnToggleDrag { get; set; }
+    [Parameter] public EventCallback OnFitPlan { get; set; }
+
+    private Task ToggleStampAsync(GebaeudeMarkerTyp typ) =>
+        OnSelectStamp.InvokeAsync(ActiveStamp == typ ? null : typ);
+
+    private Task OnFilterSelectChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<GebaeudeLayerFilter>(e.Value?.ToString(), out var filter))
+            return OnFilterChanged.InvokeAsync(filter);
+        return Task.CompletedTask;
+    }
+
+    private static string KurzLabel(GebaeudeMarkerTyp typ) => typ switch
+    {
+        GebaeudeMarkerTyp.InAbsuche => "In Absuche",
+        GebaeudeMarkerTyp.AbgesuchtFrei => "Frei (X)",
+        GebaeudeMarkerTyp.Gesperrt => "Gesperrt",
+        GebaeudeMarkerTyp.NachsucheErforderlich => "Nachsuche",
+        GebaeudeMarkerTyp.Lebendfund => "Lebend",
+        GebaeudeMarkerTyp.Totfund => "Totfund",
+        GebaeudeMarkerTyp.SpurGegenstand => "Spur",
+        GebaeudeMarkerTyp.K9Anzeige => "K9",
+        GebaeudeMarkerTyp.WitterungLuftzug => "Luftzug",
+        GebaeudeMarkerTyp.AkuteGefahr => "Gefahr",
+        _ => typ.GetDisplayName()
+    };
+}

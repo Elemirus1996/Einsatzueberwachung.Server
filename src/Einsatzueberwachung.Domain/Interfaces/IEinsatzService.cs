@@ -32,6 +32,8 @@ namespace Einsatzueberwachung.Domain.Interfaces
         event Action<Guid>? TruemmerKarteRemoved;
         event Action<TruemmerArea>? TruemmerAreaUpserted;
         event Action<Guid>? TruemmerAreaRemoved;
+        event Action? GebaeudeChanged;
+        event Action<GebaeudeAuditEntry>? GebaeudeAuditAdded;
         event Action? ElNotizAdded;
         event Action<string, string, TeamPhoneLocation>? TeamPhoneLocationChanged;
         /// <summary>Handy-Position eines Teams ist nicht mehr live (Suche beendet) – Markierung entfernen</summary>
@@ -160,6 +162,27 @@ namespace Einsatzueberwachung.Domain.Interfaces
         Task RemoveTruemmerKarteAsync(Guid id);
         Task UpsertTruemmerAreaAsync(TruemmerArea area);
         Task RemoveTruemmerAreaAsync(Guid id);
+
+        // Gebäude-Lagekarte & Clearance-Tracking (#108)
+        Task<GebaeudeObjekt> EnsureDefaultGebaeudeObjektAsync(string bediener = "Einsatzleitung");
+        Task<GebaeudeObjekt> AddGebaeudeObjektAsync(string name, string bediener = "Einsatzleitung");
+        Task<GebaeudeObjekt?> UpdateGebaeudeObjektAsync(Guid objektId, string name, string bediener = "Einsatzleitung");
+        Task<bool> RemoveGebaeudeObjektAsync(Guid objektId, string bediener = "Einsatzleitung");
+        Task<GebaeudeEtage> AddGebaeudeEtageAsync(Guid objektId, string name, int? sortIndex = null, string bediener = "Einsatzleitung");
+        Task<GebaeudeEtage?> UpdateGebaeudeEtageAsync(Guid etageId, string name, int sortIndex, string bediener = "Einsatzleitung");
+        Task<GebaeudeEtage?> SetGebaeudeEtagePlanAsync(Guid etageId, string relativePath, int widthPx, int heightPx, string? originalFileName, string bediener = "Einsatzleitung");
+        Task<bool> TransformGebaeudeEtageMarkerAsync(Guid etageId, int quarterTurnsClockwise, double cropLeftPercent, double cropTopPercent, double cropWidthPercent, double cropHeightPercent, string bediener = "Einsatzleitung");
+        Task<bool> RemoveGebaeudeEtageAsync(Guid etageId, string bediener = "Einsatzleitung");
+        Task<GebaeudeMarker> PlaceGebaeudeMarkerAsync(GebaeudeMarker entwurf, string bediener = "Einsatzleitung");
+        Task<GebaeudeMarker?> ConvertGebaeudeMarkerStatusAsync(Guid markerId, GebaeudeMarkerTyp zielTyp, string? sperrgrund = null, string? bemerkung = null, string? assignedTeamId = null, string? assignedTeamName = null, string bediener = "Einsatzleitung");
+        Task<GebaeudeMarker?> MoveGebaeudeMarkerAsync(Guid markerId, double xPercent, double yPercent, string bediener = "Einsatzleitung");
+        Task<GebaeudeMarker?> UpdateGebaeudeMarkerDetailsAsync(GebaeudeMarker aktualisiert, string bediener = "Einsatzleitung");
+        Task<GebaeudeMarkerFoto?> AddGebaeudeMarkerFotoAsync(Guid markerId, GebaeudeMarkerFoto foto, string bediener = "Einsatzleitung");
+        Task<GebaeudeMarkerFoto?> RemoveGebaeudeMarkerFotoAsync(Guid markerId, Guid fotoId, string bediener = "Einsatzleitung");
+        Task<bool> RemoveGebaeudeMarkerAsync(Guid markerId, string? stornoGrund = null, string bediener = "Einsatzleitung");
+        Task MergeGebaeudePacketAsync(Models.Merge.EinsatzExportPacket packet, IReadOnlyDictionary<string, string>? teamIdRemapping, Models.Merge.MergeHistoryEntry historyEntry);
+        Task RevertGebaeudeMergeAsync(Models.Merge.MergeHistoryEntry historyEntry);
+
         Task AddElNotizAsync(string text, string prefix = "");
         Task DeleteElNotizAsync(string notizId);
 

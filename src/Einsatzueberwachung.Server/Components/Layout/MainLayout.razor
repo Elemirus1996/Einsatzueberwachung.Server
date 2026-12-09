@@ -136,7 +136,7 @@
                                             @onclick="() => _szenarioMenuOpen = false"
                                             aria-label="Szenario-Menü schließen"></button>
                                     <ul class="monitor-szenario-menu">
-                                        @foreach (var sz in new[] { EinsatzSzenarioType.Mantrailer, EinsatzSzenarioType.Flaeche, EinsatzSzenarioType.Truemmer, EinsatzSzenarioType.Sonstige })
+                                        @foreach (var sz in EinsatzSzenarioTypeExtensions.AuswaehlbareSzenarien)
                                         {
                                             <li>
                                                 <button class="monitor-szenario-item @(EinsatzService.CurrentEinsatz.Szenario == sz ? "active" : "")"

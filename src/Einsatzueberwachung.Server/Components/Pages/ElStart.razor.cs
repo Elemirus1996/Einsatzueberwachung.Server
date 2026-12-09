@@ -25,7 +25,7 @@ public partial class ElStart : IDisposable
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     private static readonly EinsatzSzenarioType[] Szenarien =
-        [EinsatzSzenarioType.Mantrailer, EinsatzSzenarioType.Flaeche, EinsatzSzenarioType.Truemmer, EinsatzSzenarioType.Sonstige];
+        EinsatzSzenarioTypeExtensions.AuswaehlbareSzenarien;
 
     private readonly EinsatzData _model = new() { AnzahlTeams = 1, IstEinsatz = true };
     private List<PersonalEntry> _personal = [];

@@ -50,6 +50,20 @@ public static class HilfeContent
                 "GPS-Track ansehen: Tab 'GPS'"
             }),
 
+        ["/gebaeude"] = new(
+            "Gebäude-Lagekarte (Clearance-Tracking)",
+            "Etagenweise Gebäudesuche nach dem Stempel-Prinzip (Click-to-Stamp) für komplexe Liegenschaften und Trümmerstrukturen. Pro Objekt können beliebig viele Etagen angelegt und mit Lageplänen (PDF inkl. Seitenauswahl, PNG, JPEG, SVG) versehen, in 90°-Schritten gedreht und zugeschnitten werden. Taktische Stempel dokumentieren Räume in Absuche (/), freigegebene Räume (X), Sperrungen, Gefahrenstellen (!), K9-Anzeigen sowie Lebend- und Totfunde in Echtzeit.",
+            new[]
+            {
+                "Sichtbar bei Szenario 'Gebäudesuche' und 'Trümmersuche'",
+                "Etage anlegen & Plan hochladen: Links in der Etagenleiste '+ Etage' -> 'Plan hochladen' (bei mehrseitigen PDFs Seite auswählen, drehen/zuschneiden)",
+                "Stempel setzen: Oben in der Werkzeugleiste Symbol wählen -> auf den Lageplan klicken (Esc beendet den Platzierungsmodus)",
+                "Schnell-Konvertierung: Klick auf vorhandenen Schrägstrich (/) wandelt ihn direkt in grünes X (Frei) oder rotes X (Gesperrt) um",
+                "Marker per Drag-and-Drop verschieben; den Schrägstrich (/) anklicken, um ihn schnell umzuwandeln",
+                "Rechtsklick auf einen Marker öffnet das Kontextmenü zum Fotohochladen oder Stornieren",
+                "Übergabe-PDF: Gebäudeanhang mit Legende und Räumungsbericht im Einsatzbericht oder Archiv erzeugen"
+            }),
+
         ["/truemmer"] = new(
             "Trümmer-Lagekarte",
             "Pixel-basierte Lagekarte für Trümmer-Szenarien. Ein Drohnenfoto wird als Hintergrund hochgeladen, Suchbereiche werden als Polygone direkt auf dem Bild eingezeichnet. Diese Seite ist nur aktiv, wenn das Szenario 'Trümmer' gewählt wurde. Mehrere Karten pro Einsatz sind möglich.",
