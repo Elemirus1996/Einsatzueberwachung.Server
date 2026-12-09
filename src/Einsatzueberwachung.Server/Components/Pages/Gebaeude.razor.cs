@@ -3,6 +3,7 @@ using Einsatzueberwachung.Domain.Models;
 using Einsatzueberwachung.Domain.Models.Enums;
 using Einsatzueberwachung.Server.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 
 namespace Einsatzueberwachung.Server.Components.Pages;
@@ -36,6 +37,7 @@ public partial class Gebaeude : IAsyncDisposable
     private GebaeudeLayerFilter _activeFilter = GebaeudeLayerFilter.Alle;
     private bool _dragEnabled = true;
     private string _defaultTeamName = string.Empty;
+    private int _markerPhotoInputVersion;
 
     private Guid? _selectedMarkerId;
 
@@ -477,6 +479,51 @@ public partial class Gebaeude : IAsyncDisposable
     }
 
     // === Marker-Aktionen ===
+
+    private async Task OnMarkerPhotoSelectedAsync(InputFileChangeEventArgs args)
+    {
+        if (_floatingMenuMarker is null)
+        {
+            ShowStatus("Kein Marker für den Foto-Upload ausgewählt.", isError: true);
+            return;
+        }
+
+        var markerId = _floatingMenuMarker.Id;
+        var file = args.File;
+        try
+        {
+            await using var stream = file.OpenReadStream(GebaeudeMedienSpeicher.MaxFotoBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+
+            var (_, error) = await MedienSpeicher.SpeichereMarkerFotoAsync(
+                markerId,
+                buffer.ToArray(),
+                file.Name,
+                bediener: CurrentBediener);
+
+            if (error is not null)
+            {
+                ShowStatus(error, isError: true);
+                return;
+            }
+
+            ReloadSnapshot();
+            _floatingMenuMarker = _alleMarker.FirstOrDefault(marker => marker.Id == markerId);
+            await SyncMapAsync();
+            ShowStatus("Foto zum Marker hinzugefügt.", isError: false);
+        }
+        catch (IOException)
+        {
+            ShowStatus(
+                $"Foto konnte nicht gelesen werden oder ist größer als {GebaeudeMedienSpeicher.MaxFotoBytes / (1024 * 1024)} MB.",
+                isError: true);
+        }
+        finally
+        {
+            _markerPhotoInputVersion++;
+        }
+    }
 
     private async Task QuickConvertAsync(Guid markerId, GebaeudeMarkerTyp zielTyp)
     {

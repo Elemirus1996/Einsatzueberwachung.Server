@@ -245,7 +245,7 @@
                                 }
                                 else if (panel.PanelId == KnownPanels.Suchgebiete)
                                 {
-                                    var isGebaeudeSzenario = EinsatzService.CurrentEinsatz.Szenario == EinsatzSzenarioType.Gebaeude;
+                                    var isGebaeudeSzenario = EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte();
                                     <a class="dashboard-panel-title-popout"
                                        href="@(isGebaeudeSzenario ? "/gebaeude" : "/einsatz-karte")"
                                        aria-label="@(isGebaeudeSzenario ? "Gebäude-Lagekarte öffnen" : "Suchgebiete auf der Karte öffnen")"

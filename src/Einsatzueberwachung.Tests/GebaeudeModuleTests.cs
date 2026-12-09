@@ -37,6 +37,28 @@ public class GebaeudeModuleTests
     }
 
     [Fact]
+    public void AuditLogClear_BewahrtUnveraenderbareGebaeudeEintraege()
+    {
+        var einsatz = new EinsatzService();
+        einsatz.CurrentEinsatz.AuditLogEntries =
+        [
+            new AuditLogEntry { Aktion = "Gebäude · Marker gesetzt", Kategorie = AuditLogKategorie.Gebaeude },
+            new AuditLogEntry { Aktion = "Team gestartet", Kategorie = AuditLogKategorie.Team }
+        ];
+        var auditLog = new AuditLogService(einsatz);
+        var buildingEntryId = einsatz.CurrentEinsatz.AuditLogEntries[0].Id;
+
+        auditLog.Clear();
+
+        var remaining = Assert.Single(auditLog.Entries);
+        Assert.Equal(buildingEntryId, remaining.Id);
+        Assert.Equal(AuditLogKategorie.Gebaeude, remaining.Kategorie);
+
+        auditLog.Clear();
+        Assert.Single(auditLog.Entries);
+    }
+
+    [Fact]
     public async Task MarkerLifecycle_ClearanceUndPflichtSperrgrund_LandetImGemeinsamenAuditLog()
     {
         var svc = new EinsatzService();
@@ -293,9 +315,11 @@ public class GebaeudeModuleTests
             await relay.StopAsync(CancellationToken.None);
         }
 
-        var logEntry = Assert.Single(auditLog.Entries, entry => entry.Aktion == "Gebäude-Lagekarte");
-        Assert.Contains("L-1", logEntry.Details);
-        Assert.DoesNotContain("Max Beispiel", logEntry.Details);
+        var buildingEntries = auditLog.Entries
+            .Where(entry => entry.Aktion == "Gebäude-Lagekarte")
+            .ToList();
+        Assert.Contains(buildingEntries, entry => entry.Details.Contains("L-1", StringComparison.Ordinal));
+        Assert.All(buildingEntries, entry => Assert.DoesNotContain("Max Beispiel", entry.Details));
     }
 
     [Fact]
@@ -422,6 +446,60 @@ public class GebaeudeModuleTests
         Assert.Empty(archived.GebaeudeMarker);
         Assert.DoesNotContain(archived.AuditLogEntries, entry =>
             entry.Kategorie is AuditLogKategorie.Notiz or AuditLogKategorie.Gebaeude);
+    }
+
+    [Fact]
+    public void NotizenRetention_LoeschtGebaeudeplaeneUndEntferntVerweise()
+    {
+        var storageId = Guid.NewGuid().ToString("N");
+        var storageRoot = Path.Combine(AppPathResolver.GetGebaeudeDirectory(), storageId);
+        var planPath = Path.Combine(storageRoot, "plans", "plan.png");
+        var fotoPath = Path.Combine(storageRoot, "fotos", "foto.jpg");
+        var planRelativePath = Path.Combine("gebaeude", storageId, "plans", "plan.png").Replace('\\', '/');
+        var fotoRelativePath = Path.Combine("gebaeude", storageId, "fotos", "foto.jpg").Replace('\\', '/');
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(planPath)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(fotoPath)!);
+            File.WriteAllBytes(planPath, [1]);
+            File.WriteAllBytes(fotoPath, [1]);
+
+            var etage = new GebaeudeEtage
+            {
+                PlanImageRelativePath = planRelativePath,
+                PlanWidthPx = 100,
+                PlanHeightPx = 100,
+                OriginalFileName = "lageplan.png",
+                PlanUploadedAt = DateTime.UtcNow
+            };
+            var archiviert = new ArchivedEinsatz
+            {
+                GebaeudeEtagen = [etage],
+                GebaeudeMarker =
+                [
+                    new GebaeudeMarker
+                    {
+                        Fotos = [new GebaeudeMarkerFoto { ImageRelativePath = fotoRelativePath }]
+                    }
+                ]
+            };
+
+            Loeschfristen.Anwenden(archiviert, [Loeschfristen.Notizen], DateTime.UtcNow);
+
+            Assert.False(File.Exists(planPath));
+            Assert.False(File.Exists(fotoPath));
+            Assert.Null(etage.PlanImageRelativePath);
+            Assert.Equal(0, etage.PlanWidthPx);
+            Assert.Equal(0, etage.PlanHeightPx);
+            Assert.Null(etage.OriginalFileName);
+            Assert.Null(etage.PlanUploadedAt);
+        }
+        finally
+        {
+            if (Directory.Exists(storageRoot))
+                Directory.Delete(storageRoot, recursive: true);
+        }
     }
 
     [Fact]

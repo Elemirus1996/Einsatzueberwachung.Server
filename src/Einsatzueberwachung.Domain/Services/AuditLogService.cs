@@ -83,10 +83,16 @@ namespace Einsatzueberwachung.Domain.Services
         {
             lock (_lock)
             {
-                if (GetCurrentEntriesUnsafe().Count == 0)
+                var entries = GetCurrentEntriesUnsafe();
+                var entriesToClear = entries
+                    .Where(entry => entry.Kategorie != AuditLogKategorie.Gebaeude)
+                    .ToList();
+                if (entriesToClear.Count == 0)
                     return;
 
-                _einsatzService.CurrentEinsatz.AuditLogEntries = new List<AuditLogEntry>();
+                _einsatzService.CurrentEinsatz.AuditLogEntries = entries
+                    .Where(entry => entry.Kategorie == AuditLogKategorie.Gebaeude)
+                    .ToList();
             }
 
             Changed?.Invoke();

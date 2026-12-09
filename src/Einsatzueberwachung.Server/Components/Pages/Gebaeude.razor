@@ -136,6 +136,15 @@
                             <span class="monitor-text-caption">@_floatingMenuMarker.Typ.GetDisplayName()</span>
                         </div>
 
+                        <label class="gb-floating-btn" role="menuitem" for="gb-marker-photo-upload">
+                            <i class="bi bi-camera me-2" aria-hidden="true"></i>Foto hinzufügen
+                        </label>
+                        <InputFile id="gb-marker-photo-upload"
+                                   @key="_markerPhotoInputVersion"
+                                   class="visually-hidden"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   OnChange="OnMarkerPhotoSelectedAsync" />
+
                         @if (_floatingMenuMarker.Typ.GetKategorie() == GebaeudeMarkerKategorie.Clearance)
                         {
                             @if (_floatingMenuMarker.Typ != GebaeudeMarkerTyp.AbgesuchtFrei)

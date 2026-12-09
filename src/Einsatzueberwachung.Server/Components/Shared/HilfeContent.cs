@@ -59,8 +59,9 @@ public static class HilfeContent
                 "Etage anlegen & Plan hochladen: Links in der Etagenleiste '+ Etage' -> 'Plan hochladen' (bei mehrseitigen PDFs Seite auswählen, drehen/zuschneiden)",
                 "Stempel setzen: Oben in der Werkzeugleiste Symbol wählen -> auf den Lageplan klicken (Esc beendet den Platzierungsmodus)",
                 "Schnell-Konvertierung: Klick auf vorhandenen Schrägstrich (/) wandelt ihn direkt in grünes X (Frei) oder rotes X (Gesperrt) um",
-                "Korrigieren & Details: Marker per Drag-and-Drop verschieben, anklicken für Details/Fotos oder per Rechtsklick / Entf-Taste stornieren",
-                "Übergabe-PDF: Oben rechts 'PDF-Export' für aktuelle Etage oder Gesamtdokument inkl. Legende und Räumungsbericht"
+                "Marker per Drag-and-Drop verschieben; den Schrägstrich (/) anklicken, um ihn schnell umzuwandeln",
+                "Rechtsklick auf einen Marker öffnet das Kontextmenü zum Fotohochladen oder Stornieren",
+                "Übergabe-PDF: Gebäudeanhang mit Legende und Räumungsbericht im Einsatzbericht oder Archiv erzeugen"
             }),
 
         ["/truemmer"] = new(

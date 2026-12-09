@@ -63,10 +63,18 @@ namespace Einsatzueberwachung.Domain.Services
                         foreach (var team in a.Teams ?? []) team.TrackSnapshots = [];
                         break;
                     case Notizen:
+                        LoescheGebaeudeMedienAufPlatte(a);
                         a.GlobalNotesEntries = [];
                         a.MapMarkers = [];
-                        LoescheGebaeudeFotosAufPlatte(a);
                         a.GebaeudeMarker = [];
+                        foreach (var etage in a.GebaeudeEtagen ?? [])
+                        {
+                            etage.PlanImageRelativePath = null;
+                            etage.PlanWidthPx = 0;
+                            etage.PlanHeightPx = 0;
+                            etage.OriginalFileName = null;
+                            etage.PlanUploadedAt = null;
+                        }
                         a.AuditLogEntries.RemoveAll(entry =>
                             entry.Kategorie is AuditLogKategorie.Notiz or AuditLogKategorie.Gebaeude);
                         break;
@@ -143,30 +151,26 @@ namespace Einsatzueberwachung.Domain.Services
             }
         }
 
-        private static void LoescheGebaeudeFotosAufPlatte(ArchivedEinsatz a)
+        private static void LoescheGebaeudeMedienAufPlatte(ArchivedEinsatz a)
         {
-            if (a.GebaeudeMarker is null || a.GebaeudeMarker.Count == 0)
-                return;
-
             var dataDir = Path.GetFullPath(AppPathResolver.GetDataDirectory());
             var gebaeudeRoot = Path.GetFullPath(AppPathResolver.GetGebaeudeDirectory());
             if (!gebaeudeRoot.EndsWith(Path.DirectorySeparatorChar))
                 gebaeudeRoot += Path.DirectorySeparatorChar;
 
-            foreach (var relPath in a.GebaeudeMarker.SelectMany(m => m.Fotos ?? []).Select(f => f.ImageRelativePath))
+            var relativePaths = (a.GebaeudeEtagen ?? [])
+                .Select(etage => etage.PlanImageRelativePath)
+                .Concat((a.GebaeudeMarker ?? [])
+                    .SelectMany(marker => marker.Fotos ?? [])
+                    .Select(foto => foto.ImageRelativePath));
+
+            foreach (var relPath in relativePaths)
             {
                 if (string.IsNullOrWhiteSpace(relPath)) continue;
-                try
-                {
-                    var norm = relPath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-                    var full = Path.GetFullPath(Path.Combine(dataDir, norm));
-                    if (full.StartsWith(gebaeudeRoot, StringComparison.Ordinal) && File.Exists(full))
-                        File.Delete(full);
-                }
-                catch
-                {
-                    // Ignorieren
-                }
+                var norm = relPath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                var full = Path.GetFullPath(Path.Combine(dataDir, norm));
+                if (full.StartsWith(gebaeudeRoot, StringComparison.Ordinal) && File.Exists(full))
+                    File.Delete(full);
             }
         }
 
