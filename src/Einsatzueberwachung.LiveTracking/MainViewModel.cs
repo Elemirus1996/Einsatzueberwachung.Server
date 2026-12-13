@@ -3,8 +3,12 @@ using CommunityToolkit.Mvvm.Input;
 using Einsatzueberwachung.LiveTracking.Models;
 using Einsatzueberwachung.LiveTracking.Services;
 using System;
+using System.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -26,6 +30,9 @@ namespace Einsatzueberwachung.LiveTracking
 
         [ObservableProperty]
         private bool _isGpsConnected;
+
+        [ObservableProperty]
+        private GarminDetectedDevice? _activeTrackingDevice;
 
         [ObservableProperty]
         private bool _isServerConnected;
@@ -62,6 +69,7 @@ namespace Einsatzueberwachung.LiveTracking
         public string SimulationButtonText => IsSimulationActive ? "Simulation stoppen" : "Simulation starten";
 
         public ObservableCollection<DogTrackInfo> DogTracks { get; } = new();
+        public ObservableCollection<GarminDetectedDevice> OtherGarminDevices { get; } = new();
         public ObservableCollection<string> LogMessages { get; } = new();
 
         public MainViewModel()
@@ -75,6 +83,7 @@ namespace Einsatzueberwachung.LiveTracking
             _gpsService = new GpsUsbService();
             _gpsService.StatusMessageChanged += OnGpsStatusChanged;
             _gpsService.IsConnectedChanged += OnGpsConnectionChanged;
+            _gpsService.DeviceInventoryChanged += OnGarminDeviceInventoryChanged;
             _gpsService.MainDevicePvtUpdated += OnMainDevicePvtUpdated;
             _gpsService.DogDataUpdated += OnDogDataUpdated;
 
@@ -90,6 +99,8 @@ namespace Einsatzueberwachung.LiveTracking
 
         private void OnGpsCheckTimerTick(object? state)
         {
+            _gpsService.RefreshDeviceInventory();
+
             lock (_connectLock)
             {
                 // Skip if a previous attempt is still in flight.
@@ -163,6 +174,49 @@ namespace Einsatzueberwachung.LiveTracking
             }
         }
 
+        [RelayCommand]
+        private void OpenGarminDeviceInExplorer(GarminDetectedDevice? device)
+        {
+            string? path = device?.ExplorerPath;
+            if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+            {
+                const string message = "Das Laufwerk des Garmin-Geräts ist nicht verfügbar.";
+                StatusMessage = message;
+                AddLog(message);
+                return;
+            }
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                UseShellExecute = true
+            };
+            startInfo.ArgumentList.Add(path);
+
+            try
+            {
+                using Process? explorer = Process.Start(startInfo);
+                if (explorer == null)
+                {
+                    const string message = "Der Datei-Explorer konnte nicht gestartet werden.";
+                    StatusMessage = message;
+                    AddLog(message);
+                }
+            }
+            catch (Win32Exception ex)
+            {
+                string message = $"Der Datei-Explorer konnte nicht gestartet werden: {ex.Message}";
+                StatusMessage = message;
+                AddLog(message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                string message = $"Der Datei-Explorer konnte nicht gestartet werden: {ex.Message}";
+                StatusMessage = message;
+                AddLog(message);
+            }
+        }
+
         partial void OnIsServerConnectedChanged(bool value)
         {
             OnPropertyChanged(nameof(ServerConnectButtonText));
@@ -219,6 +273,22 @@ namespace Einsatzueberwachung.LiveTracking
                 IsGpsConnected = connected;
                 AddLog(connected ? "GPS-Gerät verbunden." : "GPS-Gerät getrennt.");
             });
+        }
+
+        private void OnGarminDeviceInventoryChanged(IReadOnlyList<GarminDetectedDevice> devices)
+        {
+            void UpdateInventory()
+            {
+                ActiveTrackingDevice = devices.FirstOrDefault(device => device.IsActive);
+                OtherGarminDevices.Clear();
+                foreach (GarminDetectedDevice device in devices.Where(device => !device.IsActive))
+                    OtherGarminDevices.Add(device);
+            }
+
+            if (Application.Current?.Dispatcher.CheckAccess() == true)
+                UpdateInventory();
+            else
+                Application.Current?.Dispatcher.Invoke(UpdateInventory);
         }
 
         private void OnMainDevicePvtUpdated(PvtDataD800 pvtData)

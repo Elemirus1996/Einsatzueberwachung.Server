@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,6 +12,8 @@ namespace Einsatzueberwachung.LiveTracking
         {
             private readonly GpsUsbDevice _gpsDevice;
             private readonly object _lock = new();
+            private readonly object _inventoryLock = new();
+            private IReadOnlyList<GarminDetectedDevice> _lastDeviceInventory = Array.Empty<GarminDetectedDevice>();
             private CancellationTokenSource? _cts;
             private bool _isProcessing;
 
@@ -24,6 +27,7 @@ namespace Einsatzueberwachung.LiveTracking
             // public event Action<List<TrackedEntityData>>? MultiPersonDataUpdated; // If using packet 0x72
             public event Action<string>? StatusMessageChanged;
             public event Action<bool>? IsConnectedChanged;
+            public event Action<IReadOnlyList<GarminDetectedDevice>>? DeviceInventoryChanged;
 
             public GpsUsbService()
             {
@@ -48,15 +52,52 @@ namespace Einsatzueberwachung.LiveTracking
                 {
                     Application.Current.Dispatcher.Invoke(() =>
                     {
-                        if (usbHeader.PacketType == 0 && usbHeader.ApplicationPacketID == NativeMethods.PID_SESSION_STARTED)
+                        if (usbHeader.PacketType != 0)
+                            return;
+
+                        switch (usbHeader.ApplicationPacketID)
                         {
-                            StatusMessageChanged?.Invoke("USB Session Started with device. Sending Start PVT command...");
-                            // This command should ideally be sent after confirming session started
-                            // and device is ready. GpsUsbDevice can manage this internally.
-                            _gpsDevice.SendStartPvtDataCommand();
+                            case NativeMethods.PID_SESSION_STARTED:
+                                StatusMessageChanged?.Invoke("Garmin-Sitzung gestartet. Geräteidentität wird abgefragt und PVT gestartet...");
+                                _gpsDevice.RequestProductData();
+                                _gpsDevice.SendStartPvtDataCommand();
+                                StatusMessageChanged?.Invoke(_gpsDevice.GetDeviceSummary());
+                                break;
+                            case NativeMethods.PID_PRODUCT_DATA:
+                                StatusMessageChanged?.Invoke(_gpsDevice.GetDeviceSummary());
+                                break;
                         }
                     });
                 });
+            }
+
+            public void RefreshDeviceInventory()
+            {
+                IReadOnlyList<GarminDetectedDevice> devices;
+                bool changed;
+                try
+                {
+                    string? activeInstanceId = IsProcessing ? _gpsDevice.ConnectedDeviceInstanceId : null;
+                    devices = GarminDeviceDiscovery.Discover(
+                        activeInstanceId,
+                        activeInstanceId == null ? null : _gpsDevice.ConnectedDeviceName,
+                        activeInstanceId == null ? null : _gpsDevice.ConnectedDeviceHardwareId);
+                }
+                catch (Win32Exception ex)
+                {
+                    StatusMessageChanged?.Invoke($"Garmin-Geräte konnten nicht erkannt werden (Win32 {ex.NativeErrorCode}).");
+                    return;
+                }
+
+                lock (_inventoryLock)
+                {
+                    changed = !_lastDeviceInventory.SequenceEqual(devices);
+                    if (changed)
+                        _lastDeviceInventory = devices;
+                }
+
+                if (changed)
+                    DeviceInventoryChanged?.Invoke(devices);
             }
 
             public async Task StartAsync()
@@ -82,6 +123,7 @@ namespace Einsatzueberwachung.LiveTracking
 
                     if (connected)
                     {
+                        RefreshDeviceInventory();
                         Application.Current.Dispatcher.Invoke(() => IsConnectedChanged?.Invoke(true));
                         StatusMessageChanged?.Invoke("GPS-Gerät verbunden.");
                         wasConnected = true;
@@ -110,6 +152,7 @@ namespace Einsatzueberwachung.LiveTracking
                         StatusMessageChanged?.Invoke("USB listening stopped.");
                     }
                     lock (_lock) { _isProcessing = false; }
+                    RefreshDeviceInventory();
                 }
             }
 
