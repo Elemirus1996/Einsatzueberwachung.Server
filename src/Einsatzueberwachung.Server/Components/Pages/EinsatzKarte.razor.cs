@@ -19,6 +19,7 @@ public partial class EinsatzKarte
     [Inject] NavigationManager Navigation { get; set; } = default!;
     [Inject] ILogger<EinsatzKarte> Logger { get; set; } = default!;
     [Inject] MissionTopbarService MissionTopbar { get; set; } = default!;
+    [Inject] ILiveTrackingTransferService LiveTrackingTransferService { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "embed")]
     private bool _embedMode { get; set; }
@@ -93,6 +94,10 @@ public partial class EinsatzKarte
     private bool _hasElwPosition = false;
     private bool _sidebarMinimized = false;
     private bool _mobileMapOptionsOpen;
+    private bool _isDisposed;
+    private IReadOnlyList<LiveTrackingTransferDevice> _onlineTransferDevices = Array.Empty<LiveTrackingTransferDevice>();
+    private Guid? _lastTransferJobId;
+    private LiveTrackingTransferJobStatus? _transferStatus;
 
     // Collar-Tracking
     private List<Collar> _collars = new();
@@ -159,6 +164,8 @@ public partial class EinsatzKarte
     protected override async Task OnInitializedAsync()
     {
         EinsatzService.ResourcesChanged += OnResourcesChanged;
+        LiveTrackingTransferService.Changed += OnTransferServiceChanged;
+        RefreshTransferState();
         _searchAreas = EinsatzService.CurrentEinsatz.SearchAreas.ToList();
         foreach (var area in _searchAreas)
         {
@@ -201,6 +208,69 @@ public partial class EinsatzKarte
         }
 
         ConfigureMissionTopbarContent();
+    }
+
+    private void OnTransferServiceChanged()
+    {
+        if (_isDisposed)
+            return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_isDisposed)
+                return;
+
+            LiveTrackingTransferJobStatus? previousStatus = _transferStatus;
+            RefreshTransferState();
+            if (_transferStatus is { } currentStatus &&
+                (previousStatus?.State != currentStatus.State || previousStatus?.Message != currentStatus.Message) &&
+                currentStatus.State is LiveTrackingTransferState.InProgress or
+                    LiveTrackingTransferState.Completed or LiveTrackingTransferState.Failed)
+            {
+                SetSearchMessage($"{currentStatus.DeviceName}: {currentStatus.Message}");
+            }
+            StateHasChanged();
+        });
+    }
+
+    private void RefreshTransferState()
+    {
+        _onlineTransferDevices = LiveTrackingTransferService.GetOnlineDevices();
+        _transferStatus = _lastTransferJobId is { } jobId
+            ? LiveTrackingTransferService.GetStatus(jobId)
+            : null;
+    }
+
+    private Task QueueGpxTransferAsync(GpxTransferPayload payload)
+    {
+        LiveTrackingTransferDevice? device = _onlineTransferDevices.FirstOrDefault(candidate =>
+            candidate.SelectionId == payload.SelectionId && candidate.CanWriteGpx);
+        if (device is null)
+        {
+            SetSearchMessage("Das ausgewählte Garmin-Gerät ist nicht mehr online. Bitte erneut öffnen und ein verfügbares Gerät wählen.");
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            _lastTransferJobId = LiveTrackingTransferService.QueueGpxTransfer(
+                device.ClientId,
+                device.DeviceId,
+                payload.FileName,
+                payload.Content);
+            _transferStatus = LiveTrackingTransferService.GetStatus(_lastTransferJobId.Value);
+            SetSearchMessage($"{device.DisplayName}: GPX-Transfer wartet auf die LiveTracking-App.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetSearchMessage(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            SetSearchMessage($"GPX-Transfer konnte nicht vorbereitet werden: {ex.Message}");
+        }
+
+        return Task.CompletedTask;
     }
 
     private void OnResourcesChanged() => _ = InvokeAsync(StateHasChanged);
@@ -1794,11 +1864,13 @@ public partial class EinsatzKarte
 
     public async ValueTask DisposeAsync()
     {
+        _isDisposed = true;
         _abdeckungTimer?.Dispose();
         try
         {
             MissionTopbar.ClearContent(this);
             EinsatzService.ResourcesChanged -= OnResourcesChanged;
+            LiveTrackingTransferService.Changed -= OnTransferServiceChanged;
             CollarTrackingService.CollarLocationReceived -= OnCollarLocationReceived;
             CollarTrackingService.OutOfBoundsDetected -= OnOutOfBoundsDetected;
             CollarTrackingService.CollarHistoryCleared -= OnCollarHistoryCleared;

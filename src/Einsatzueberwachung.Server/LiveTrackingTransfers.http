@@ -1,0 +1,42 @@
+@baseUrl = https://localhost:7163
+@apiKey = {{liveTrackingApiKey}}
+@clientId = 11111111111111111111111111111111
+@jobId = 00000000-0000-0000-0000-000000000001
+
+### Aktuellen Client und Garmin-Geräte melden
+POST {{baseUrl}}/api/live-tracking/clients/heartbeat
+X-Api-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "clientId": "{{clientId}}",
+  "clientName": "LiveTracking-PC",
+  "devices": [
+    {
+      "deviceId": "556de79e-26f0-53c2-a68c-ee12ff23f164",
+      "displayName": "Garmin-Handgerät",
+      "hardwareId": "VID_091E&PID_2E8D",
+      "modeLabel": "Massenspeicher",
+      "canWriteGpx": true
+    }
+  ]
+}
+
+### Nächsten Auftrag übernehmen (204, falls keiner wartet)
+GET {{baseUrl}}/api/live-tracking/transfers/next?clientId={{clientId}}
+X-Api-Key: {{apiKey}}
+
+### GPX-Inhalt des übernommenen Auftrags laden
+GET {{baseUrl}}/api/live-tracking/transfers/{{jobId}}/content?clientId={{clientId}}
+X-Api-Key: {{apiKey}}
+
+### Transferergebnis melden
+POST {{baseUrl}}/api/live-tracking/transfers/{{jobId}}/complete
+X-Api-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "clientId": "{{clientId}}",
+  "succeeded": true,
+  "message": "Übertragung abgeschlossen: Suchgebiet.gpx"
+}

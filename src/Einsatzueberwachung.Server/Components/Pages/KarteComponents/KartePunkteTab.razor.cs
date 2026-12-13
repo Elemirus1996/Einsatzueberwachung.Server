@@ -25,6 +25,8 @@ public partial class KartePunkteTab
     [Parameter] public EventCallback OnActivateClickToPlace { get; set; }
     [Parameter] public EventCallback OnDeactivateClickToPlace { get; set; }
     [Parameter] public EventCallback OnMarkersChanged { get; set; }
+    [Parameter] public IReadOnlyList<LiveTrackingTransferDevice> TransferDevices { get; set; } = Array.Empty<LiveTrackingTransferDevice>();
+    [Parameter] public EventCallback<GpxTransferPayload> OnTransferGpx { get; set; }
 
     public string InputLabel => _inputMarkerLabel;
 
@@ -472,6 +474,24 @@ public partial class KartePunkteTab
             _markerMessageType = "alert-danger";
             StateHasChanged();
         }
+    }
+
+    private Task TransferMarkerGpx(MapMarker marker, LiveTrackingTransferDevice device)
+    {
+        var dateStamp = Ortszeit.Jetzt.ToString("yyyyMMdd_HHmmss");
+        return OnTransferGpx.InvokeAsync(new GpxTransferPayload(
+            device.SelectionId,
+            GpxBuilder.MarkerFileName(marker, dateStamp),
+            GpxBuilder.BuildMarkerGpx(marker)));
+    }
+
+    private Task TransferAllMarkersGpx(LiveTrackingTransferDevice device)
+    {
+        var dateStamp = Ortszeit.Jetzt.ToString("yyyyMMdd_HHmmss");
+        return OnTransferGpx.InvokeAsync(new GpxTransferPayload(
+            device.SelectionId,
+            $"Punkte_{dateStamp}.gpx",
+            GpxBuilder.BuildMarkersGpx(Markers.OrderBy(marker => marker.CreatedAt))));
     }
 
     private static bool TryParseDecimalInput(string? input, out double result)

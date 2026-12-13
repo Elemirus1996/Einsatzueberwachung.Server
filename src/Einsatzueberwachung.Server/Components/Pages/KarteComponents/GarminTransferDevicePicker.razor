@@ -1,0 +1,73 @@
+@using Einsatzueberwachung.Server.Services
+
+<div class="garmin-transfer-device-picker">
+    <button type="button"
+            class="btn btn-xs btn-link gpx-transfer-menu-trigger"
+            popovertarget="@_menuId"
+            aria-haspopup="true"
+            aria-controls="@_menuId"
+            title="@TriggerTitle"
+            aria-label="@TriggerLabel"
+            @onclick="StopParentAction"
+            @onclick:stopPropagation="true">
+        <i class="bi bi-download" aria-hidden="true"></i>
+    </button>
+
+    <div id="@_menuId" class="garmin-transfer-menu" popover="auto" aria-label="GPX-Aktionen">
+        <button type="button"
+                class="dropdown-item"
+                popovertarget="@_menuId"
+                popovertargetaction="hide"
+                @onclick="OnDownload"
+                @onclick:stopPropagation="true">
+            <i class="bi bi-download me-2" aria-hidden="true"></i>Im Browser herunterladen
+        </button>
+
+        <div class="dropdown-divider" role="separator"></div>
+
+        @if (Devices.Any(device => device.CanWriteGpx))
+        {
+            <ul class="gpx-transfer-device-list" aria-label="Verfügbare Garmin-Geräte">
+                @foreach (LiveTrackingTransferDevice device in Devices.Where(device => device.CanWriteGpx))
+                {
+                    <li class="gpx-transfer-device-item">
+                        <button type="button"
+                                class="gpx-transfer-device-option"
+                                disabled="@(!CanTransfer)"
+                                popovertarget="@_menuId"
+                                popovertargetaction="hide"
+                                title="@GetDeviceActionLabel(device)"
+                                aria-label="@($"{GetDeviceActionLabel(device)} über {device.ClientName}")"
+                                @onclick="() => OnTransferGpx.InvokeAsync(device)"
+                                @onclick:stopPropagation="true">
+                            <span>@GetDeviceActionLabel(device)</span>
+                            <small>Verbunden über @device.ClientName</small>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <span class="dropdown-item-text small text-muted">Kein Garmin-Massenspeicher online</span>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly string _menuId = $"garmin-gpx-menu-{Guid.NewGuid():N}";
+
+    [Parameter] public IReadOnlyList<LiveTrackingTransferDevice> Devices { get; set; } = Array.Empty<LiveTrackingTransferDevice>();
+    [Parameter] public bool CanTransfer { get; set; } = true;
+    [Parameter] public string TriggerTitle { get; set; } = "GPX herunterladen oder an Garmin senden";
+    [Parameter] public string TriggerLabel { get; set; } = "GPX-Aktionen";
+    [Parameter] public EventCallback OnDownload { get; set; }
+    [Parameter] public EventCallback<LiveTrackingTransferDevice> OnTransferGpx { get; set; }
+
+    private static Task StopParentAction() => Task.CompletedTask;
+
+    private static string GetDeviceActionLabel(LiveTrackingTransferDevice device) =>
+        string.IsNullOrWhiteSpace(device.HardwareId)
+            ? $"An {device.DisplayName} senden"
+            : $"An {device.DisplayName} ({device.HardwareId}) senden";
+}

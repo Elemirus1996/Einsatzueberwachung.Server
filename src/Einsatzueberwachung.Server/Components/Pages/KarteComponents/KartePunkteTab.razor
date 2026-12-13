@@ -10,9 +10,11 @@
         </button>
         @if (Markers.Any())
         {
-            <button class="btn btn-xs btn-link p-0" @onclick="DownloadAllMarkersGpx" title="Alle als GPX exportieren">
-                <i class="bi bi-download"></i>
-            </button>
+            <GarminTransferDevicePicker Devices="TransferDevices"
+                                        TriggerTitle="GPX-Aktionen für alle Punkte"
+                                        TriggerLabel="GPX-Aktionen für alle Punkte"
+                                        OnDownload="DownloadAllMarkersGpx"
+                                        OnTransferGpx="TransferAllMarkersGpx" />
         }
         <button class="btn btn-xs tab-toggle-btn @(_inputOpen ? "is-active" : "btn-primary")"
                 @onclick="ToggleInputPanel"
@@ -147,9 +149,11 @@
                         <button class="btn btn-xs btn-link" @onclick:stopPropagation="true" @onclick="() => StartEditMarker(marker)" title="Bearbeiten">
                             <i class="bi bi-pencil"></i>
                         </button>
-                        <button class="btn btn-xs btn-link" @onclick:stopPropagation="true" @onclick="() => DownloadMarkerGpx(marker)" title="GPX">
-                            <i class="bi bi-download"></i>
-                        </button>
+                        <GarminTransferDevicePicker Devices="TransferDevices"
+                                                    TriggerTitle="GPX-Aktionen"
+                                                    TriggerLabel="@($"GPX-Aktionen für {marker.Label}")"
+                                                    OnDownload="() => DownloadMarkerGpx(marker)"
+                                                    OnTransferGpx="device => TransferMarkerGpx(marker, device)" />
                         <button class="btn btn-xs btn-link text-secondary" @onclick:stopPropagation="true" @onclick="() => RemoveMarker(marker)" title="Entfernen">
                             <i class="bi bi-trash"></i>
                         </button>

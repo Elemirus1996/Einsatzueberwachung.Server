@@ -9,13 +9,14 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 
 namespace Einsatzueberwachung.LiveTracking
 {
-    public partial class MainViewModel : ObservableObject, IDisposable
+    public partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         private readonly GpsUsbService _gpsService;
         private readonly ServerApiClient _serverApiClient;
@@ -23,7 +24,13 @@ namespace Einsatzueberwachung.LiveTracking
         private readonly Dictionary<int, DogTrackInfo> _dogTrackMap = new();
         private readonly Timer _gpsCheckTimer;
         private readonly object _connectLock = new();
+        private readonly object _inventorySync = new();
         private Task? _connectTask;
+        private Task? _transferPollingTask;
+        private CancellationTokenSource? _transferPollingCts;
+        private GarminDetectedDevice[] _currentGarminDevices = Array.Empty<GarminDetectedDevice>();
+        private bool _gpsSearchUnavailableLogged;
+        private bool _isDisposed;
 
         [ObservableProperty]
         private string _statusMessage = "Bereit. Warte auf GPS-Gerät...";
@@ -109,7 +116,12 @@ namespace Einsatzueberwachung.LiveTracking
 
                 if (!IsGpsConnected && !_gpsService.IsProcessing)
                 {
-                    AddLog("GPS-Gerät nicht verbunden. Starte Verbindungsversuch...");
+                    if (!_gpsSearchUnavailableLogged)
+                    {
+                        AddLog("GPS-Gerät nicht verbunden. Suche läuft im Hintergrund.");
+                        _gpsSearchUnavailableLogged = true;
+                    }
+
                     _connectTask = TryStartGpsAsync();
                 }
             }
@@ -132,6 +144,7 @@ namespace Einsatzueberwachung.LiveTracking
         {
             if (IsServerConnected)
             {
+                await StopTransferPollingAsync();
                 _serverApiClient.Disconnect();
                 IsServerConnected = false;
                 AddLog("Server-Verbindung getrennt.");
@@ -139,6 +152,7 @@ namespace Einsatzueberwachung.LiveTracking
                 return;
             }
 
+            await StopTransferPollingAsync();
             if (string.IsNullOrWhiteSpace(ServerUrl))
             {
                 StatusMessage = "Bitte den Verbindungscode aus den Einstellungen der Einsatzüberwachung einfügen.";
@@ -171,6 +185,7 @@ namespace Einsatzueberwachung.LiveTracking
                 Properties.Settings.Default.ServerUrl = ServerUrl;
                 Properties.Settings.Default.Save();
                 await _serverApiClient.FlushAsync();
+                StartTransferPolling();
             }
         }
 
@@ -271,12 +286,16 @@ namespace Einsatzueberwachung.LiveTracking
             Application.Current.Dispatcher.Invoke(() =>
             {
                 IsGpsConnected = connected;
+                _gpsSearchUnavailableLogged = !connected;
                 AddLog(connected ? "GPS-Gerät verbunden." : "GPS-Gerät getrennt.");
             });
         }
 
         private void OnGarminDeviceInventoryChanged(IReadOnlyList<GarminDetectedDevice> devices)
         {
+            lock (_inventorySync)
+                _currentGarminDevices = devices.ToArray();
+
             void UpdateInventory()
             {
                 ActiveTrackingDevice = devices.FirstOrDefault(device => device.IsActive);
@@ -289,6 +308,131 @@ namespace Einsatzueberwachung.LiveTracking
                 UpdateInventory();
             else
                 Application.Current?.Dispatcher.Invoke(UpdateInventory);
+        }
+
+        private void StartTransferPolling()
+        {
+            var cancellation = new CancellationTokenSource();
+            _transferPollingCts = cancellation;
+            _transferPollingTask = RunTransferPollingAsync(cancellation.Token);
+        }
+
+        private async Task StopTransferPollingAsync()
+        {
+            CancellationTokenSource? cancellation = _transferPollingCts;
+            if (cancellation is null)
+                return;
+
+            cancellation.Cancel();
+            try
+            {
+                if (_transferPollingTask is not null)
+                    await _transferPollingTask;
+            }
+            finally
+            {
+                cancellation.Dispose();
+                _transferPollingCts = null;
+                _transferPollingTask = null;
+            }
+        }
+
+        private async Task RunTransferPollingAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    try
+                    {
+                        await _serverApiClient.ReportDeviceInventoryAsync(GetCurrentDeviceInventory(), cancellationToken);
+                        GpxTransferJob? job = await _serverApiClient.TryGetNextTransferAsync(cancellationToken);
+                        if (job is not null)
+                            await ProcessTransferJobAsync(job, cancellationToken);
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        AddLog($"GPX-Transfer: {ex.Message}");
+                    }
+                    catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        AddLog("GPX-Transfer: Zeitüberschreitung bei der Serveranfrage.");
+                    }
+
+                    await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+        }
+
+        private async Task ProcessTransferJobAsync(GpxTransferJob job, CancellationToken cancellationToken)
+        {
+            GarminDetectedDevice? device = GetCurrentDeviceInventory()
+                .FirstOrDefault(candidate => candidate.DeviceKey == job.DeviceId);
+            if (device is null)
+            {
+                await _serverApiClient.CompleteTransferAsync(
+                    job.JobId, false, "Das Garmin-Gerät ist nicht mehr verfügbar.", cancellationToken);
+                AddLog($"GPX-Transfer {job.FileName} fehlgeschlagen: Garmin-Gerät nicht mehr verfügbar.");
+                return;
+            }
+
+            byte[] content = await _serverApiClient.DownloadTransferPayloadAsync(job.JobId, cancellationToken);
+            string sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content));
+            if (content.LongLength != job.Length ||
+                !string.Equals(sha256, job.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                await _serverApiClient.CompleteTransferAsync(
+                    job.JobId, false, "Die GPX-Datei konnte nicht verifiziert werden.", cancellationToken);
+                AddLog($"GPX-Transfer {job.FileName} fehlgeschlagen: Prüfsumme stimmt nicht.");
+                return;
+            }
+
+            try
+            {
+                string writtenFileName = GarminGpxFileWriter.Write(device, job.FileName, content);
+                await _serverApiClient.CompleteTransferAsync(
+                    job.JobId, true, $"Übertragung abgeschlossen: {writtenFileName}", cancellationToken);
+                AddLog($"GPX-Datei auf {device.DisplayName} gespeichert: {writtenFileName}");
+            }
+            catch (IOException ex)
+            {
+                await ReportTransferWriteFailureAsync(job, ex, cancellationToken);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                await ReportTransferWriteFailureAsync(job, ex, cancellationToken);
+            }
+            catch (ArgumentException ex)
+            {
+                await ReportTransferWriteFailureAsync(job, ex, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await ReportTransferWriteFailureAsync(job, ex, cancellationToken);
+            }
+        }
+
+        private async Task ReportTransferWriteFailureAsync(
+            GpxTransferJob job,
+            Exception exception,
+            CancellationToken cancellationToken)
+        {
+            AddLog($"GPX-Transfer {job.FileName} fehlgeschlagen: {exception.Message}");
+            await _serverApiClient.CompleteTransferAsync(
+                job.JobId,
+                false,
+                "GPX-Datei konnte nicht auf das Garmin-Gerät geschrieben werden.",
+                cancellationToken);
+        }
+
+        private IReadOnlyList<GarminDetectedDevice> GetCurrentDeviceInventory()
+        {
+            lock (_inventorySync)
+                return _currentGarminDevices.ToArray();
         }
 
         private void OnMainDevicePvtUpdated(PvtDataD800 pvtData)
@@ -367,35 +511,57 @@ namespace Einsatzueberwachung.LiveTracking
         private void AddLog(string message)
         {
             var entry = $"[{DateTime.Now:HH:mm:ss}] {message}";
-            if (Application.Current?.Dispatcher.CheckAccess() == true)
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                return;
+
+            void AppendEntry()
             {
                 LogMessages.Insert(0, entry);
                 if (LogMessages.Count > 200)
                     LogMessages.RemoveAt(LogMessages.Count - 1);
             }
+
+            if (dispatcher.CheckAccess())
+            {
+                AppendEntry();
+            }
             else
             {
-                Application.Current?.Dispatcher.Invoke(() =>
+                try
                 {
-                    LogMessages.Insert(0, entry);
-                    if (LogMessages.Count > 200)
-                        LogMessages.RemoveAt(LogMessages.Count - 1);
-                });
+                    dispatcher.BeginInvoke(new Action(AppendEntry));
+                }
+                catch (InvalidOperationException) when (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                {
+                }
             }
         }
 
-        public void Dispose()
+        public async ValueTask DisposeAsync()
         {
-            // Wait for any in-flight timer callback to finish before disposing
-            // the services it depends on.
-            using (var timerDone = new ManualResetEvent(false))
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+            await _gpsCheckTimer.DisposeAsync();
+            _transferPollingCts?.Cancel();
+            _serverApiClient.Disconnect();
+
+            try
             {
-                _gpsCheckTimer.Dispose(timerDone);
-                timerDone.WaitOne();
+                await StopTransferPollingAsync();
             }
-            _simulationService.Dispose();
-            _gpsService.Dispose();
-            _serverApiClient.Dispose();
+            finally
+            {
+                _gpsService.Stop();
+                if (_connectTask is not null)
+                    await _connectTask;
+
+                _simulationService.Dispose();
+                _gpsService.Dispose();
+                _serverApiClient.Dispose();
+            }
         }
     }
 }

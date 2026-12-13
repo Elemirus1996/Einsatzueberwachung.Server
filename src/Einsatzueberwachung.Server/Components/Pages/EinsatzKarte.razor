@@ -111,6 +111,8 @@
                                          OnZoomToArea="ZoomToArea"
                                          OnEdit="EditSearchArea"
                                          OnDownloadGpx="DownloadGpx"
+                                         TransferDevices="_onlineTransferDevices"
+                                         OnTransferGpx="QueueGpxTransferAsync"
                                          OnAddFromCoordinates="KoordinatenImportOeffnen"
                                          OnShowCoordinates="KoordinatenAnzeigen"
                                          OnDelete="DeleteSearchArea"
@@ -161,7 +163,9 @@
                                         CoordInputModeChanged="OnCoordInputModeChanged"
                                         OnActivateClickToPlace="ActivateClickToPlaceMode"
                                         OnDeactivateClickToPlace="DeactivateClickToPlaceMode"
-                                        OnMarkersChanged="OnPunkteMarkersChanged" />
+                                        OnMarkersChanged="OnPunkteMarkersChanged"
+                                        TransferDevices="_onlineTransferDevices"
+                                        OnTransferGpx="QueueGpxTransferAsync" />
                     }
                 </div>@* /sidebar-tab-content *@
             }

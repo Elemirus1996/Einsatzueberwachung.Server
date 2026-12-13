@@ -35,6 +35,15 @@ Team B  ────────────────── ←─── [Hal
 2. Server-URL eintragen (z.B. `http://10.0.0.1:5000`) und verbinden.
 3. Erkannte Halsbänder erscheinen automatisch im EinsatzMonitor und auf der Karte.
 
+### GPX-Dateien an ein Garmin-Massenspeichergerät senden
+
+1. LiveTracking muss mit dem Server verbunden sein und das Garmin-Gerät am Windows-PC angeschlossen sein.
+2. Beim Suchgebiet, einzelnen Punkt oder bei **Alle Punkte** auf das Senden-Symbol klicken.
+3. Im Kontextmenü **Im Browser herunterladen** wählen oder eines der aktuell online verfügbaren Garmin-Massenspeichergeräte anklicken. Offline-Geräte erscheinen nicht.
+4. Die LiveTracking-App schreibt die Datei nach `\Garmin\GPX` auf dem ausgewählten Gerät und meldet das Ergebnis in der Kartenansicht.
+
+Für den Transfer verwendet die LiveTracking-App ausschließlich ausgehende Serveranfragen; am Windows-PC sind keine eingehenden Ports nötig. USB-GPS- und MTP-Geräte werden in der Geräteliste angezeigt, sind aber nicht als Transferziel auswählbar. Der lokale Laufwerkspfad bleibt auf dem Windows-PC. Vorhandene Dateien werden nicht überschrieben; bei Namenskollisionen erhält die neue Datei einen Suffix. Transferaufträge liegen bis zum Abschluss im Arbeitsspeicher des Servers und müssen nach einem Serverneustart erneut gesendet werden.
+
 ---
 
 ### 2. Team starten

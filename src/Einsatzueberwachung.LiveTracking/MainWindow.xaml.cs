@@ -4,6 +4,8 @@ namespace Einsatzueberwachung.LiveTracking
 {
     public partial class MainWindow : Window
     {
+        private bool _isClosing;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -14,11 +16,23 @@ namespace Einsatzueberwachung.LiveTracking
             }
         }
 
-        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        private async void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            if (DataContext is MainViewModel viewModel)
+            if (_isClosing)
+                return;
+
+            e.Cancel = true;
+            _isClosing = true;
+            IsEnabled = false;
+
+            try
             {
-                viewModel.Dispose();
+                if (DataContext is MainViewModel viewModel)
+                    await viewModel.DisposeAsync();
+            }
+            finally
+            {
+                _ = Dispatcher.BeginInvoke(new Action(Close));
             }
         }
     }

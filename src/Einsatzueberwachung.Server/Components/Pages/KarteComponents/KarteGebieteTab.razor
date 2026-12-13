@@ -1,4 +1,6 @@
 @* Suchgebiete-Tab-Panel der Karten-Sidebar *@
+@using Einsatzueberwachung.Domain.Services
+@using Einsatzueberwachung.Server.Services
 
 <div class="sidebar-content-header">
     <span class="small fw-semibold"><i class="bi bi-geo-alt-fill me-1"></i>Gebiete</span>
@@ -56,9 +58,12 @@
                     <button class="btn btn-xs btn-link" @onclick:stopPropagation="true" @onclick="() => OnShowCoordinates.InvokeAsync(area)" title="Koordinaten als Liste">
                         <i class="bi bi-list-ol"></i>
                     </button>
-                    <button class="btn btn-xs btn-link" @onclick:stopPropagation="true" @onclick="() => OnDownloadGpx.InvokeAsync(area)" title="GPX herunterladen">
-                        <i class="bi bi-download"></i>
-                    </button>
+                    <GarminTransferDevicePicker Devices="TransferDevices"
+                                                CanTransfer="@(area.Coordinates is { Count: >= 2 })"
+                                                TriggerTitle="GPX-Aktionen"
+                                                TriggerLabel="@($"GPX-Aktionen für {area.Name}")"
+                                                OnDownload="() => OnDownloadGpx.InvokeAsync(area)"
+                                                OnTransferGpx="device => TransferGpxAsync(area, device)" />
                     <button class="btn btn-xs btn-link text-secondary" @onclick:stopPropagation="true" @onclick="() => OnDelete.InvokeAsync(area)" title="Löschen">
                         <i class="bi bi-trash"></i>
                     </button>
@@ -86,4 +91,17 @@ else
     [Parameter] public EventCallback<SearchArea> OnShowCoordinates { get; set; }
     [Parameter] public EventCallback<SearchArea> OnDelete { get; set; }
     [Parameter] public EventCallback<string> OnNavigateToTeam { get; set; }
+    [Parameter] public IReadOnlyList<LiveTrackingTransferDevice> TransferDevices { get; set; } = Array.Empty<LiveTrackingTransferDevice>();
+    [Parameter] public EventCallback<GpxTransferPayload> OnTransferGpx { get; set; }
+
+    private Task TransferGpxAsync(SearchArea area, LiveTrackingTransferDevice device)
+    {
+        if (area.Coordinates is not { Count: >= 2 })
+            return Task.CompletedTask;
+
+        return OnTransferGpx.InvokeAsync(new GpxTransferPayload(
+            device.SelectionId,
+            GpxBuilder.SearchAreaFileName(area),
+            GpxBuilder.BuildSearchAreaGpx(area)));
+    }
 }
