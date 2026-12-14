@@ -264,7 +264,7 @@ main {
     }
 
     .page.mobile-nav-open .sidebar {
-        z-index: 110;
+        z-index: var(--z-dropdown, 1050);
     }
 
     .page .sidebar .top-row {
