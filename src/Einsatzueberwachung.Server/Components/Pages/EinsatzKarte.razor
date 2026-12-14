@@ -68,6 +68,19 @@
                         <span class="vtab-badge badge bg-secondary">@_mapMarkers.Count</span>
                     }
                 </button>
+                @if (EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte())
+                {
+                    <a class="sidebar-vtab text-decoration-none"
+                       href="/gebaeude"
+                       title="Zur Gebäude-Lagekarte (Etagenpläne & Clearance-Tracking) wechseln">
+                        <i class="bi bi-building"></i>
+                        <span class="vtab-label">Gebäude</span>
+                        @if ((EinsatzService.CurrentEinsatz.GebaeudeEtagen?.Count ?? 0) > 0)
+                        {
+                            <span class="vtab-badge badge bg-primary">@EinsatzService.CurrentEinsatz.GebaeudeEtagen!.Count</span>
+                        }
+                    </a>
+                }
                 <div class="vtab-spacer"></div>
                 <button class="sidebar-vtab vtab-collapse"
                         @onclick="ToggleSidebar"

@@ -1,6 +1,47 @@
+@if (ShowGebaeudeKarte)
+{
+    var stat = GebaeudeStatistik.BerechneGesamt(GebaeudeMarker);
+    <a class="suchgebiet-row suchgebiet-row--link suchgebiet-gebaeude-cta"
+       href="/gebaeude"
+       title="Gebäude-Lagekarte und Clearance-Tracking öffnen">
+        <i class="bi bi-building suchgebiet-gebaeude-icon" aria-hidden="true"></i>
+        <div class="suchgebiet-info">
+            <div class="suchgebiet-name">Gebäude-Lagekarte öffnen</div>
+            <div class="suchgebiet-area">
+                @if (GebaeudeEtagen.Count == 0)
+                {
+                    <span>Etagen anlegen, Lagepläne hochladen und Räume stempeln</span>
+                }
+                else
+                {
+                    <span>@GebaeudeEtagen.Count @(GebaeudeEtagen.Count == 1 ? "Etage" : "Etagen") · Frei: @stat.AbgesuchtFrei · In Absuche: @stat.InAbsuche · Gesperrt: @stat.Gesperrt</span>
+                }
+            </div>
+        </div>
+        <div class="suchgebiet-team ms-auto">
+            @if (stat.AktiveGefahren > 0)
+            {
+                <span class="suchgebiet-hazard-pill" title="Aktive Gefahrenstellen">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @stat.AktiveGefahren
+                </span>
+            }
+            @if (stat.LebendfundPersonen + stat.TotfundPersonen > 0)
+            {
+                <span class="suchgebiet-find-pill" title="Gefundene Personen">
+                    <i class="bi bi-person-bounding-box" aria-hidden="true"></i> @(stat.LebendfundPersonen + stat.TotfundPersonen)
+                </span>
+            }
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </div>
+    </a>
+}
+
 @if (Items.Count == 0)
 {
-    <div class="monitor-text-secondary"><i class="bi bi-map me-1" aria-hidden="true"></i>Noch keine Suchgebiete auf der Karte angelegt.</div>
+    @if (!ShowGebaeudeKarte)
+    {
+        <div class="monitor-text-secondary"><i class="bi bi-map me-1" aria-hidden="true"></i>Noch keine Suchgebiete auf der Karte angelegt.</div>
+    }
 }
 else
 {
@@ -43,4 +84,7 @@ else
 
 @code {
     [Parameter] public IReadOnlyList<MonitorSearchAreaItem> Items { get; set; } = Array.Empty<MonitorSearchAreaItem>();
+    [Parameter] public bool ShowGebaeudeKarte { get; set; }
+    [Parameter] public IReadOnlyList<GebaeudeEtage> GebaeudeEtagen { get; set; } = Array.Empty<GebaeudeEtage>();
+    [Parameter] public IReadOnlyList<GebaeudeMarker> GebaeudeMarker { get; set; } = Array.Empty<GebaeudeMarker>();
 }

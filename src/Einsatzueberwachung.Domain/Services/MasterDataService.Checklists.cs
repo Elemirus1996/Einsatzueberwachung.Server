@@ -63,7 +63,7 @@ namespace Einsatzueberwachung.Domain.Services
         private static bool SeedMissingDefaultChecklistTemplates(SessionData data)
         {
             var added = false;
-            foreach (var sz in new[] { EinsatzSzenarioType.Mantrailer, EinsatzSzenarioType.Flaeche, EinsatzSzenarioType.Truemmer })
+            foreach (var sz in new[] { EinsatzSzenarioType.Mantrailer, EinsatzSzenarioType.Flaeche, EinsatzSzenarioType.Gebaeude, EinsatzSzenarioType.Truemmer })
             {
                 if (data.ChecklistTemplates.Any(t => t.Szenario == sz))
                     continue;
@@ -122,6 +122,23 @@ namespace Einsatzueberwachung.Domain.Services
                         new() { Label = "Statik freigegeben (THW/Statiker)", Type = ChecklistItemType.Bool, Required = true },
                         new() { Label = "Gefahrstoffe (Gas/Strom/Wasser) abgeschaltet", Type = ChecklistItemType.Bool, Required = true },
                         new() { Label = "Lagekarte / Drohnenfoto vorhanden", Type = ChecklistItemType.Bool },
+                    }
+                },
+                EinsatzSzenarioType.Gebaeude => new ChecklistTemplate
+                {
+                    Szenario = szenario,
+                    Name = "Gebäude-Standard",
+                    IsDefault = true,
+                    Items = new()
+                    {
+                        new() { Label = "Objekt / Gebäudebezeichnung", Type = ChecklistItemType.FreeText, Required = true },
+                        new() { Label = "Gebäudart / Nutzung", Type = ChecklistItemType.Choice,
+                                Choices = new() { "Industriebrache", "Krankenhaus/Pflege", "Schule/Verwaltung", "Wohngebäude", "Tiefgarage/Keller", "Sonstiges" } },
+                        new() { Label = "Betretbarkeit & Statik geklärt", Type = ChecklistItemType.Bool, Required = true },
+                        new() { Label = "Gefahrenquellen (Strom/Gas/Schächte) abgeklärt", Type = ChecklistItemType.Bool, Required = true },
+                        new() { Label = "Objektverantwortlicher / Schlüssel vorhanden", Type = ChecklistItemType.Bool },
+                        new() { Label = "Grundrisse / Feuerwehrlaufkarten hochgeladen", Type = ChecklistItemType.Bool },
+                        new() { Label = "Lüftung / Zugluft / Aufzugsschächte geprüft", Type = ChecklistItemType.FreeText },
                     }
                 },
                 _ => new ChecklistTemplate { Szenario = szenario, Name = "Leer", IsDefault = true }

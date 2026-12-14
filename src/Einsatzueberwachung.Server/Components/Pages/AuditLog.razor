@@ -15,7 +15,7 @@
                 <i class="bi bi-arrow-clockwise me-1"></i>Aktualisieren
             </button>
             <button class="btn btn-outline-secondary btn-sm" @onclick="ConfirmClear">
-                <i class="bi bi-trash me-1"></i>Löschen
+                <i class="bi bi-trash me-1"></i>Löschbare Einträge entfernen
             </button>
         </div>
     </div>
@@ -30,6 +30,7 @@
                     <select class="form-select form-select-sm" @bind="_kategorie">
                         <option value="">Alle Kategorien</option>
                         <option value="Einsatz">Einsatz</option>
+                        <option value="Gebaeude">Gebäude</option>
                         <option value="Team">Team</option>
                         <option value="Notiz">Notiz</option>
                         <option value="System">System</option>
@@ -91,7 +92,7 @@
                     <button type="button" class="btn-close" @onclick="() => _showClearConfirm = false"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Alle @_entries.Count Einträge wirklich löschen?</p>
+                    <p>Alle löschbaren Einträge wirklich löschen? Der Gebäude-Audit-Trail bleibt erhalten.</p>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary btn-sm" @onclick="() => _showClearConfirm = false">Abbrechen</button>
@@ -143,10 +144,11 @@
 
     private static string GetKategorieBadge(AuditLogKategorie k) => k switch
     {
-        AuditLogKategorie.Einsatz => "bg-primary",
-        AuditLogKategorie.Team    => "bg-success",
-        AuditLogKategorie.Notiz  => "bg-info text-dark",
-        AuditLogKategorie.System => "bg-secondary",
+        AuditLogKategorie.Einsatz  => "bg-primary",
+        AuditLogKategorie.Gebaeude => "bg-warning text-dark",
+        AuditLogKategorie.Team     => "bg-success",
+        AuditLogKategorie.Notiz    => "bg-info text-dark",
+        AuditLogKategorie.System   => "bg-secondary",
         _ => "bg-secondary"
     };
 }

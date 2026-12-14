@@ -32,7 +32,7 @@
                     {
                         <div class="el-szenario-menu-backdrop" @onclick="() => _szenarioMenuOpen = false"></div>
                         <ul class="el-szenario-menu">
-                            @foreach (var sz in new[] { EinsatzSzenarioType.Mantrailer, EinsatzSzenarioType.Flaeche, EinsatzSzenarioType.Truemmer, EinsatzSzenarioType.Sonstige })
+                            @foreach (var sz in EinsatzSzenarioTypeExtensions.AuswaehlbareSzenarien)
                             {
                                 <li>
                                     <button class="el-szenario-item @(_e.Szenario == sz ? "active" : "")"

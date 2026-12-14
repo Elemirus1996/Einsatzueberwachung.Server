@@ -572,7 +572,7 @@ EL ruht), damit der Suchtrack nicht abreißt. Die App zeigt auf der Startseite b
 }
 ```
 
-- `einsatz.aktiv = false`: kein Einsatz, `teams` leer, `mode = pause`. `szenario`: `Unbestimmt` · `Mantrailer` · `Flaeche` · `Truemmer` · `Sonstige`.
+- `einsatz.aktiv = false`: kein Einsatz, `teams` leer, `mode = pause`. `szenario`: `Unbestimmt` · `Mantrailer` · `Flaeche` · `Gebaeude` · `Truemmer` · `Sonstige`.
 - `suche.status` wie in der Team-Rolle (`bereit` · `laeuft` · `kurzpause` · `beendet`). `warnstufe`: 0 normal, 1 erste, 2 zweite Warnung.
 - `halsband`, `handy`, `suchgebiet`, `pause` und `wetter` sind `null`, wenn nicht vorhanden. Die Positionen selbst liefert `/karte`.
 
@@ -680,7 +680,7 @@ Einsatz starten und beenden (Stufe 5 umgesetzt):
 - **Pflichtfelder:** keine – auch ein leeres Profil ist erlaubt (Anzeige dann „Unbekannt“ in `vollerName`).
 - **Zuletzt gesehen:** alles Freitext wie in `/el`. `zuletztGesehenOrt` ist ein Text **ohne Koordinate**, `zuletztGesehenZeit` ist ein
   **Freitext** (z. B. „gestern ca. 18:30“), keine UTC-Zeit. Nur `zuletztAktualisiert` ist eine echte Zeit (UTC mit `Z`).
-- **Szenario:** Die Felder sind in allen Szenarien gleich. Vom Szenario hängen nur ab: `mehrereErlaubt` (`true` bei `Flaeche` und
+- **Szenario:** Die Felder sind in allen Szenarien gleich. Vom Szenario hängen nur ab: `mehrereErlaubt` (`true` bei `Flaeche`, `Gebaeude` und
   `Truemmer`, sonst nur ein Profil) und die Checkliste – ein neues Profil bekommt die Vorlage des aktuellen Szenarios aus den Stammdaten
   (bei `Unbestimmt` keine, dann `checkliste: null`). Die Checkliste ändert sich nicht, wenn später das Szenario wechselt.
 - **`POST /vermisste`:** `{ "id": "<uuid>", "profilId": "…", "version": "…", <Felder> }`.
@@ -698,7 +698,7 @@ Einsatz starten und beenden (Stufe 5 umgesetzt):
 `mobilitaet` (`Unbekannt` · `ZuFuss` · `Rollator` · `Rollstuhl` · `Fahrzeug`), `suizidrisiko` und `bewaffnet` (`Unbekannt` · `Nein` · `Ja`).
 Beim Speichern übernimmt der Server **nur die mitgeschickten Felder**; unbekannte Felder oder Werte → `400`. Ein zweites Profil in
 einem Szenario, das nur eine Person erlaubt (`mehrereErlaubt = false`) → `409`. Antwort `{ "profilId", "version" }`.
-`/szenario`: `Unbestimmt` · `Mantrailer` · `Flaeche` · `Truemmer` · `Sonstige`, sonst `400`.
+`/szenario`: `Unbestimmt` · `Mantrailer` · `Flaeche` · `Gebaeude` · `Truemmer` · `Sonstige`, sonst `400`.
 
 **Gleichzeitiges Bearbeiten von Vermissten:** `GET /vermisste` liefert je Profil eine `version` (Text, ändert sich bei jeder
 Speicherung, auch durch `/el` im Browser mit Auto-Save). Beim Ändern schickt die App die `version` mit, auf der ihre Bearbeitung

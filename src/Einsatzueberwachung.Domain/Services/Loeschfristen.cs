@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models;
 
 namespace Einsatzueberwachung.Domain.Services
@@ -50,6 +52,7 @@ namespace Einsatzueberwachung.Domain.Services
         public static void Anwenden(ArchivedEinsatz a, IEnumerable<string> arten, DateTime jetzt)
         {
             a.Geloescht ??= new Dictionary<string, DateTime>(StringComparer.Ordinal);
+            a.AuditLogEntries ??= new List<AuditLogEntry>();
             foreach (var art in arten)
             {
                 switch (art)
@@ -60,14 +63,114 @@ namespace Einsatzueberwachung.Domain.Services
                         foreach (var team in a.Teams ?? []) team.TrackSnapshots = [];
                         break;
                     case Notizen:
+                        LoescheGebaeudeMedienAufPlatte(a);
                         a.GlobalNotesEntries = [];
                         a.MapMarkers = [];
+                        a.GebaeudeMarker = [];
+                        foreach (var etage in a.GebaeudeEtagen ?? [])
+                        {
+                            etage.PlanImageRelativePath = null;
+                            etage.PlanWidthPx = 0;
+                            etage.PlanHeightPx = 0;
+                            etage.OriginalFileName = null;
+                            etage.PlanUploadedAt = null;
+                        }
+                        a.AuditLogEntries.RemoveAll(entry =>
+                            entry.Kategorie is AuditLogKategorie.Notiz or AuditLogKategorie.Gebaeude);
                         break;
                     case Vermisste:
                         a.Vermisste = [];
+                        BereinigeGebaeudePersonendaten(a);
                         break;
                 }
                 a.Geloescht[art] = jetzt;
+            }
+        }
+
+        private static readonly Regex AuditPersonenInfoRegex = new(
+            @"(?: · )?(?:Personen-Info|Info): .*?(?= · (?:Verhalten|Status|Notiz|Pos \()|$)",
+            RegexOptions.Compiled);
+
+        private static readonly Regex NotePersonenInfoRegex = new(
+            @" · Personen-Info: .*$",
+            RegexOptions.Compiled);
+
+        private static void BereinigeGebaeudePersonendaten(ArchivedEinsatz a)
+        {
+            a.GebaeudeMarker ??= new List<GebaeudeMarker>();
+            a.AuditLogEntries ??= new List<AuditLogEntry>();
+            var bekannteBeschreibungen = (a.GebaeudeMarker ?? [])
+                .Select(m => m.PersonenBeschreibung?.Trim())
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s!)
+                .Distinct(StringComparer.Ordinal)
+                .OrderByDescending(s => s.Length)
+                .ToList();
+
+            foreach (var gm in a.GebaeudeMarker ?? [])
+            {
+                gm.PersonenBeschreibung = null;
+                gm.VermissteIds = [];
+            }
+
+            static string ScrubState(string? text, List<string> literals)
+            {
+                if (string.IsNullOrWhiteSpace(text))
+                    return text ?? string.Empty;
+
+                var cleaned = AuditPersonenInfoRegex.Replace(text, string.Empty);
+                foreach (var lit in literals)
+                {
+                    cleaned = cleaned.Replace($" · Info: {lit}", string.Empty, StringComparison.Ordinal)
+                                     .Replace($" · Personen-Info: {lit}", string.Empty, StringComparison.Ordinal)
+                                     .Replace(lit, "[gelöscht]", StringComparison.Ordinal);
+                }
+                return cleaned.Trim();
+            }
+
+            foreach (var entry in a.AuditLogEntries.Where(entry => entry.Kategorie == AuditLogKategorie.Gebaeude))
+            {
+                entry.Details = ScrubState(entry.Details, bekannteBeschreibungen);
+            }
+
+            foreach (var note in a.GlobalNotesEntries ?? [])
+            {
+                if (string.IsNullOrWhiteSpace(note.Text))
+                    continue;
+
+                var cleaned = NotePersonenInfoRegex.Replace(note.Text, string.Empty);
+                if (cleaned.StartsWith("[Gebäude · ", StringComparison.Ordinal))
+                {
+                    foreach (var lit in bekannteBeschreibungen)
+                    {
+                        cleaned = cleaned.Replace($", {lit})", ")", StringComparison.Ordinal)
+                                         .Replace(lit, "[gelöscht]", StringComparison.Ordinal);
+                    }
+                }
+                note.Text = cleaned;
+            }
+        }
+
+        private static void LoescheGebaeudeMedienAufPlatte(ArchivedEinsatz a)
+        {
+            var dataDir = Path.GetFullPath(AppPathResolver.GetDataDirectory());
+            var gebaeudeRoot = Path.GetFullPath(AppPathResolver.GetGebaeudeDirectory());
+            if (!gebaeudeRoot.EndsWith(Path.DirectorySeparatorChar))
+                gebaeudeRoot += Path.DirectorySeparatorChar;
+
+            var relativePaths = (a.GebaeudeEtagen ?? [])
+                .Select(etage => etage.PlanImageRelativePath)
+                .Concat((a.GebaeudeMarker ?? [])
+                    .SelectMany(marker => marker.Fotos ?? [])
+                    .Select(foto => foto.ImageRelativePath));
+
+            foreach (var relPath in relativePaths)
+            {
+                if (string.IsNullOrWhiteSpace(relPath)) continue;
+                var norm = relPath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                var full = Path.GetFullPath(Path.Combine(dataDir, norm));
+                if (full.StartsWith(gebaeudeRoot, StringComparison.Ordinal) && File.Exists(full))
+                    File.Delete(full);
             }
         }
 

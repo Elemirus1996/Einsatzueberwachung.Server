@@ -17,34 +17,30 @@ namespace Einsatzueberwachung.Server.Services
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            _einsatzService.EinsatzChanged += OnEinsatzChanged;
+            _einsatzService.EinsatzdatenAktualisiert += OnEinsatzdatenAktualisiert;
             _einsatzService.TeamAdded += OnTeamAdded;
             _einsatzService.TeamRemoved += OnTeamRemoved;
             _einsatzService.TeamUpdated += OnTeamUpdated;
             _einsatzService.NoteAdded += OnNoteAdded;
             _einsatzService.TeamWarningTriggered += OnTeamWarning;
+            _einsatzService.GebaeudeAuditAdded += OnGebaeudeAuditAdded;
             return Task.CompletedTask;
         }
 
         public Task StopAsync(CancellationToken cancellationToken)
         {
-            _einsatzService.EinsatzChanged -= OnEinsatzChanged;
+            _einsatzService.EinsatzdatenAktualisiert -= OnEinsatzdatenAktualisiert;
             _einsatzService.TeamAdded -= OnTeamAdded;
             _einsatzService.TeamRemoved -= OnTeamRemoved;
             _einsatzService.TeamUpdated -= OnTeamUpdated;
             _einsatzService.NoteAdded -= OnNoteAdded;
             _einsatzService.TeamWarningTriggered -= OnTeamWarning;
+            _einsatzService.GebaeudeAuditAdded -= OnGebaeudeAuditAdded;
             return Task.CompletedTask;
         }
 
-        private void OnEinsatzChanged()
-        {
-            var e = _einsatzService.CurrentEinsatz;
-            _auditLog.Log("Einsatz geändert",
-                string.IsNullOrWhiteSpace(e.Einsatzort)
-                    ? "Einsatzdaten zurückgesetzt"
-                    : $"Einsatzort: {e.Einsatzort}, Leiter: {e.Einsatzleiter}");
-        }
+        private void OnEinsatzdatenAktualisiert()
+            => _auditLog.Log("Einsatzdaten aktualisiert", "Stammdaten des Einsatzes gespeichert.");
 
         private void OnTeamAdded(Team team)
         {
@@ -72,6 +68,11 @@ namespace Einsatzueberwachung.Server.Services
         {
             string stufe = isSecond ? "2. Warnung (kritisch)" : "1. Warnung";
             _auditLog.Log("Timer-Warnung", $"{stufe} — Laufzeit: {team.ElapsedTime:hh\\:mm\\:ss}", team.TeamName);
+        }
+
+        private void OnGebaeudeAuditAdded(GebaeudeAuditEntry entry)
+        {
+            _auditLog.Log(GebaeudeAuditMigration.ToAuditLogEntry(entry));
         }
 
         private static string GetTeamTyp(Team team)

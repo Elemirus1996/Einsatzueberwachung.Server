@@ -31,7 +31,7 @@ public sealed partial class ElAppController
         return Ok(new
         {
             aktiv = ElPositionService.Laeuft(einsatz!.CurrentEinsatz),
-            szenarien = new[] { EinsatzSzenarioType.Mantrailer, EinsatzSzenarioType.Flaeche, EinsatzSzenarioType.Truemmer, EinsatzSzenarioType.Sonstige }
+            szenarien = EinsatzSzenarioTypeExtensions.AuswaehlbareSzenarien
                 .Select(s => s.ToString()),
             divera = alarme.Select(a => new
             {

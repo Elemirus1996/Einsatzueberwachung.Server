@@ -13,6 +13,7 @@ public sealed class RuntimeStatePersistenceService : BackgroundService
 
     private readonly IDbContextFactory<RuntimeDbContext> _dbContextFactory;
     private readonly IEinsatzService _einsatzService;
+    private readonly IAuditLogService? _auditLogService;
     private readonly ICollarTrackingService _collarTrackingService;
     private readonly ILogger<RuntimeStatePersistenceService> _logger;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -33,11 +34,13 @@ public sealed class RuntimeStatePersistenceService : BackgroundService
         IEinsatzService einsatzService,
         ICollarTrackingService collarTrackingService,
         ILogger<RuntimeStatePersistenceService> logger,
-        IWarningService? warnings = null)
+        IWarningService? warnings = null,
+        IAuditLogService? auditLogService = null)
     {
         _dbContextFactory = dbContextFactory;
         _warnings = warnings;
         _einsatzService = einsatzService;
+        _auditLogService = auditLogService;
         _collarTrackingService = collarTrackingService;
         _logger = logger;
         _jsonOptions = new JsonSerializerOptions
@@ -409,6 +412,9 @@ public sealed class RuntimeStatePersistenceService : BackgroundService
         _einsatzService.TeamPhoneLocationRemoved += OnPhoneRemovedDirty;
         _einsatzService.TeamMitteilungGespeichert += OnMitteilungDirty;
         _einsatzService.ResourcesChanged += OnDirty;
+        _einsatzService.GebaeudeChanged += OnDirty;
+        if (_auditLogService is not null)
+            _auditLogService.Changed += OnDirty;
     }
 
     private void Unsubscribe()
@@ -426,6 +432,9 @@ public sealed class RuntimeStatePersistenceService : BackgroundService
         _einsatzService.TeamPhoneLocationRemoved -= OnPhoneRemovedDirty;
         _einsatzService.TeamMitteilungGespeichert -= OnMitteilungDirty;
         _einsatzService.ResourcesChanged -= OnDirty;
+        _einsatzService.GebaeudeChanged -= OnDirty;
+        if (_auditLogService is not null)
+            _auditLogService.Changed -= OnDirty;
     }
 
     private void OnDirty() => _isDirty = true;

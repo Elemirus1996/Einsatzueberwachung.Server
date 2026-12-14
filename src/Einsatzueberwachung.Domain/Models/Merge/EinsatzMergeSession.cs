@@ -71,6 +71,12 @@ namespace Einsatzueberwachung.Domain.Models.Merge
         /// <summary>Anzahl neuer Karten-Marker (rein additiv, keine Einzelentscheidung nötig).</summary>
         public int NewMarkerCount { get; set; }
 
+        /// <summary>Anzahl neuer Gebäude-Etagen im Export-Paket.</summary>
+        public int NewGebaeudeEtagenCount { get; set; }
+
+        /// <summary>Anzahl neuer Gebäude-Marker im Export-Paket.</summary>
+        public int NewGebaeudeMarkerCount { get; set; }
+
         /// <summary>
         /// Ziel: null = aktiver Einsatz, sonst ID des archivierten Einsatzes.
         /// </summary>

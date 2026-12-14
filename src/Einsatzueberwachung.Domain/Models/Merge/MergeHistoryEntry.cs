@@ -47,6 +47,17 @@ namespace Einsatzueberwachung.Domain.Models.Merge
         /// <summary>IDs der hinzugefügten Vermissten-Einträge (Guid als String).</summary>
         public List<string> AddedVermisstenIds { get; set; } = new();
 
+        /// <summary>IDs der hinzugefügten Einträge des gemeinsamen Einsatz-Audit-Logs.</summary>
+        public List<string> AddedAuditLogEntryIds { get; set; } = new();
+
+        /// <summary>IDs der hinzugefügten Gebäude-Objekte, -Etagen, -Marker und Mediendateien.</summary>
+        public List<string> AddedGebaeudeObjektIds { get; set; } = new();
+        public List<string> AddedGebaeudeEtageIds { get; set; } = new();
+        public List<string> AddedGebaeudeMarkerIds { get; set; } = new();
+        /// <summary>Legacy-IDs migrierter Gebäude-Protokolleinträge, weiterhin für alte Merge-Reverts gelesen.</summary>
+        public List<string> AddedGebaeudeAuditIds { get; set; } = new();
+        public List<string> AddedGebaeudeMediaPaths { get; set; } = new();
+
         /// <summary>IDs neu erstellter Personal-Einträge in den Stammdaten (Decision = CreateNew).</summary>
         public List<string> CreatedPersonalIds { get; set; } = new();
 
@@ -63,6 +74,8 @@ namespace Einsatzueberwachung.Domain.Models.Merge
         public int SearchAreasAdded { get; set; }
         public int MarkersAdded { get; set; }
         public int TracksAdded { get; set; }
+        public int GebaeudeEtagenAdded { get; set; }
+        public int GebaeudeMarkerAdded { get; set; }
         public int PersonalCreated { get; set; }
         public int DogsCreated { get; set; }
         public int DronesCreated { get; set; }

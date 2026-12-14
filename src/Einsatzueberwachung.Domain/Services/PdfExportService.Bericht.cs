@@ -480,6 +480,7 @@ namespace Einsatzueberwachung.Domain.Services
         private static string SzenarioAnzeige(EinsatzSzenarioType s) => s switch
         {
             EinsatzSzenarioType.Flaeche => "Fläche",
+            EinsatzSzenarioType.Gebaeude => "Gebäude",
             EinsatzSzenarioType.Truemmer => "Trümmer",
             _ => s.ToString()
         };

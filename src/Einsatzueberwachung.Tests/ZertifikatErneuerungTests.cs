@@ -9,7 +9,9 @@ public class ZertifikatErneuerungTests
     private sealed class Audit : IAuditLogService
     {
         public List<(string Aktion, string Details)> Eintraege { get; } = new();
+        public event Action? Changed { add { } remove { } }
         public void Log(string aktion, string details, string? teamName = null) => Eintraege.Add((aktion, details));
+        public void Log(AuditLogEntry entry) => Eintraege.Add((entry.Aktion, entry.Details));
         public IReadOnlyList<AuditLogEntry> Entries => [];
         public void Clear() => Eintraege.Clear();
         public Task<List<AuditLogEntry>> GetEntriesAsync(int maxCount = 500) => Task.FromResult(new List<AuditLogEntry>());

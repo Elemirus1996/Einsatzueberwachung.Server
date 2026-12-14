@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
+using Einsatzueberwachung.Domain.Interfaces;
 using Einsatzueberwachung.Domain.Models.Enums;
 using Einsatzueberwachung.Domain.Models.Merge;
 using Einsatzueberwachung.Domain.Services;
@@ -80,6 +81,9 @@ namespace Einsatzueberwachung.Domain.Models
         // Protokoll aller Import-Zusammenführungen für diesen Einsatz
         public List<MergeHistoryEntry> MergeHistory { get; set; }
 
+        /// <summary>Gemeinsamer, einsatzbezogener Audit-Log.</summary>
+        public List<AuditLogEntry> AuditLogEntries { get; set; } = new();
+
         // Liste aller Vermissten (Mantrailer i.d.R. 1, Fläche/Trümmer auch mehrere).
         public List<VermisstenInfo> Vermisste { get; set; } = new();
 
@@ -106,6 +110,34 @@ namespace Einsatzueberwachung.Domain.Models
         // Trümmer-Lagekarten (pixel-basiert, ohne GPS — nur bei Szenario.Truemmer relevant)
         public List<TruemmerKarte> TruemmerKarten { get; set; } = new();
         public List<TruemmerArea> TruemmerAreas { get; set; } = new();
+
+        // Gebäude-Lagekarte & Clearance-Tracking (#108)
+        public Guid GebaeudeStorageId { get; set; } = Guid.NewGuid();
+        public List<GebaeudeObjekt> GebaeudeObjekte { get; set; } = new();
+        public List<GebaeudeEtage> GebaeudeEtagen { get; set; } = new();
+        public List<GebaeudeMarker> GebaeudeMarker { get; set; } = new();
+        public Dictionary<string, int> GebaeudeMarkerZaehler { get; set; } = new();
+
+        [JsonPropertyName("GebaeudeProtokoll")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<GebaeudeAuditEntry>? LegacyGebaeudeProtokoll
+        {
+            get => null;
+            set
+            {
+                if (value is null)
+                    return;
+
+                AuditLogEntries ??= new List<AuditLogEntry>();
+                var existingIds = AuditLogEntries.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
+                foreach (var legacyEntry in value)
+                {
+                    var migrated = GebaeudeAuditMigration.ToAuditLogEntry(legacyEntry);
+                    if (existingIds.Add(migrated.Id))
+                        AuditLogEntries.Add(migrated);
+                }
+            }
+        }
         
         // Koordinaten fuer Wetter-Abfrage
         public double? ElwLatitude => ElwPosition?.Latitude;
@@ -145,11 +177,17 @@ namespace Einsatzueberwachung.Domain.Models
             ElwPosition = null;
             TrackSnapshots = new List<TeamTrackSnapshot>();
             CompletedSearches = new List<CompletedSearch>();
+            AuditLogEntries = new List<AuditLogEntry>();
             MergeHistory = new List<MergeHistoryEntry>();
             Vermisste = new List<VermisstenInfo>();
             ElNotizen = new List<ElNotizEntry>();
             TruemmerKarten = new List<TruemmerKarte>();
             TruemmerAreas = new List<TruemmerArea>();
+            GebaeudeStorageId = Guid.NewGuid();
+            GebaeudeObjekte = new List<GebaeudeObjekt>();
+            GebaeudeEtagen = new List<GebaeudeEtage>();
+            GebaeudeMarker = new List<GebaeudeMarker>();
+            GebaeudeMarkerZaehler = new Dictionary<string, int>();
         }
 
         internal EinsatzData CopyWithTeams(List<Team> teams)

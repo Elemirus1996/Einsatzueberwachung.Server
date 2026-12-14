@@ -98,3 +98,19 @@
 .suchgebiet-completed {
     color: var(--success-color);
 }
+
+.suchgebiet-gebaeude-icon {
+    color: var(--ui-blue);
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.suchgebiet-hazard-pill {
+    color: var(--danger-color);
+    font-weight: 700;
+}
+
+.suchgebiet-find-pill {
+    color: var(--success-color);
+    font-weight: 700;
+}

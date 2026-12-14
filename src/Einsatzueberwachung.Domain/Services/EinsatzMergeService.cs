@@ -9,6 +9,7 @@ namespace Einsatzueberwachung.Domain.Services
         private readonly IMasterDataService _masterDataService;
         private readonly IArchivService _archivService;
         private readonly ITimeService? _timeService;
+        private readonly IAuditLogService? _auditLogService;
 
         private const string SearchAreaRenameSuffix = "_importiert";
 
@@ -24,12 +25,14 @@ namespace Einsatzueberwachung.Domain.Services
             IEinsatzService einsatzService,
             IMasterDataService masterDataService,
             IArchivService archivService,
-            ITimeService? timeService = null)
+            ITimeService? timeService = null,
+            IAuditLogService? auditLogService = null)
         {
             _einsatzService = einsatzService;
             _masterDataService = masterDataService;
             _archivService = archivService;
             _timeService = timeService;
+            _auditLogService = auditLogService;
         }
     }
 }

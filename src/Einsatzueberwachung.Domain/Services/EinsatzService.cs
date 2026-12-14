@@ -41,6 +41,7 @@ namespace Einsatzueberwachung.Domain.Services
         public IReadOnlyDictionary<string, TeamPhoneLocation> PhoneLocations => _phoneLocations;
 
         public event Action? EinsatzChanged;
+        public event Action? EinsatzdatenAktualisiert;
         public event Action<Team>? TeamAdded;
         public event Action<Team>? TeamRemoved;
         public event Action<Team>? TeamUpdated;
@@ -56,6 +57,8 @@ namespace Einsatzueberwachung.Domain.Services
         public event Action<Guid>? TruemmerKarteRemoved;
         public event Action<TruemmerArea>? TruemmerAreaUpserted;
         public event Action<Guid>? TruemmerAreaRemoved;
+        public event Action? GebaeudeChanged;
+        public event Action<GebaeudeAuditEntry>? GebaeudeAuditAdded;
         public event Action? ElNotizAdded;
         public event Action<string, string, TeamPhoneLocation>? TeamPhoneLocationChanged;
         public event Action<string, string, TeamPhoneLocation>? TeamPhoneTrackPointAdded;

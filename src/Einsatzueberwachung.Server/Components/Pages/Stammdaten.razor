@@ -673,10 +673,10 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="checklist-szenario">Szenario</label>
                             <InputSelect id="checklist-szenario" class="form-select" @bind-Value="_checklistTemplateDraft.Szenario">
-                                <option value="@EinsatzSzenarioType.Mantrailer">@EinsatzSzenarioType.Mantrailer.GetDisplayName()</option>
-                                <option value="@EinsatzSzenarioType.Flaeche">@EinsatzSzenarioType.Flaeche.GetDisplayName()</option>
-                                <option value="@EinsatzSzenarioType.Truemmer">@EinsatzSzenarioType.Truemmer.GetDisplayName()</option>
-                                <option value="@EinsatzSzenarioType.Sonstige">@EinsatzSzenarioType.Sonstige.GetDisplayName()</option>
+                                @foreach (var sz in EinsatzSzenarioTypeExtensions.AuswaehlbareSzenarien)
+                                {
+                                    <option value="@sz">@sz.GetDisplayName()</option>
+                                }
                             </InputSelect>
                         </div>
                     </div>

@@ -49,7 +49,7 @@
                 }
             </header>
             <div class="es-tile-grid">
-                @foreach (var sz in new[] { EinsatzSzenarioType.Mantrailer, EinsatzSzenarioType.Flaeche, EinsatzSzenarioType.Truemmer, EinsatzSzenarioType.Sonstige })
+                @foreach (var sz in EinsatzSzenarioTypeExtensions.AuswaehlbareSzenarien)
                 {
                     var selected = _model.Szenario == sz;
                     <button type="button"

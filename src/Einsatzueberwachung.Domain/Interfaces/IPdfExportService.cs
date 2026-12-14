@@ -57,6 +57,7 @@ namespace Einsatzueberwachung.Domain.Interfaces
             MapPrintOptions options,
             List<TeamTrackSnapshot>? gpsTracks = null,
             Dictionary<string, List<TeamPhoneLocation>>? phoneTrackHistories = null);
+
     }
 
     public class PdfExportResult

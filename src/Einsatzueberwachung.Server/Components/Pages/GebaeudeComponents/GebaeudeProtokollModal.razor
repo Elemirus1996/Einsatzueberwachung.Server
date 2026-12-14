@@ -1,0 +1,121 @@
+@* Unveränderbares Einsatztagebuch / Protokoll der Gebäude-Lagekarte (Abschnitt 6.1) *@
+
+<div class="modal-backdrop show"></div>
+<div class="modal show d-block"
+     tabindex="-1"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="gb-audit-modal-title">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="gb-audit-modal-title">
+                    <i class="bi bi-journal-check me-2" aria-hidden="true"></i>Gebäude-Protokoll (Audit-Trail · @FilteredEntries.Count Einträge)
+                </h5>
+                <button type="button"
+                        class="btn-close"
+                        aria-label="Protokoll schließen"
+                        @onclick="OnClose"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-md-5">
+                        <label class="visually-hidden" for="gb-audit-search">Protokoll durchsuchen</label>
+                        <input id="gb-audit-search"
+                               type="search"
+                               class="form-control form-control-sm"
+                               placeholder="Suche nach Marker-ID, Etage, Bediener, Aktion…"
+                               @bind="_search"
+                               @bind:event="oninput" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="visually-hidden" for="gb-audit-etage">Nach Etage filtern</label>
+                        <select id="gb-audit-etage" class="form-select form-select-sm" @bind="_selectedEtageFilter">
+                            <option value="">Alle Etagen / Objekte</option>
+                            @foreach (var etage in Etagen)
+                            {
+                                <option value="@etage.Id">@etage.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3 d-flex align-items-center justify-content-md-end">
+                        <span class="monitor-text-caption">Unveränderbares Protokoll</span>
+                    </div>
+                </div>
+
+                @if (FilteredEntries.Count == 0)
+                {
+                    <p class="monitor-text-secondary mb-0">Keine Protokolleinträge gefunden.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 135px;">Zeitpunkt</th>
+                                    <th style="width: 150px;">Bediener</th>
+                                    <th style="width: 170px;">Objekt / Etage</th>
+                                    <th style="width: 90px;">Marker</th>
+                                    <th style="width: 220px;">Aktion</th>
+                                    <th>Alter → Neuer Zustand</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var e in FilteredEntries)
+                                {
+                                    <tr>
+                                        <td class="font-monospace small">@e.Timestamp.ToString("dd.MM. HH:mm:ss")</td>
+                                        <td class="small">@e.Bediener</td>
+                                        <td class="small">
+                                            @(string.IsNullOrWhiteSpace(e.EtageName) ? e.ObjektName : $"{e.ObjektName} · {e.EtageName}")
+                                        </td>
+                                        <td class="font-monospace small fw-semibold">@(e.MarkerDisplayId ?? "—")</td>
+                                        <td class="small fw-semibold">@e.Aktion</td>
+                                        <td class="small">
+                                            @if (!string.IsNullOrWhiteSpace(e.AlterZustand))
+                                            {
+                                                <span class="monitor-text-caption">@e.AlterZustand</span>
+                                                <span class="mx-1">→</span>
+                                            }
+                                            <span>@(e.NeuerZustand ?? "—")</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" @onclick="OnClose">Schließen</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<GebaeudeAuditEntry> Protokoll { get; set; } = Array.Empty<GebaeudeAuditEntry>();
+    [Parameter, EditorRequired] public IReadOnlyList<GebaeudeEtage> Etagen { get; set; } = Array.Empty<GebaeudeEtage>();
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string _search = string.Empty;
+    private string _selectedEtageFilter = string.Empty;
+
+    private List<GebaeudeAuditEntry> FilteredEntries =>
+        Protokoll
+            .Where(e => string.IsNullOrWhiteSpace(_selectedEtageFilter)
+                || (Guid.TryParse(_selectedEtageFilter, out var eid) && e.EtageId == eid))
+            .Where(e => string.IsNullOrWhiteSpace(_search)
+                || e.Aktion.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || e.Bediener.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || e.EtageName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || e.ObjektName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || (e.MarkerDisplayId?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e.AlterZustand?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e.NeuerZustand?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
+            .OrderByDescending(e => e.Timestamp)
+            .ToList();
+}

@@ -79,6 +79,15 @@
                 <span class="nav-text">Karte</span>
             </NavLink>
         </div>
+        @if (EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte())
+        {
+            <div class="nav-item px-2">
+                <NavLink class="nav-link" href="/gebaeude" title="Gebäude-Lagekarte">
+                    <span class="nav-icon"><i class="bi bi-building"></i></span>
+                    <span class="nav-text">Gebäude</span>
+                </NavLink>
+            </div>
+        }
         @if (EinsatzService.CurrentEinsatz.Szenario == EinsatzSzenarioType.Truemmer)
         {
             <div class="nav-item px-2">
@@ -174,6 +183,7 @@
     protected override async Task OnInitializedAsync()
     {
         EinsatzService.SzenarioChanged += OnSzenarioChanged;
+        EinsatzService.EinsatzChanged += OnSzenarioChanged;
         SettingsService.AppSettingsChanged += OnAppSettingsChanged;
         _ressourcenAktiv = (await SettingsService.GetAppSettingsAsync()).RessourcenverwaltungAktiv;
 
@@ -198,6 +208,7 @@
     public void Dispose()
     {
         EinsatzService.SzenarioChanged -= OnSzenarioChanged;
+        EinsatzService.EinsatzChanged -= OnSzenarioChanged;
         SettingsService.AppSettingsChanged -= OnAppSettingsChanged;
     }
 }
