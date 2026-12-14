@@ -11,6 +11,8 @@ namespace Einsatzueberwachung.Server.Components.Pages;
 public partial class Gebaeude : IAsyncDisposable
 {
     private const string MapElementId = "gebaeude-map-host";
+    private const double MinMarkerScalePercent = 1;
+    private const double MaxMarkerScalePercent = 1000;
 
     [Inject] private IEinsatzService EinsatzService { get; set; } = default!;
     [Inject] private GebaeudeMedienSpeicher MedienSpeicher { get; set; } = default!;
@@ -36,6 +38,7 @@ public partial class Gebaeude : IAsyncDisposable
     private GebaeudeMarkerTyp? _activeStamp;
     private GebaeudeLayerFilter _activeFilter = GebaeudeLayerFilter.Alle;
     private bool _dragEnabled = true;
+    private double _markerScalePercent = 100;
     private string _defaultTeamName = string.Empty;
     private int _markerPhotoInputVersion;
 
@@ -124,10 +127,20 @@ public partial class Gebaeude : IAsyncDisposable
         if (!EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte() && _objekte.Count == 0)
             return;
 
+        var hasSavedMarkerScale = false;
         if (!_mapInitialized)
         {
             try
             {
+                var savedMarkerScale = await JS.InvokeAsync<double?>("gebaeudeMap.loadMarkerScalePreference");
+                if (savedMarkerScale is double value
+                    && double.IsFinite(value)
+                    && value is >= MinMarkerScalePercent and <= MaxMarkerScalePercent)
+                {
+                    _markerScalePercent = value;
+                    hasSavedMarkerScale = true;
+                }
+
                 _selfRef ??= DotNetObjectReference.Create(this);
                 var ok = await JS.InvokeAsync<bool>("gebaeudeMap.init", MapElementId, _selfRef);
                 if (!ok) return;
@@ -140,6 +153,8 @@ public partial class Gebaeude : IAsyncDisposable
 
             // Separater toleranter try-catch für setOptions & initiales Rendering (Regel 2026-05-09)
             await SyncMapAsync();
+            if (hasSavedMarkerScale)
+                StateHasChanged();
         }
     }
 
@@ -195,9 +210,11 @@ public partial class Gebaeude : IAsyncDisposable
             {
                 placementActive = _activeStamp.HasValue && SelectedEtage?.HatPlan == true,
                 dragEnabled = _dragEnabled,
+                markerScale = _markerScalePercent / 100d,
                 selectedMarkerId = _selectedMarkerId?.ToString()
             });
         }
+
         catch
         {
             // Optionen-Fehler soll die geladene Karte nicht abbrechen
@@ -248,6 +265,17 @@ public partial class Gebaeude : IAsyncDisposable
         {
             // Circuit evtl. gerade getrennt
         }
+    }
+
+    private async Task SetMarkerScaleAsync(double scalePercent)
+    {
+        if (!double.IsFinite(scalePercent)
+            || scalePercent is < MinMarkerScalePercent or > MaxMarkerScalePercent)
+            return;
+
+        _markerScalePercent = scalePercent;
+        await JS.InvokeVoidAsync("gebaeudeMap.saveMarkerScalePreference", scalePercent);
+        await SyncMapAsync();
     }
 
     private static string? BuildPersonenKurzInfo(GebaeudeMarker m)

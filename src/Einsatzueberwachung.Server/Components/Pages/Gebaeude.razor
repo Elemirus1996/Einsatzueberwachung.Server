@@ -84,11 +84,13 @@
                                     ActiveFilter="_activeFilter"
                                     HasActivePlan="@(SelectedEtage?.HatPlan == true)"
                                     DragEnabled="_dragEnabled"
+                                    MarkerScalePercent="_markerScalePercent"
                                     DefaultTeamName="@_defaultTeamName"
                                     Teams="EinsatzService.Teams"
                                     OnSelectStamp="SetActiveStampAsync"
                                     OnFilterChanged="SetActiveFilterAsync"
                                     OnDefaultTeamChanged="val => _defaultTeamName = val"
+                                    OnMarkerScaleChanged="SetMarkerScaleAsync"
                                     OnToggleDrag="ToggleDragAsync"
                                     OnFitPlan="FitCurrentPlanAsync" />
 

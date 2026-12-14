@@ -37,6 +37,15 @@ public class GebaeudeModuleTests
     }
 
     [Fact]
+    public void ClearanceIcons_EntsprechenDenTaktischenSymbolen()
+    {
+        Assert.Equal("bi-slash-lg", GebaeudeMarkerTyp.InAbsuche.GetBootstrapIcon());
+        Assert.Equal("/", GebaeudeMarkerTyp.InAbsuche.GetKurzSymbol());
+        Assert.Equal("bi-x-lg", GebaeudeMarkerTyp.AbgesuchtFrei.GetBootstrapIcon());
+        Assert.Equal("X", GebaeudeMarkerTyp.AbgesuchtFrei.GetKurzSymbol());
+    }
+
+    [Fact]
     public void AuditLogClear_BewahrtUnveraenderbareGebaeudeEintraege()
     {
         var einsatz = new EinsatzService();

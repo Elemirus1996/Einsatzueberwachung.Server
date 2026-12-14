@@ -17,7 +17,7 @@
                 aria-pressed="@(ActiveStamp == GebaeudeMarkerTyp.InAbsuche ? "true" : "false")"
                 disabled="@(!HasActivePlan)"
                 @onclick="() => ToggleStampAsync(GebaeudeMarkerTyp.InAbsuche)">
-            <i class="bi bi-search" aria-hidden="true"></i>
+            <i class="bi @GebaeudeMarkerTyp.InAbsuche.GetBootstrapIcon()" aria-hidden="true"></i>
             <span class="gb-stamp-label">In Absuche</span>
         </button>
 
@@ -27,7 +27,7 @@
                 aria-pressed="@(ActiveStamp == GebaeudeMarkerTyp.AbgesuchtFrei ? "true" : "false")"
                 disabled="@(!HasActivePlan)"
                 @onclick="() => ToggleStampAsync(GebaeudeMarkerTyp.AbgesuchtFrei)">
-            <i class="bi bi-check-circle" aria-hidden="true"></i>
+            <i class="bi @GebaeudeMarkerTyp.AbgesuchtFrei.GetBootstrapIcon()" aria-hidden="true"></i>
             <span class="gb-stamp-label">Frei</span>
         </button>
 
@@ -150,6 +150,26 @@
                         </select>
                     </div>
 
+                    <div class="gb-tool-control gb-marker-scale-control">
+                        <div class="gb-marker-scale-heading">
+                            <label class="gb-tool-control-label" for="gb-marker-scale">Symbolgröße</label>
+                            <output for="gb-marker-scale" aria-live="polite">@MarkerScaleLabel</output>
+                        </div>
+                        <input id="gb-marker-scale"
+                               class="form-range gb-marker-scale-input"
+                               type="range"
+                               min="0"
+                               max="1000"
+                               step="1"
+                               value="@MarkerScaleSliderPosition"
+                               aria-valuetext="@MarkerScaleLabel"
+                               @oninput="OnMarkerScaleInput" />
+                        <div class="gb-marker-scale-range" aria-hidden="true">
+                            <span>1 %</span>
+                            <span>1.000 %</span>
+                        </div>
+                    </div>
+
                     <div class="gb-tool-actions" role="group" aria-label="Kartenaktionen">
                         <button type="button"
                                 class="btn btn-sm btn-outline-secondary gb-icon-btn"
@@ -180,12 +200,14 @@
     [Parameter] public GebaeudeLayerFilter ActiveFilter { get; set; } = GebaeudeLayerFilter.Alle;
     [Parameter] public bool HasActivePlan { get; set; }
     [Parameter] public bool DragEnabled { get; set; } = true;
+    [Parameter] public double MarkerScalePercent { get; set; } = 100;
     [Parameter] public string DefaultTeamName { get; set; } = string.Empty;
     [Parameter] public IReadOnlyList<Team> Teams { get; set; } = Array.Empty<Team>();
 
     [Parameter] public EventCallback<GebaeudeMarkerTyp?> OnSelectStamp { get; set; }
     [Parameter] public EventCallback<GebaeudeLayerFilter> OnFilterChanged { get; set; }
     [Parameter] public EventCallback<string> OnDefaultTeamChanged { get; set; }
+    [Parameter] public EventCallback<double> OnMarkerScaleChanged { get; set; }
     [Parameter] public EventCallback OnToggleDrag { get; set; }
     [Parameter] public EventCallback OnFitPlan { get; set; }
 
@@ -215,6 +237,19 @@
             return OnFilterChanged.InvokeAsync(filter);
         return Task.CompletedTask;
     }
+
+    private int MarkerScaleSliderPosition =>
+        (int)Math.Round(Math.Log10(MarkerScalePercent) / 3d * 1000d);
+
+    private string MarkerScaleLabel => $"{MarkerScalePercent:0.#}%";
+
+    private static double ScaleFromSliderPosition(int position) =>
+        Math.Pow(10d, Math.Clamp(position, 0, 1000) / 1000d * 3d);
+
+    private Task OnMarkerScaleInput(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var sliderPosition)
+            ? OnMarkerScaleChanged.InvokeAsync(ScaleFromSliderPosition(sliderPosition))
+            : Task.CompletedTask;
 
     private static string KurzLabel(GebaeudeMarkerTyp typ) => typ switch
     {

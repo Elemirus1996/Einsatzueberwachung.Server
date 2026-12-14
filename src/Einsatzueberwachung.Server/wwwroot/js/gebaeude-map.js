@@ -4,6 +4,7 @@
 
 (function () {
     const instances = new Map();
+    const markerScalePreferenceKey = "gebaeude-marker-scale-percent";
 
     function pctToLatLng(xPct, yPct, width, height) {
         const clampedX = Math.max(0, Math.min(100, Number(xPct) || 0));
@@ -159,6 +160,8 @@
             markerMap: new Map(),
             width: 0,
             height: 0,
+            markerBaseZoom: map.getZoom(),
+            markerScale: 1,
             currentPlanKey: null,
             placementActive: false,
             dragEnabled: true,
@@ -167,6 +170,9 @@
             focusHandler: null,
             resizeObserver: null
         };
+
+        map.on("zoomanim", (event) => updateMarkerScale(inst, event.zoom));
+        map.on("zoomend", () => updateMarkerScale(inst, map.getZoom()));
 
         map.on("click", (ev) => {
             if (!inst.width || !inst.height || !inst.dotnetRef) return;
@@ -250,7 +256,9 @@
             inst.imageLayer = L.imageOverlay(planInfo.imageUrl, bounds).addTo(inst.map);
             inst.map.setMaxBounds([[-inst.height * 0.35, -inst.width * 0.35], [inst.height * 1.35, inst.width * 1.35]]);
             inst.map.invalidateSize(false);
-            inst.map.fitBounds(bounds, { padding: [16, 16] });
+            inst.map.fitBounds(bounds, { padding: [16, 16], animate: false });
+            inst.markerBaseZoom = inst.map.getZoom();
+            updateMarkerScale(inst, inst.markerBaseZoom);
         }
     }
 
@@ -258,7 +266,9 @@
         const inst = instances.get(elementId);
         if (!inst || !inst.width || !inst.height) return;
         inst.map.invalidateSize(false);
-        inst.map.fitBounds([[0, 0], [inst.height, inst.width]], { padding: [16, 16] });
+        inst.map.fitBounds([[0, 0], [inst.height, inst.width]], { padding: [16, 16], animate: false });
+        inst.markerBaseZoom = inst.map.getZoom();
+        updateMarkerScale(inst, inst.markerBaseZoom);
     }
 
     function refreshSize(elementId) {
@@ -282,8 +292,12 @@
         inst.placementActive = !!options.placementActive;
         inst.dragEnabled = options.dragEnabled !== false;
         inst.selectedMarkerId = options.selectedMarkerId || null;
+        if (Number.isFinite(options.markerScale) && options.markerScale > 0) {
+            inst.markerScale = options.markerScale;
+        }
 
         inst.el.classList.toggle("gb-map-placing", inst.placementActive);
+        updateMarkerScale(inst, inst.map.getZoom());
 
         // Dragging auf bestehenden Markern aktualisieren
         inst.markerMap.forEach((leafletMarker) => {
@@ -293,6 +307,37 @@
             } else {
                 leafletMarker.dragging.disable();
             }
+        });
+    }
+
+    function loadMarkerScalePreference() {
+        try {
+            const value = Number.parseFloat(localStorage.getItem(markerScalePreferenceKey));
+            return Number.isFinite(value) && value >= 1 && value <= 1000 ? value : null;
+        } catch (error) {
+            console.warn("Die gespeicherte Symbolgröße konnte nicht geladen werden.", error);
+            return null;
+        }
+    }
+
+    function saveMarkerScalePreference(value) {
+        if (!Number.isFinite(value) || value < 1 || value > 1000) {
+            throw new RangeError("Ungültige Symbolgröße.");
+        }
+        localStorage.setItem(markerScalePreferenceKey, String(value));
+    }
+
+    function updateMarkerScale(inst, zoom) {
+        if (!Number.isFinite(zoom) || !Number.isFinite(inst.markerBaseZoom)) return;
+
+        const zoomDelta = zoom - inst.markerBaseZoom;
+        const scale = (2 ** zoomDelta) * inst.markerScale;
+        inst.markerMap.forEach((leafletMarker) => {
+            const marker = leafletMarker.getElement()?.querySelector(".gb-map-marker");
+            if (!marker) return;
+            marker.style.transform = `scale(${scale.toFixed(6)})`;
+            marker.style.transformOrigin = "50% 17px";
+            marker.style.transition = "transform 120ms ease-out";
         });
     }
 
@@ -365,6 +410,7 @@
             leafletMarker.addTo(inst.markersLayer);
             inst.markerMap.set(String(m.id).toLowerCase(), leafletMarker);
         });
+        updateMarkerScale(inst, inst.map.getZoom());
     }
 
     function dispose(elementId) {
@@ -389,6 +435,8 @@
         fitPlan,
         refreshSize,
         setOptions,
+        loadMarkerScalePreference,
+        saveMarkerScalePreference,
         renderMarkers,
         dispose
     };

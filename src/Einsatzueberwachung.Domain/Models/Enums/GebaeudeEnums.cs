@@ -127,7 +127,7 @@ public static class GebaeudeEnumExtensions
     public static string GetBootstrapIcon(this GebaeudeMarkerTyp typ) => typ switch
     {
         GebaeudeMarkerTyp.InAbsuche => "bi-slash-lg",
-        GebaeudeMarkerTyp.AbgesuchtFrei => "bi-check2-circle",
+        GebaeudeMarkerTyp.AbgesuchtFrei => "bi-x-lg",
         GebaeudeMarkerTyp.Gesperrt => "bi-x-octagon-fill",
         GebaeudeMarkerTyp.NachsucheErforderlich => "bi-question-diamond-fill",
         GebaeudeMarkerTyp.Lebendfund => "bi-person-heart",

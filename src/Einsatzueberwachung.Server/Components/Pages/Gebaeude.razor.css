@@ -440,6 +440,31 @@
     margin: 0;
 }
 
+::deep .gb-marker-scale-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--control-gap);
+}
+
+::deep .gb-marker-scale-heading output {
+    color: var(--ui-text);
+    font-variant-numeric: tabular-nums;
+}
+
+::deep .gb-marker-scale-input {
+    width: 100%;
+    min-height: var(--control-target-min);
+    margin: 0;
+}
+
+::deep .gb-marker-scale-range {
+    display: flex;
+    justify-content: space-between;
+    color: var(--ui-muted);
+    font-size: var(--control-caption-font-size);
+}
+
 ::deep .gb-tool-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
