@@ -17,6 +17,7 @@ namespace Einsatzueberwachung.Domain.Interfaces
         IReadOnlyDictionary<string, TeamPhoneLocation> PhoneLocations { get; }
 
         event Action? EinsatzChanged;
+        event Action? EinsatzdatenAktualisiert;
         event Action<Team>? TeamAdded;
         event Action<Team>? TeamRemoved;
         event Action<Team>? TeamUpdated;

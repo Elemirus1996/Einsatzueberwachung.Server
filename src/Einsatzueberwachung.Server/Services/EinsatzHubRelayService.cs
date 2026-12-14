@@ -109,7 +109,7 @@ public sealed class EinsatzHubRelayService : IHostedService
         });
 
     private void OnGebaeudeAuditAdded(GebaeudeAuditEntry entry)
-        => _ = PublishAsync("gebaeude.audit.added", entry);
+        => _ = PublishAsync("gebaeude.audit.added", GebaeudeAuditMigration.ToAuditLogEntry(entry));
 
     private void OnTeamAdded(Team team) => _ = PublishAsync("team.added", team);
 

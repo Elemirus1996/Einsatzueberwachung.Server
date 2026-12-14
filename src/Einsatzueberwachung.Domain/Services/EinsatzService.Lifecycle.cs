@@ -73,6 +73,7 @@ namespace Einsatzueberwachung.Domain.Services
 
             if (_currentEinsatz.Szenario != prevSzenario)
                 SzenarioChanged?.Invoke();
+            EinsatzdatenAktualisiert?.Invoke();
             EinsatzChanged?.Invoke();
             return Task.CompletedTask;
         }

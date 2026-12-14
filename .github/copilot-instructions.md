@@ -168,6 +168,7 @@ Diese Übersicht dient als Orientierung; Zahlen, Fähigkeiten und Verhalten vor 
 
 ## 4. Änderungs- und Plattformregeln
 - Änderungen präzise auf die Anforderung begrenzen, bestehendes Verhalten erhalten und vorhandene Helpers, Muster und Tests nutzen. Unabhängige Refactorings nicht anhängen.
+- Das einsatzbezogene Audit-Log bleibt ein separates Betriebsprotokoll und wird nicht in den PDF-Abschlussbericht aufgenommen. Archivierte Audit-Einträge bleiben in den Archivdetails und im Datenaustausch zugänglich; das Warnzentrum ist ein separates quittierbares Warnungs-Postfach.
 - Boy-Scout-Verbesserungen sind klein und risikoarm: etwa duplizierte Logik extrahieren, Magic Values benennen, unnötige `using`s entfernen oder eine übergroße Methode sinnvoll teilen. Kein großes Refactoring nur deshalb starten, weil eine Datei bereits bearbeitet wird.
 - Bei Änderungen an Verhalten oder Datenfluss passende Regressionstests ergänzen und direkt betroffene Dokumentation aktualisieren.
 - Vor dem Löschen von Dateien oder weitreichenden Refactorings um Zustimmung bitten. Datenbankschema/Migrationen, öffentliche API-Typen und -Methoden, Namespace-/Projektverschiebungen sowie ein Umbau der `Program.cs`-Middleware-Pipeline nicht ohne Abstimmung ändern.

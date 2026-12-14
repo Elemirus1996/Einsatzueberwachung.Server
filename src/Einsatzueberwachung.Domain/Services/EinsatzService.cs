@@ -41,6 +41,7 @@ namespace Einsatzueberwachung.Domain.Services
         public IReadOnlyDictionary<string, TeamPhoneLocation> PhoneLocations => _phoneLocations;
 
         public event Action? EinsatzChanged;
+        public event Action? EinsatzdatenAktualisiert;
         public event Action<Team>? TeamAdded;
         public event Action<Team>? TeamRemoved;
         public event Action<Team>? TeamUpdated;

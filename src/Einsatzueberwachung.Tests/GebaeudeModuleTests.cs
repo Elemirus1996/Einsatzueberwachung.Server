@@ -294,15 +294,14 @@ public class GebaeudeModuleTests
     public async Task GebaeudeAuditRelay_SchreibtKeinePersonenbeschreibungInAllgemeinesAuditLog()
     {
         var svc = new EinsatzService();
+        var objekt = await svc.EnsureDefaultGebaeudeObjektAsync();
+        var etage = await svc.AddGebaeudeEtageAsync(objekt.Id, "Erdgeschoss", 0);
         var auditLog = new AuditLogService(svc);
         var relay = new AuditLogRelayService(svc, auditLog);
         await relay.StartAsync(CancellationToken.None);
 
         try
         {
-            var objekt = await svc.EnsureDefaultGebaeudeObjektAsync();
-            var etage = await svc.AddGebaeudeEtageAsync(objekt.Id, "Erdgeschoss", 0);
-            auditLog.Clear();
             await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
             {
                 EtageId = etage.Id,
@@ -320,6 +319,50 @@ public class GebaeudeModuleTests
             .ToList();
         Assert.Contains(buildingEntries, entry => entry.Details.Contains("L-1", StringComparison.Ordinal));
         Assert.All(buildingEntries, entry => Assert.DoesNotContain("Max Beispiel", entry.Details));
+        Assert.DoesNotContain(auditLog.Entries, entry => entry.Aktion == "Einsatz geändert");
+    }
+
+    [Fact]
+    public async Task EinsatzdatenAktualisieren_WirdEinmaligImAuditLogErfasst()
+    {
+        var svc = new EinsatzService();
+        var auditLog = new AuditLogService(svc);
+        var relay = new AuditLogRelayService(svc, auditLog);
+        await relay.StartAsync(CancellationToken.None);
+
+        try
+        {
+            await svc.UpdateEinsatzAsync(new EinsatzData { Einsatzort = "Testwald" });
+        }
+        finally
+        {
+            await relay.StopAsync(CancellationToken.None);
+        }
+
+        var entry = Assert.Single(auditLog.Entries);
+        Assert.Equal("Einsatzdaten aktualisiert", entry.Aktion);
+        Assert.Equal(AuditLogKategorie.Einsatz, entry.Kategorie);
+    }
+
+    [Fact]
+    public async Task MarkerStatuswechsel_AufNichtGesperrtEntferntSperrgrund()
+    {
+        var svc = new EinsatzService();
+        var objekt = await svc.EnsureDefaultGebaeudeObjektAsync();
+        var etage = await svc.AddGebaeudeEtageAsync(objekt.Id, "Erdgeschoss", 0);
+        var marker = await svc.PlaceGebaeudeMarkerAsync(new GebaeudeMarker
+        {
+            EtageId = etage.Id,
+            Typ = GebaeudeMarkerTyp.Gesperrt,
+            Sperrgrund = "Baulicher Schaden"
+        });
+
+        var freigegeben = await svc.ConvertGebaeudeMarkerStatusAsync(
+            marker.Id,
+            GebaeudeMarkerTyp.AbgesuchtFrei);
+
+        Assert.NotNull(freigegeben);
+        Assert.Null(freigegeben!.Sperrgrund);
     }
 
     [Fact]

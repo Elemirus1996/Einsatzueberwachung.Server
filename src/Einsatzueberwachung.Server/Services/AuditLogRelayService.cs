@@ -17,7 +17,7 @@ namespace Einsatzueberwachung.Server.Services
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            _einsatzService.EinsatzChanged += OnEinsatzChanged;
+            _einsatzService.EinsatzdatenAktualisiert += OnEinsatzdatenAktualisiert;
             _einsatzService.TeamAdded += OnTeamAdded;
             _einsatzService.TeamRemoved += OnTeamRemoved;
             _einsatzService.TeamUpdated += OnTeamUpdated;
@@ -29,7 +29,7 @@ namespace Einsatzueberwachung.Server.Services
 
         public Task StopAsync(CancellationToken cancellationToken)
         {
-            _einsatzService.EinsatzChanged -= OnEinsatzChanged;
+            _einsatzService.EinsatzdatenAktualisiert -= OnEinsatzdatenAktualisiert;
             _einsatzService.TeamAdded -= OnTeamAdded;
             _einsatzService.TeamRemoved -= OnTeamRemoved;
             _einsatzService.TeamUpdated -= OnTeamUpdated;
@@ -39,14 +39,8 @@ namespace Einsatzueberwachung.Server.Services
             return Task.CompletedTask;
         }
 
-        private void OnEinsatzChanged()
-        {
-            var e = _einsatzService.CurrentEinsatz;
-            _auditLog.Log("Einsatz geändert",
-                string.IsNullOrWhiteSpace(e.Einsatzort)
-                    ? "Einsatzdaten zurückgesetzt"
-                    : $"Einsatzort: {e.Einsatzort}, Leiter: {e.Einsatzleiter}");
-        }
+        private void OnEinsatzdatenAktualisiert()
+            => _auditLog.Log("Einsatzdaten aktualisiert", "Stammdaten des Einsatzes gespeichert.");
 
         private void OnTeamAdded(Team team)
         {

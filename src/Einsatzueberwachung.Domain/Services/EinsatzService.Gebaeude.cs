@@ -502,8 +502,8 @@ public partial class EinsatzService
 
             if (zielTyp == GebaeudeMarkerTyp.Gesperrt)
                 marker.Sperrgrund = TrimOrNull(sperrgrund);
-            else if (sperrgrund is not null)
-                marker.Sperrgrund = TrimOrNull(sperrgrund);
+            else
+                marker.Sperrgrund = null;
 
             if (!string.IsNullOrWhiteSpace(bemerkung))
             {

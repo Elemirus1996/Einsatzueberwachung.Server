@@ -6,9 +6,13 @@
 
     async function ensurePdfJs() {
         if (!pdfjsPromise) {
-            pdfjsPromise = import("/lib/pdfjs/pdf.min.js").then(mod => {
-                mod.GlobalWorkerOptions.workerSrc = "/lib/pdfjs/pdf.worker.min.js";
-                return mod;
+            pdfjsPromise = import("/lib/pdfjs/pdf.min.js").then(() => {
+                const pdfjs = globalThis.pdfjsLib;
+                if (!pdfjs) {
+                    throw new Error("PDF.js konnte nicht geladen werden.");
+                }
+                pdfjs.GlobalWorkerOptions.workerSrc = "/lib/pdfjs/pdf.worker.min.js";
+                return pdfjs;
             });
         }
         return pdfjsPromise;
