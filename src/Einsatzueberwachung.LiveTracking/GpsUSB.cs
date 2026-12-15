@@ -1,6 +1,8 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -149,6 +151,66 @@ namespace Einsatzueberwachung.LiveTracking
             };
         }
         public override string ToString() => $"USB Hdr: Type=0x{PacketType:X2}, AppID=0x{ApplicationPacketID:X4}({ApplicationPacketID}), PayloadSize={PayloadDataSize}B";
+    }
+
+    public readonly record struct GarminProtocolIdentifier(char Tag, ushort Id)
+    {
+        public override string ToString() => $"{Tag}{Id:D3}";
+    }
+
+    public sealed record GarminProductData(ushort ProductId, ushort SoftwareVersion, string Description);
+
+    public static class GarminUsbProtocol
+    {
+        public const ushort ProtocolArrayPacketId = 253;
+        public const ushort ProductRequestPacketId = 254;
+        public const ushort ProductDataPacketId = 255;
+
+        public static bool TryParseProductData(ReadOnlySpan<byte> payload, out GarminProductData? productData)
+        {
+            productData = null;
+            if (payload.Length < 4)
+                return false;
+
+            ReadOnlySpan<byte> descriptionBytes = payload[4..];
+            int terminator = descriptionBytes.IndexOf((byte)0);
+            if (terminator >= 0)
+                descriptionBytes = descriptionBytes[..terminator];
+
+            productData = new GarminProductData(
+                BinaryPrimitives.ReadUInt16LittleEndian(payload),
+                BinaryPrimitives.ReadUInt16LittleEndian(payload[2..]),
+                Encoding.UTF8.GetString(descriptionBytes).Trim());
+            return true;
+        }
+
+        public static bool TryParseProtocolArray(ReadOnlySpan<byte> payload, out IReadOnlyList<GarminProtocolIdentifier> protocols)
+        {
+            protocols = Array.Empty<GarminProtocolIdentifier>();
+            if (payload.Length % 3 != 0)
+                return false;
+
+            var parsed = new GarminProtocolIdentifier[payload.Length / 3];
+            for (int i = 0; i < parsed.Length; i++)
+            {
+                int offset = i * 3;
+                byte tag = payload[offset];
+                if (tag is < (byte)'A' or > (byte)'Z')
+                    return false;
+
+                parsed[i] = new GarminProtocolIdentifier(
+                    (char)tag,
+                    BinaryPrimitives.ReadUInt16LittleEndian(payload[(offset + 1)..]));
+            }
+
+            protocols = Array.AsReadOnly(parsed);
+            return true;
+        }
+
+        public static bool SupportsPvt(IReadOnlyCollection<GarminProtocolIdentifier> protocols) =>
+            protocols.Contains(new GarminProtocolIdentifier('A', 10)) &&
+            protocols.Contains(new GarminProtocolIdentifier('A', 800)) &&
+            protocols.Contains(new GarminProtocolIdentifier('D', 800));
     }
 
     public class TrackedEntityData // For Packet ID 0x72
@@ -460,32 +522,63 @@ namespace Einsatzueberwachung.LiveTracking
     internal static class NativeMethods
     { /* ... as before, with corrected GUID ... */
         public static readonly Guid GUID_DEVINTERFACE_GRMNUSB = new Guid("2C9C45C2-8E7D-4C08-A12D-816BBAE722C0"); // Corrected
+        public static readonly Guid GUID_DEVINTERFACE_VOLUME = new("53F5630D-B6BF-11D0-94F2-00A0C91EFB8B");
         public const uint DIGCF_PRESENT = 0x00000002; public const uint DIGCF_DEVICEINTERFACE = 0x00000010;
+        public const uint DIGCF_ALLCLASSES = 0x00000004;
         public const uint GENERIC_READ = 0x80000000; public const uint GENERIC_WRITE = 0x40000000;
         public const uint FILE_SHARE_READ = 0x00000001; public const uint FILE_SHARE_WRITE = 0x00000002;
         public const uint OPEN_EXISTING = 3; public const uint FILE_FLAG_OVERLAPPED = 0x40000000;
         public static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
         public const uint FILE_DEVICE_UNKNOWN = 0x00000022; public const uint METHOD_BUFFERED = 0; public const uint FILE_ANY_ACCESS = 0;
         public const uint ERROR_IO_PENDING = 997; public const uint WAIT_TIMEOUT = 0x102;
+        public const int ERROR_NO_MORE_ITEMS = 259;
+        public const int ERROR_MORE_DATA = 234;
+        public const uint SPDRP_HARDWAREID = 0x00000001;
+        public const uint SPDRP_SERVICE = 0x00000004;
+        public const uint SPDRP_CLASS = 0x00000007;
+        public const uint SPDRP_DEVICEDESC = 0x00000000;
+        public const uint SPDRP_MFG = 0x0000000B;
+        public const uint SPDRP_FRIENDLYNAME = 0x0000000C;
+        public const uint REG_SZ = 1;
+        public const uint REG_EXPAND_SZ = 2;
+        public const uint REG_MULTI_SZ = 7;
+        public const uint DEVPROP_TYPE_GUID = 13;
         public static uint CTL_CODE(uint dT, uint f, uint m, uint a) => ((dT) << 16) | ((a) << 14) | ((f) << 2) | (m);
         public static readonly uint IOCTL_ASYNC_IN_CTL_CODE = CTL_CODE(FILE_DEVICE_UNKNOWN, 0x850, METHOD_BUFFERED, FILE_ANY_ACCESS);
         public const int ASYNC_DATA_SIZE = 64;
         public const ushort PID_DATA_AVAILABLE = 2; public const ushort PID_START_SESSION = 5; public const ushort PID_SESSION_STARTED = 6;
         public const ushort PID_COMMAND_DATA = 10; public const ushort CMD_START_PVT_DATA = 49;
+        public const ushort PID_PROTOCOL_ARRAY = GarminUsbProtocol.ProtocolArrayPacketId;
+        public const ushort PID_PRODUCT_REQUEST = GarminUsbProtocol.ProductRequestPacketId;
+        public const ushort PID_PRODUCT_DATA = GarminUsbProtocol.ProductDataPacketId;
 
         public const ushort PID_PVT_DATA = 51; //  <<<<<<<<<< CORRECTLY ADDED HERE (0x33 hex)
         public const ushort PID_APP_TRACK_LOG_0C06 = 0x0C06; // For Dog Collar Data, decimal 3078
         public const ushort PID_APP_MULTI_PERSON_0072 = 0x0072; // For Multi-Person Data, decimal 114
 
         [StructLayout(LayoutKind.Sequential)] public struct SP_DEVICE_INTERFACE_DATA { public uint cbSize; public Guid InterfaceClassGuid; public uint Flags; public IntPtr Reserved; }
+        [StructLayout(LayoutKind.Sequential)] public struct SP_DEVINFO_DATA { public uint cbSize; public Guid ClassGuid; public uint DevInst; public IntPtr Reserved; }
+        [StructLayout(LayoutKind.Sequential)] public struct DEVPROPKEY { public Guid fmtid; public uint pid; }
+        public static readonly DEVPROPKEY PKEY_DEVICE_CONTAINER_ID = new()
+        {
+            fmtid = new Guid("8C7ED206-3F8A-4827-B3AB-AE9E1FAEFC6C"),
+            pid = 2
+        };
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)] public struct SP_DEVICE_INTERFACE_DETAIL_DATA { public uint cbSize; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string DevicePath; }
         [StructLayout(LayoutKind.Sequential)] public struct OVERLAPPED { public IntPtr Internal; public IntPtr InternalHigh; public int OffsetLow; public int OffsetHigh; public IntPtr hEvent; }
         [DllImport("setupapi.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern IntPtr SetupDiGetClassDevs(ref Guid ClassGuid, IntPtr Enumerator, IntPtr hwndParent, uint Flags);
+        [DllImport("setupapi.dll", CharSet = CharSet.Auto, SetLastError = true, EntryPoint = "SetupDiGetClassDevsW")] public static extern IntPtr SetupDiGetClassDevs(IntPtr ClassGuid, IntPtr Enumerator, IntPtr hwndParent, uint Flags);
+        [DllImport("setupapi.dll", SetLastError = true, EntryPoint = "SetupDiEnumDeviceInfo")] public static extern bool SetupDiEnumDeviceInfo(IntPtr hDevInfo, uint memberIndex, ref SP_DEVINFO_DATA deviceInfoData);
         [DllImport("setupapi.dll", SetLastError = true)] public static extern bool SetupDiEnumDeviceInterfaces(IntPtr hDevInfo, IntPtr devInfo, ref Guid interfaceClassGuid, uint memberIndex, ref SP_DEVICE_INTERFACE_DATA deviceInterfaceData);
         [DllImport("setupapi.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr hDevInfo, ref SP_DEVICE_INTERFACE_DATA deviceInterfaceData, IntPtr deviceInterfaceDetailData, uint deviceInterfaceDetailDataSize, out uint requiredSize, IntPtr deviceInfoData);
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "SetupDiGetDeviceInstanceIdW")] public static extern bool SetupDiGetDeviceInstanceId(IntPtr hDevInfo, ref SP_DEVINFO_DATA deviceInfoData, StringBuilder deviceInstanceId, uint deviceInstanceIdSize, out uint requiredSize);
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "SetupDiGetDeviceRegistryPropertyW")] public static extern bool SetupDiGetDeviceRegistryProperty(IntPtr hDevInfo, ref SP_DEVINFO_DATA deviceInfoData, uint property, out uint propertyRegDataType, [Out] byte[] propertyBuffer, uint propertyBufferSize, out uint requiredSize);
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "SetupDiGetDevicePropertyW")] public static extern bool SetupDiGetDeviceProperty(IntPtr hDevInfo, ref SP_DEVINFO_DATA deviceInfoData, ref DEVPROPKEY propertyKey, out uint propertyType, [Out] byte[] propertyBuffer, uint propertyBufferSize, out uint requiredSize, uint flags);
         [DllImport("setupapi.dll", SetLastError = true)] public static extern bool SetupDiDestroyDeviceInfoList(IntPtr hDevInfo);
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern IntPtr CreateFile(string lpFileName, uint dwDesiredAccess, uint dwShareMode, IntPtr lpSecurityAttributes, uint dwCreationDisposition, uint dwFlagsAndAttributes, IntPtr hTemplateFile);
         [DllImport("kernel32.dll", SetLastError = true)] public static extern bool CloseHandle(IntPtr hObject);
+        [DllImport("kernel32.dll", SetLastError = true)] public static extern bool ResetEvent(IntPtr hEvent);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetVolumePathNamesForVolumeNameW")] public static extern bool GetVolumePathNamesForVolumeName(string volumeName, [Out] char[] volumePathNames, uint bufferLength, out uint returnLength);
         [DllImport("kernel32.dll", SetLastError = true)] public static extern bool WriteFile(IntPtr hFile, byte[] lpBuffer, uint nNumberOfBytesToWrite, out uint lpNumberOfBytesWritten, ref OVERLAPPED lpOverlapped);
         [DllImport("kernel32.dll", SetLastError = true)] public static extern bool ReadFile(IntPtr hFile, [Out] byte[] lpBuffer, uint nNumberOfBytesToRead, out uint lpNumberOfBytesRead, ref OVERLAPPED lpOverlapped);
         [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true, CharSet = CharSet.Auto)] public static extern bool DeviceIoControl(IntPtr hDevice, uint dwIoControlCode, IntPtr lpInBuffer, uint nInBufferSize, [Out] byte[] lpOutBuffer, uint nOutBufferSize, out uint lpBytesReturned, ref OVERLAPPED lpOverlapped); // Changed lpOutBuffer
@@ -497,7 +590,7 @@ namespace Einsatzueberwachung.LiveTracking
     public class GpsUsbDevice : IDisposable
     { /* ... as before with P/Invoke corrections from previous responses ... */
         private IntPtr deviceHandle = NativeMethods.INVALID_HANDLE_VALUE;
-        private string? devicePath;
+        private GpsUsbDeviceCandidate? selectedDevice;
         private GpsPacketProcessor? packetProcessor;
         private volatile bool isListening;
         private ManualResetEvent stopEvent = new ManualResetEvent(false);
@@ -507,6 +600,14 @@ namespace Einsatzueberwachung.LiveTracking
         private const int BULK_READ_BUFFER_SIZE = 4096;
         public bool IsConnected => deviceHandle != NativeMethods.INVALID_HANDLE_VALUE;
         public bool IsSessionStarted { get; private set; } = false;
+        public uint? UnitId { get; private set; }
+        public GarminProductData? ProductData { get; private set; }
+        public IReadOnlyList<GarminProtocolIdentifier>? ProtocolCapabilities { get; private set; }
+        public bool? SupportsPvt => ProtocolCapabilities == null ? null : GarminUsbProtocol.SupportsPvt(ProtocolCapabilities);
+        public string? ConnectedDeviceInstanceId => selectedDevice?.InstanceId;
+        public string? ConnectedDeviceName =>
+            !string.IsNullOrWhiteSpace(ProductData?.Description) ? ProductData.Description : selectedDevice?.DisplayName;
+        public string? ConnectedDeviceHardwareId => selectedDevice?.HardwareId;
 
         // Callbacks for ViewModel
         private Action<PvtDataD800>? _pvtDataHandler;
@@ -530,24 +631,58 @@ namespace Einsatzueberwachung.LiveTracking
 
         public bool Connect()
         {
-            if (IsConnected) CloseHandleInternal();
+            CloseHandleInternal();
             _statusMessageHandler?.Invoke("Finding GPS device...");
             Guid localGuid = NativeMethods.GUID_DEVINTERFACE_GRMNUSB; // Local copy for ref
-            devicePath = FindGpsDevicePath(ref localGuid);
-            if (string.IsNullOrEmpty(devicePath)) { _statusMessageHandler?.Invoke("Error: GPS USB device not found."); return false; }
-            _statusMessageHandler?.Invoke($"Found GPS device at: {devicePath}");
-            deviceHandle = NativeMethods.CreateFile(devicePath, NativeMethods.GENERIC_READ | NativeMethods.GENERIC_WRITE, NativeMethods.FILE_SHARE_READ | NativeMethods.FILE_SHARE_WRITE, IntPtr.Zero, NativeMethods.OPEN_EXISTING, NativeMethods.FILE_FLAG_OVERLAPPED, IntPtr.Zero);
-            if (deviceHandle == NativeMethods.INVALID_HANDLE_VALUE) { _statusMessageHandler?.Invoke($"Error: Failed to open device. Win32 Error: {Marshal.GetLastWin32Error()}"); return false; }
+            List<GpsUsbDeviceCandidate> candidates = FindGpsDeviceCandidates(ref localGuid);
+            if (candidates.Count == 0)
+            {
+                _statusMessageHandler?.Invoke("Error: Garmin GPS USB interface not found.");
+                return false;
+            }
+
+            foreach (GpsUsbDeviceCandidate candidate in candidates)
+            {
+                _statusMessageHandler?.Invoke($"Garmin USB interface: {candidate.DisplayName} ({candidate.HardwareId ?? "USB-ID unbekannt"}).");
+                if (TryConnectCandidate(candidate))
+                    return true;
+            }
+
+            _statusMessageHandler?.Invoke("Error: No Garmin GPS USB interface could be opened.");
+            return false;
+        }
+
+        private bool TryConnectCandidate(GpsUsbDeviceCandidate candidate)
+        {
+            deviceHandle = NativeMethods.CreateFile(candidate.DevicePath, NativeMethods.GENERIC_READ | NativeMethods.GENERIC_WRITE, NativeMethods.FILE_SHARE_READ | NativeMethods.FILE_SHARE_WRITE, IntPtr.Zero, NativeMethods.OPEN_EXISTING, NativeMethods.FILE_FLAG_OVERLAPPED, IntPtr.Zero);
+            if (deviceHandle == NativeMethods.INVALID_HANDLE_VALUE)
+            {
+                _statusMessageHandler?.Invoke($"Could not open {candidate.DisplayName}. Win32 error: {Marshal.GetLastWin32Error()}");
+                return false;
+            }
+
+            selectedDevice = candidate;
             overlappedEventRead = NativeMethods.CreateEvent(IntPtr.Zero, true, false, null!);
             overlappedEventIoctl = NativeMethods.CreateEvent(IntPtr.Zero, true, false, null!);
             overlappedEventWrite = NativeMethods.CreateEvent(IntPtr.Zero, true, false, null!);
-            if (overlappedEventRead == IntPtr.Zero || overlappedEventIoctl == IntPtr.Zero || overlappedEventWrite == IntPtr.Zero) { _statusMessageHandler?.Invoke($"Error: Failed to create event objects. Win32 Error: {Marshal.GetLastWin32Error()}"); CloseHandleInternal(); return false; }
-            _statusMessageHandler?.Invoke("Device opened. Sending Start Session packet...");
-            return SendStartSessionPacket();
+            if (overlappedEventRead == IntPtr.Zero || overlappedEventIoctl == IntPtr.Zero || overlappedEventWrite == IntPtr.Zero)
+            {
+                _statusMessageHandler?.Invoke($"Error: Failed to create event objects. Win32 error: {Marshal.GetLastWin32Error()}");
+                CloseHandleInternal();
+                return false;
+            }
+
+            _statusMessageHandler?.Invoke($"Device opened: {candidate.DisplayName}. Sending Start Session packet...");
+            if (SendStartSessionPacket())
+                return true;
+
+            CloseHandleInternal();
+            return false;
         }
         private bool SendUsbProtocolPacket(ushort packetId, byte[]? data = null)
         { /* ... as before ... */
             if (!IsConnected) return false;
+            if (!ResetWriteEvent()) return false;
             uint payloadSize = (data == null) ? 0 : (uint)data.Length; byte[] packet = new byte[12 + payloadSize];
             packet[0] = 0x00; Array.Copy(BitConverter.GetBytes(packetId), 0, packet, 4, 2); Array.Copy(BitConverter.GetBytes(payloadSize), 0, packet, 8, 4);
             if (data != null) Array.Copy(data, 0, packet, 12, payloadSize);
@@ -565,6 +700,14 @@ namespace Einsatzueberwachung.LiveTracking
         public bool SendApplicationCommand(ushort l001_Pid, ushort commandId_AXXX_payload)
         { /* ... as before ... */
             if (!IsConnected || !IsSessionStarted) { _statusMessageHandler?.Invoke("Error: No active session for App Command."); return false; }
+            if (SupportsPvt == false &&
+                l001_Pid == NativeMethods.PID_COMMAND_DATA &&
+                commandId_AXXX_payload == NativeMethods.CMD_START_PVT_DATA)
+            {
+                _statusMessageHandler?.Invoke("PVT data is not advertised by this Garmin device.");
+                return false;
+            }
+            if (!ResetWriteEvent()) return false;
             byte[] commandPayload = BitConverter.GetBytes(commandId_AXXX_payload); uint payloadSize = (uint)commandPayload.Length;
             byte[] packet = new byte[12 + payloadSize]; packet[0] = 0x14;
             Array.Copy(BitConverter.GetBytes(l001_Pid), 0, packet, 4, 2); Array.Copy(BitConverter.GetBytes(payloadSize), 0, packet, 8, 4);
@@ -582,33 +725,191 @@ namespace Einsatzueberwachung.LiveTracking
         }
         private bool SendStartSessionPacket() => SendUsbProtocolPacket(NativeMethods.PID_START_SESSION);
         public bool SendStartPvtDataCommand() => SendApplicationCommand(NativeMethods.PID_COMMAND_DATA, NativeMethods.CMD_START_PVT_DATA);
-        private string? FindGpsDevicePath(ref Guid classGuid)
-        { /* ... as before, ensure cbSize init for SP_DEVICE_INTERFACE_DETAIL_DATA is robust, e.g. Marshal.WriteInt32(detailDataBuffer, 0, (IntPtr.Size == 8 ? 8 : 6)); ... */
+
+        public bool RequestProductData()
+        {
+            if (!IsSessionStarted)
+            {
+                _statusMessageHandler?.Invoke("Error: Cannot request Garmin product data before session start.");
+                return false;
+            }
+
+            return SendUsbProtocolPacket(NativeMethods.PID_PRODUCT_REQUEST);
+        }
+
+        private bool ResetWriteEvent()
+        {
+            if (overlappedEventWrite == IntPtr.Zero || !NativeMethods.ResetEvent(overlappedEventWrite))
+            {
+                _statusMessageHandler?.Invoke($"Error: Failed to reset write event. Win32 error: {Marshal.GetLastWin32Error()}");
+                return false;
+            }
+
+            return true;
+        }
+
+        public string GetDeviceSummary()
+        {
+            var details = new List<string>
+            {
+                $"Garmin USB-Gerät: {selectedDevice?.DisplayName ?? "unbekannt"}"
+            };
+
+            if (selectedDevice?.HardwareId is string hardwareId)
+                details.Add($"USB-ID {hardwareId}");
+            if (UnitId is uint unitId)
+                details.Add($"Geräte-ID {unitId}");
+            if (ProductData is GarminProductData product)
+            {
+                string productName = string.IsNullOrWhiteSpace(product.Description)
+                    ? $"Garmin-Produkt 0x{product.ProductId:X4}"
+                    : product.Description;
+                string softwareVersion = (product.SoftwareVersion / 100m).ToString("F2", CultureInfo.InvariantCulture);
+                details.Add($"{productName} (Produkt-ID 0x{product.ProductId:X4}, Firmware {softwareVersion})");
+            }
+
+            return string.Join(" | ", details);
+        }
+
+        private List<GpsUsbDeviceCandidate> FindGpsDeviceCandidates(ref Guid classGuid)
+        {
+            var candidates = new List<GpsUsbDeviceCandidate>();
             IntPtr hDevInfo = NativeMethods.SetupDiGetClassDevs(ref classGuid, IntPtr.Zero, IntPtr.Zero, NativeMethods.DIGCF_PRESENT | NativeMethods.DIGCF_DEVICEINTERFACE);
-            if (hDevInfo == NativeMethods.INVALID_HANDLE_VALUE) { _statusMessageHandler?.Invoke($"SetupDiGetClassDevs failed: {Marshal.GetLastWin32Error()}"); return null; }
+            if (hDevInfo == NativeMethods.INVALID_HANDLE_VALUE)
+            {
+                _statusMessageHandler?.Invoke($"SetupDiGetClassDevs failed: {Marshal.GetLastWin32Error()}");
+                return candidates;
+            }
+
             try
             {
-                NativeMethods.SP_DEVICE_INTERFACE_DATA diData = new NativeMethods.SP_DEVICE_INTERFACE_DATA(); diData.cbSize = (uint)Marshal.SizeOf(diData);
-                if (NativeMethods.SetupDiEnumDeviceInterfaces(hDevInfo, IntPtr.Zero, ref classGuid, 0, ref diData))
+                for (uint index = 0; ; index++)
                 {
-                    uint size = 0; NativeMethods.SetupDiGetDeviceInterfaceDetail(hDevInfo, ref diData, IntPtr.Zero, 0, out size, IntPtr.Zero); if (size == 0) return null;
-                    IntPtr detailDataBuffer = Marshal.AllocHGlobal((int)size);
+                    var interfaceData = new NativeMethods.SP_DEVICE_INTERFACE_DATA
+                    {
+                        cbSize = (uint)Marshal.SizeOf<NativeMethods.SP_DEVICE_INTERFACE_DATA>()
+                    };
+                    if (!NativeMethods.SetupDiEnumDeviceInterfaces(hDevInfo, IntPtr.Zero, ref classGuid, index, ref interfaceData))
+                    {
+                        int error = Marshal.GetLastWin32Error();
+                        if (error != NativeMethods.ERROR_NO_MORE_ITEMS)
+                            _statusMessageHandler?.Invoke($"SetupDiEnumDeviceInterfaces failed: {error}");
+                        break;
+                    }
+
+                    NativeMethods.SetupDiGetDeviceInterfaceDetail(hDevInfo, ref interfaceData, IntPtr.Zero, 0, out uint requiredSize, IntPtr.Zero);
+                    if (requiredSize == 0)
+                    {
+                        _statusMessageHandler?.Invoke($"Could not determine Garmin USB interface path. Win32 error: {Marshal.GetLastWin32Error()}");
+                        continue;
+                    }
+
+                    IntPtr detailDataBuffer = Marshal.AllocHGlobal(checked((int)requiredSize));
+                    IntPtr deviceInfoBuffer = Marshal.AllocHGlobal(Marshal.SizeOf<NativeMethods.SP_DEVINFO_DATA>());
                     try
                     {
-                        Marshal.WriteInt32(detailDataBuffer, 0, (IntPtr.Size == 8 ? 8 : (4 + Marshal.SystemDefaultCharSize))); // Common heuristic for cbSize of SP_DEVICE_INTERFACE_DETAIL_DATA buffer
-                        if (NativeMethods.SetupDiGetDeviceInterfaceDetail(hDevInfo, ref diData, detailDataBuffer, size, out _, IntPtr.Zero))
+                        Marshal.WriteInt32(detailDataBuffer, 0, IntPtr.Size == 8 ? 8 : 6);
+                        var deviceInfoData = new NativeMethods.SP_DEVINFO_DATA
                         {
-                            return Marshal.PtrToStringAuto(IntPtr.Add(detailDataBuffer, 4)); // Path starts after cbSize field
+                            cbSize = (uint)Marshal.SizeOf<NativeMethods.SP_DEVINFO_DATA>()
+                        };
+                        Marshal.StructureToPtr(deviceInfoData, deviceInfoBuffer, false);
+                        if (!NativeMethods.SetupDiGetDeviceInterfaceDetail(hDevInfo, ref interfaceData, detailDataBuffer, requiredSize, out _, deviceInfoBuffer))
+                        {
+                            _statusMessageHandler?.Invoke($"SetupDiGetDeviceInterfaceDetail failed: {Marshal.GetLastWin32Error()}");
+                            continue;
                         }
-                        else { _statusMessageHandler?.Invoke($"SetupDiGetDeviceInterfaceDetail failed: {Marshal.GetLastWin32Error()}"); }
+
+                        string? path = Marshal.PtrToStringUni(IntPtr.Add(detailDataBuffer, sizeof(uint)));
+                        if (string.IsNullOrWhiteSpace(path))
+                            continue;
+
+                        deviceInfoData = Marshal.PtrToStructure<NativeMethods.SP_DEVINFO_DATA>(deviceInfoBuffer);
+                        string? instanceId = ReadDeviceInstanceId(hDevInfo, ref deviceInfoData);
+                        string? friendlyName = ReadDeviceProperty(hDevInfo, ref deviceInfoData, NativeMethods.SPDRP_FRIENDLYNAME);
+                        string? description = ReadDeviceProperty(hDevInfo, ref deviceInfoData, NativeMethods.SPDRP_DEVICEDESC);
+                        string? manufacturer = ReadDeviceProperty(hDevInfo, ref deviceInfoData, NativeMethods.SPDRP_MFG);
+                        candidates.Add(new GpsUsbDeviceCandidate(
+                            path,
+                            instanceId,
+                            friendlyName,
+                            description,
+                            manufacturer,
+                            ParseHardwareId(instanceId, "VID_"),
+                            ParseHardwareId(instanceId, "PID_")));
                     }
-                    finally { Marshal.FreeHGlobal(detailDataBuffer); }
+                    finally
+                    {
+                        Marshal.FreeHGlobal(deviceInfoBuffer);
+                        Marshal.FreeHGlobal(detailDataBuffer);
+                    }
                 }
-                else { if (Marshal.GetLastWin32Error() != 259 /*NO_MORE_ITEMS*/) _statusMessageHandler?.Invoke($"SetupDiEnumDeviceInterfaces failed: {Marshal.GetLastWin32Error()}"); }
             }
-            finally { NativeMethods.SetupDiDestroyDeviceInfoList(hDevInfo); }
-            return null;
+            finally
+            {
+                NativeMethods.SetupDiDestroyDeviceInfoList(hDevInfo);
+            }
+
+            return candidates;
         }
+
+        private static string? ReadDeviceInstanceId(IntPtr deviceInfoSet, ref NativeMethods.SP_DEVINFO_DATA deviceInfoData)
+        {
+            var instanceId = new StringBuilder(1024);
+            return NativeMethods.SetupDiGetDeviceInstanceId(deviceInfoSet, ref deviceInfoData, instanceId, (uint)instanceId.Capacity, out _)
+                ? instanceId.ToString()
+                : null;
+        }
+
+        private static string? ReadDeviceProperty(IntPtr deviceInfoSet, ref NativeMethods.SP_DEVINFO_DATA deviceInfoData, uint property)
+        {
+            byte[] buffer = new byte[4096];
+            if (!NativeMethods.SetupDiGetDeviceRegistryProperty(deviceInfoSet, ref deviceInfoData, property, out uint dataType, buffer, (uint)buffer.Length, out uint requiredSize) ||
+                (dataType != NativeMethods.REG_SZ && dataType != NativeMethods.REG_EXPAND_SZ))
+                return null;
+
+            int byteLength = (int)Math.Min(requiredSize, (uint)buffer.Length);
+            return Encoding.Unicode.GetString(buffer, 0, byteLength).TrimEnd('\0');
+        }
+
+        private static ushort? ParseHardwareId(string? instanceId, string prefix)
+        {
+            if (string.IsNullOrEmpty(instanceId))
+                return null;
+
+            int valueStart = instanceId.IndexOf(prefix, StringComparison.OrdinalIgnoreCase);
+            if (valueStart < 0)
+                return null;
+
+            valueStart += prefix.Length;
+            if (valueStart + 4 > instanceId.Length ||
+                !ushort.TryParse(instanceId.AsSpan(valueStart, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ushort value))
+                return null;
+
+            return value;
+        }
+
+        private sealed record GpsUsbDeviceCandidate(
+            string DevicePath,
+            string? InstanceId,
+            string? FriendlyName,
+            string? Description,
+            string? Manufacturer,
+            ushort? VendorId,
+            ushort? ProductId)
+        {
+            public string DisplayName =>
+                !string.IsNullOrWhiteSpace(FriendlyName) ? FriendlyName :
+                !string.IsNullOrWhiteSpace(Description) ? Description :
+                !string.IsNullOrWhiteSpace(Manufacturer) ? Manufacturer :
+                InstanceId ?? "Garmin USB device";
+
+            public string? HardwareId =>
+                VendorId.HasValue && ProductId.HasValue
+                    ? $"VID_{VendorId.Value:X4}&PID_{ProductId.Value:X4}"
+                    : null;
+        }
+
         public void StartListening()
         {
             if (!IsConnected || isListening) return;
@@ -699,19 +1000,11 @@ namespace Einsatzueberwachung.LiveTracking
             //_statusMessageHandler?.Invoke($"Async data: Type 0x{usbHeader.PacketType:X2}, ID {usbHeader.ApplicationPacketID}");
 
             if (usbHeader.PacketType == 0)
-            { // USB Protocol Layer Packet
-                _usbProtocolLayerDataHandler?.Invoke(usbHeader); // Let ViewModel/Service decide actions like sending StartPvt
+            {
+                if (!ProcessUsbProtocolPacket(receivedData, usbHeader))
+                    return;
                 if (usbHeader.ApplicationPacketID == NativeMethods.PID_DATA_AVAILABLE)
-                {
-                    //_statusMessageHandler?.Invoke("Pid_Data_Available received. Reading bulk pipe...");
                     ReadBulkPipeData(bulkReadBuffer, ref bulkReadOv);
-                }
-                else if (usbHeader.ApplicationPacketID == NativeMethods.PID_SESSION_STARTED)
-                {
-                    IsSessionStarted = true; // This flag is now class level
-                                             // Unit ID is in payload here
-                    _statusMessageHandler?.Invoke("Session Started by device.");
-                }
             }
             else if (usbHeader.PacketType == 0x14)
             { // Application Layer Packet
@@ -729,6 +1022,43 @@ namespace Einsatzueberwachung.LiveTracking
                 }
             }
         }
+
+        private bool ProcessUsbProtocolPacket(byte[] packetBytes, GpsUsbPacketHeader usbHeader)
+        {
+            int availablePayloadLength = packetBytes.Length - 12;
+            if (usbHeader.PayloadDataSize > availablePayloadLength)
+            {
+                _statusMessageHandler?.Invoke($"USB protocol packet truncated. Declared: {usbHeader.PayloadDataSize}, available: {availablePayloadLength}.");
+                return false;
+            }
+
+            ReadOnlySpan<byte> payload = packetBytes.AsSpan(12, checked((int)usbHeader.PayloadDataSize));
+            switch (usbHeader.ApplicationPacketID)
+            {
+                case NativeMethods.PID_SESSION_STARTED:
+                    IsSessionStarted = true;
+                    UnitId = payload.Length >= sizeof(uint)
+                        ? BinaryPrimitives.ReadUInt32LittleEndian(payload)
+                        : null;
+                    break;
+                case NativeMethods.PID_PRODUCT_DATA:
+                    if (GarminUsbProtocol.TryParseProductData(payload, out GarminProductData? productData))
+                        ProductData = productData;
+                    else
+                        _statusMessageHandler?.Invoke("Invalid Garmin product data packet.");
+                    break;
+                case NativeMethods.PID_PROTOCOL_ARRAY:
+                    if (GarminUsbProtocol.TryParseProtocolArray(payload, out IReadOnlyList<GarminProtocolIdentifier> protocols))
+                        ProtocolCapabilities = protocols;
+                    else
+                        _statusMessageHandler?.Invoke("Invalid Garmin protocol array packet.");
+                    break;
+            }
+
+            _usbProtocolLayerDataHandler?.Invoke(usbHeader);
+            return true;
+        }
+
         private void ReadBulkPipeData(byte[] bulkBuffer, ref NativeMethods.OVERLAPPED overlapped)
         { /* ... as before, ensure DispatchApplicationPacket is called ... */
             bool keepReading = true;
@@ -761,7 +1091,13 @@ namespace Einsatzueberwachung.LiveTracking
         private void DispatchApplicationPacket(byte[] fullUsbPacketWithHeader)
         {
             var usbHeader = GpsUsbPacketHeader.FromBytes(fullUsbPacketWithHeader);
-            if (usbHeader == null || usbHeader.PacketType != 0x14) return;
+            if (usbHeader == null) return;
+            if (usbHeader.PacketType == 0)
+            {
+                ProcessUsbProtocolPacket(fullUsbPacketWithHeader, usbHeader);
+                return;
+            }
+            if (usbHeader.PacketType != 0x14) return;
 
             int actualPayloadLength = fullUsbPacketWithHeader.Length - 12;
             if (actualPayloadLength < usbHeader.PayloadDataSize)
@@ -830,6 +1166,11 @@ namespace Einsatzueberwachung.LiveTracking
             if (overlappedEventRead != IntPtr.Zero) { NativeMethods.CloseHandle(overlappedEventRead); overlappedEventRead = IntPtr.Zero; }
             if (overlappedEventIoctl != IntPtr.Zero) { NativeMethods.CloseHandle(overlappedEventIoctl); overlappedEventIoctl = IntPtr.Zero; }
             if (overlappedEventWrite != IntPtr.Zero) { NativeMethods.CloseHandle(overlappedEventWrite); overlappedEventWrite = IntPtr.Zero; } // Close write event
+            selectedDevice = null;
+            IsSessionStarted = false;
+            UnitId = null;
+            ProductData = null;
+            ProtocolCapabilities = null;
         }
         public void Dispose()
         { /* ... as before ... */

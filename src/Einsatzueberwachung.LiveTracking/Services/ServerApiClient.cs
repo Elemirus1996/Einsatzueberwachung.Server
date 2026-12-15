@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Concurrent;
+using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -10,9 +12,18 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Einsatzueberwachung.LiveTracking;
 
 namespace Einsatzueberwachung.LiveTracking.Services
 {
+    public sealed record GpxTransferJob(
+        [property: JsonPropertyName("jobId")] Guid JobId,
+        [property: JsonPropertyName("deviceId")] string DeviceId,
+        [property: JsonPropertyName("fileName")] string FileName,
+        [property: JsonPropertyName("sha256")] string Sha256,
+        [property: JsonPropertyName("length")] long Length,
+        [property: JsonPropertyName("createdAt")] DateTimeOffset CreatedAt);
+
     /// <summary>Ergebnis des Verbindungstests – mit Ursache statt nur „nicht erreichbar“.</summary>
     public enum ConnectionTestResult
     {
@@ -48,6 +59,8 @@ namespace Einsatzueberwachung.LiveTracking.Services
         public bool IsConfigured => !string.IsNullOrWhiteSpace(ServerUrl);
         public bool HasApiKey => _apiKey.Length > 0;
         public int PendingCount => _queue.Count;
+        public string ClientId { get; } = Guid.NewGuid().ToString("N");
+        public string ClientName => Environment.MachineName;
 
         public event Action<string>? StatusChanged;
         /// <summary>Position wurde vom Server angenommen (Halsband-ID).</summary>
@@ -238,6 +251,106 @@ namespace Einsatzueberwachung.LiveTracking.Services
                 StatusChanged?.Invoke("Zeitüberschreitung beim Verbindungstest.");
                 return ConnectionTestResult.Unreachable;
             }
+        }
+
+        public async Task ReportDeviceInventoryAsync(
+            IReadOnlyList<GarminDetectedDevice> devices,
+            CancellationToken cancellationToken)
+        {
+            HttpClient client = GetConfiguredClient();
+            var requestBody = new
+            {
+                ClientId,
+                ClientName,
+                Devices = devices.Select(device => new
+                {
+                    DeviceId = device.DeviceKey,
+                    DisplayName = device.DisplayName,
+                    HardwareId = device.HardwareId,
+                    ModeLabel = device.ModeLabel,
+                    CanWriteGpx = device.ModeLabel.Contains("Massenspeicher", StringComparison.OrdinalIgnoreCase) &&
+                        device.HasExplorerPath &&
+                        Directory.Exists(device.ExplorerPath),
+                }).ToArray(),
+            };
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{ServerUrl}/api/live-tracking/clients/heartbeat")
+            {
+                Content = JsonContent.Create(requestBody),
+            };
+            AddApiKey(request);
+            using var response = await client.SendAsync(request, cancellationToken);
+            await EnsureSuccessAsync(response, cancellationToken);
+        }
+
+        public async Task<GpxTransferJob?> TryGetNextTransferAsync(CancellationToken cancellationToken)
+        {
+            HttpClient client = GetConfiguredClient();
+            string url = $"{ServerUrl}/api/live-tracking/transfers/next?clientId={Uri.EscapeDataString(ClientId)}";
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            AddApiKey(request);
+            using var response = await client.SendAsync(request, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NoContent)
+                return null;
+
+            await EnsureSuccessAsync(response, cancellationToken);
+            return await response.Content.ReadFromJsonAsync<GpxTransferJob>(cancellationToken);
+        }
+
+        public async Task<byte[]> DownloadTransferPayloadAsync(Guid jobId, CancellationToken cancellationToken)
+        {
+            HttpClient client = GetConfiguredClient();
+            string url = $"{ServerUrl}/api/live-tracking/transfers/{jobId:D}/content?clientId={Uri.EscapeDataString(ClientId)}";
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            AddApiKey(request);
+            using var response = await client.SendAsync(request, cancellationToken);
+            await EnsureSuccessAsync(response, cancellationToken);
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        }
+
+        public async Task CompleteTransferAsync(
+            Guid jobId,
+            bool succeeded,
+            string? message,
+            CancellationToken cancellationToken)
+        {
+            HttpClient client = GetConfiguredClient();
+            string url = $"{ServerUrl}/api/live-tracking/transfers/{jobId:D}/complete";
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = JsonContent.Create(new
+                {
+                    ClientId,
+                    Succeeded = succeeded,
+                    Message = message,
+                }),
+            };
+            AddApiKey(request);
+            using var response = await client.SendAsync(request, cancellationToken);
+            await EnsureSuccessAsync(response, cancellationToken);
+        }
+
+        private HttpClient GetConfiguredClient()
+        {
+            if (!IsConfigured || _httpClient is null || !HasApiKey)
+                throw new InvalidOperationException("Der LiveTracking-Server ist nicht mit einem gültigen Verbindungscode konfiguriert.");
+
+            return _httpClient;
+        }
+
+        private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        {
+            if (response.IsSuccessStatusCode)
+                return;
+
+            string detail = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (detail.Length > 512)
+                detail = detail[..512];
+
+            throw new HttpRequestException(
+                $"Server antwortet mit HTTP {(int)response.StatusCode}: {detail}",
+                null,
+                response.StatusCode);
         }
 
         private void AddApiKey(HttpRequestMessage request)

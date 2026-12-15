@@ -1,0 +1,68 @@
+.garmin-transfer-device-picker {
+    display: inline-flex;
+    align-items: center;
+}
+
+.garmin-transfer-menu[popover] {
+    position: fixed;
+    inset: auto;
+    margin: var(--control-gap);
+    padding: var(--control-inset);
+    position-anchor: auto;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+    min-width: min(36ch, calc(100vw - 2 * var(--control-padding-inline)));
+    max-width: min(52ch, calc(100vw - 2 * var(--control-padding-inline)));
+    max-height: min(60vh, calc(100dvh - var(--control-toolbar-min-size)));
+    overflow-y: auto;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--theme-border-radius);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    box-shadow: var(--theme-card-shadow);
+}
+
+.garmin-transfer-menu .gpx-transfer-device-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--control-inset);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.garmin-transfer-menu .gpx-transfer-device-item {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--theme-border-radius);
+    background: var(--ui-surface-2);
+}
+
+.garmin-transfer-menu .gpx-transfer-device-option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--control-inset);
+    width: 100%;
+    min-height: var(--control-size);
+    padding: var(--control-padding-block) var(--control-padding-inline);
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--ui-text);
+    font-size: var(--control-font-size);
+    text-align: left;
+    white-space: normal;
+}
+
+.garmin-transfer-menu .gpx-transfer-device-option:not(:disabled):hover {
+    background: var(--ui-surface);
+}
+
+.garmin-transfer-menu .gpx-transfer-device-option:focus-visible {
+    outline: 2px solid var(--ui-focus-outline);
+    outline-offset: 2px;
+}
+
+.garmin-transfer-menu .gpx-transfer-device-option small {
+    color: var(--ui-muted);
+}

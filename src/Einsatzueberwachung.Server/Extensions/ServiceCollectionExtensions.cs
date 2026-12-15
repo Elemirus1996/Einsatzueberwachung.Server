@@ -285,6 +285,9 @@ internal static class ServiceCollectionExtensions
             sp.GetRequiredService<IStaticMapRenderer>()));
         services.AddSingleton<IExcelExportService, ExcelExportService>();
         services.AddSingleton<IArchivService, ArchivService>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ILiveTrackingTransferService, LiveTrackingTransferService>();
+        services.AddHostedService<LiveTrackingTransferMaintenanceService>();
         services.AddSingleton<EinsatzAbschlussService>();
         services.AddSingleton<TeamSucheService>();
         services.AddSingleton<ElOutboxService>();
