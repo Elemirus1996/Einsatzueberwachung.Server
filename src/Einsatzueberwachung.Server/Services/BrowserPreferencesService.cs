@@ -167,8 +167,8 @@ public sealed class BrowserPreferencesService
 
     private void NormalizeThemeValues()
     {
-        _prefs.ThemePreset = NormalizePreset(_prefs.ThemePreset);
-        _prefs.VisualIntensity = NormalizeIntensity(_prefs.VisualIntensity);
+        _prefs.ThemePreset = NormalizeThemePreset(_prefs.ThemePreset);
+        _prefs.VisualIntensity = NormalizeVisualIntensity(_prefs.VisualIntensity);
     }
 
     private void NormalizeControlSizeMode()
@@ -176,7 +176,7 @@ public sealed class BrowserPreferencesService
         _prefs.ControlSizeMode = ControlSizeModes.Normalize(_prefs.ControlSizeMode);
     }
 
-    private static string NormalizePreset(string? preset)
+    internal static string NormalizeThemePreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset))
         {
@@ -197,7 +197,7 @@ public sealed class BrowserPreferencesService
         return preset.Trim();
     }
 
-    private static string NormalizeIntensity(string? intensity)
+    internal static string NormalizeVisualIntensity(string? intensity)
     {
         if (string.IsNullOrWhiteSpace(intensity))
         {

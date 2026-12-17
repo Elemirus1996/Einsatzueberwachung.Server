@@ -1,0 +1,259 @@
+@using Einsatzueberwachung.Server.Services
+
+<h2 class="cfg-pane-title"><i class="bi bi-database-gear me-2"></i>Wartung</h2>
+<p class="cfg-pane-subtitle">Backup, Stammdaten-Export/-Import und Datenimporte.</p>
+
+<div class="cfg-section">
+    <div class="cfg-section-title-row">
+        <h3 class="cfg-sub-header"><i class="bi bi-archive me-1"></i>Backup</h3>
+        <span class="cfg-inline-badge @BackupAgeSeverity">@BackupAgeLabel</span>
+    </div>
+    <p class="cfg-help">
+        Letztes Backup:
+        @if (AppSettings.LastBackupAt is null)
+        {
+            <strong>noch nie erstellt</strong>
+        }
+        else
+        {
+            <strong>@AppSettings.LastBackupAt.Value.ToString("dd.MM.yyyy HH:mm")</strong>
+        }
+    </p>
+    <div class="cfg-actions">
+        <a class="cfg-btn cfg-btn-primary"
+           href="@GetDownloadUrl("/downloads/data-backup.zip")"
+           @onclick="MarkBackupCreatedAsync">
+            <i class="bi bi-download"></i> Daten-Backup ZIP
+        </a>
+    </div>
+
+    <div class="cfg-field mt-3">
+        <label class="cfg-label">Backup wiederherstellen (ZIP)</label>
+        <span class="cfg-help">Importiert SessionData, AppSettings, StaffelSettings und Archivdaten aus einer Backup-ZIP.</span>
+        <InputFile OnChange="ConfirmRestoreBackupZipAsync" accept=".zip,application/zip" />
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-file-earmark-excel me-1"></i>Stammdaten (Excel)</h3>
+    <p class="cfg-help">Personal, Hunde und Drohnen als Excel-Datei exportieren oder über eine Vorlage gesammelt importieren.</p>
+    <div class="cfg-actions cfg-actions-wrap">
+        <a class="cfg-btn cfg-btn-primary" href="@GetDownloadUrl("/downloads/stammdaten.xlsx")">
+            <i class="bi bi-file-earmark-excel"></i> Stammdaten exportieren
+        </a>
+        <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/stammdaten-template.xlsx")">
+            <i class="bi bi-download"></i> Vorlage herunterladen
+        </a>
+    </div>
+    <div class="cfg-field mt-3">
+        <label class="cfg-label">Stammdaten importieren (.xlsx)</label>
+        <InputFile OnChange="ImportStammdatenExcelAsync" accept=".xlsx" disabled="@IsImportingStammdaten" />
+    </div>
+    @if (!string.IsNullOrWhiteSpace(StammdatenImportStatus))
+    {
+        <div class="cfg-inline-status @(StammdatenImportError ? "is-error" : "is-ok") mt-2" role="status">@StammdatenImportStatus</div>
+    }
+</div>
+
+<div class="cfg-section">
+    <div class="cfg-section-title-row">
+        <h3 class="cfg-sub-header"><i class="bi bi-hdd me-1"></i>Speicher &amp; Server-Backups</h3>
+        @if (Speicher?.BelegtProzent is double belegt)
+        {
+            <span class="cfg-inline-badge @SpeicherBelegungKlasse">@belegt.ToString("0") % belegt</span>
+        }
+    </div>
+
+    @if (Speicher is { GesamtBytes: long gesamt, FreiBytes: long frei })
+    {
+        <div class="progress cfg-speicher-balken" role="progressbar" aria-label="Belegter Speicher"
+             aria-valuenow="@((Speicher.BelegtProzent ?? 0).ToString("0"))" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar @SpeicherBalkenKlasse"
+                 style="width: @((Speicher.BelegtProzent ?? 0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+        </div>
+        <p class="cfg-help">
+            Frei: <strong>@FormatGroesse(frei)</strong> von @FormatGroesse(gesamt).
+            Ist die Platte voll, startet der Server nicht mehr.
+        </p>
+    }
+
+    @if (SpeicherLaedt && Speicher is null)
+    {
+        <p class="cfg-help"><span class="spinner-border spinner-border-sm me-1"></span>Speicher wird gelesen…</p>
+    }
+
+    @if (Speicher is not null)
+    {
+        @foreach (var (bereich, titel, hilfe) in SpeicherBereiche)
+        {
+            var eintraege = SpeicherEintraege(bereich).ToList();
+            var summe = eintraege.Sum(e => e.Bytes);
+            <div class="cfg-speicher-bereich">
+                <div class="cfg-section-title-row">
+                    <strong>@titel</strong>
+                    <span class="cfg-inline-badge muted">@eintraege.Count · @FormatGroesse(summe)</span>
+                </div>
+                <span class="cfg-help">@hilfe</span>
+
+                @if (Speicher.Fehler.TryGetValue(bereich, out var bereichFehler))
+                {
+                    <div class="cfg-inline-status is-error">@bereichFehler</div>
+                }
+                else if (eintraege.Count == 0)
+                {
+                    <p class="cfg-help">Nichts vorhanden.</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle cfg-speicher-tabelle">
+                        <thead>
+                            <tr>
+                                <th>
+                                    @if (eintraege.Any(e => !e.Geschuetzt))
+                                    {
+                                        <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-sm" title="Alle löschbaren an-/abwählen"
+                                                @onclick="() => SpeicherAlleUmschaltenAsync.InvokeAsync(bereich)">
+                                            <i class="bi bi-check2-all"></i>
+                                        </button>
+                                    }
+                                </th>
+                                <th>Name</th><th>Stand</th><th class="text-end">Größe</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in eintraege)
+                            {
+                                <tr class="@(SpeicherAusgewaehlt(e) ? "table-danger" : "")">
+                                    <td>
+                                        <input type="checkbox" class="form-check-input" disabled="@e.Geschuetzt"
+                                               aria-label="@($"{e.Name} auswählen")"
+                                               checked="@SpeicherAusgewaehlt(e)"
+                                               @onchange="ev => SpeicherUmschaltenAsync.InvokeAsync((e, ev.Value is true))" />
+                                    </td>
+                                    <td><code>@e.Name</code></td>
+                                    <td>@Ortszeit.AusUtc(e.GeaendertUtc).ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="text-end">@FormatGroesse(e.Bytes)</td>
+                                    <td>
+                                        @if (e.Geschuetzt)
+                                        {
+                                            <span class="cfg-inline-badge ok"><i class="bi bi-shield-lock"></i> @e.Hinweis</span>
+                                        }
+                                        else if (e.Hinweis is not null)
+                                        {
+                                            <span class="cfg-help">@e.Hinweis</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        }
+    }
+
+    <div class="cfg-actions mt-2">
+        <button type="button" class="cfg-btn cfg-btn-ghost" disabled="@(SpeicherLaedt || SpeicherLoeschtBusy)" @onclick="AktualisiereSpeicherAsync">
+            <i class="bi bi-arrow-clockwise"></i> Aktualisieren
+        </button>
+        <button type="button" class="cfg-btn cfg-btn-ghost-danger"
+                disabled="@(SpeicherAuswahlCount == 0 || SpeicherLoeschtBusy || UpdateStatus.IsInstalling)"
+                @onclick="LoescheSpeicherAuswahlAsync">
+            <i class="bi bi-trash"></i>
+            @(SpeicherAuswahlCount == 0
+                ? "Auswahl löschen"
+                : $"{SpeicherAuswahlCount} löschen ({FormatGroesse(SpeicherAuswahlBytes)})")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(SpeicherMeldung))
+    {
+        <div class="cfg-inline-status @(SpeicherFehler ? "is-error" : "is-ok") mt-2" role="status">@SpeicherMeldung</div>
+    }
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-upload me-1"></i>Daten-Imports</h3>
+    <div class="cfg-field">
+        <label class="cfg-label">SessionData (JSON)</label>
+        <textarea class="cfg-input cfg-textarea"
+                  rows="6"
+                  placeholder="JSON-Inhalt von SessionData hier einfügen"
+                  @bind="SessionImportJson"></textarea>
+        <div class="cfg-actions">
+            <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="ImportSessionJsonAsync">
+                <i class="bi bi-clipboard-check"></i> Aus Textfeld importieren
+            </button>
+            <InputFile OnChange="ImportSessionFileAsync" accept=".json,application/json" />
+        </div>
+    </div>
+    <div class="cfg-grid cfg-grid-2 mt-2">
+        <div class="cfg-field">
+            <label class="cfg-label">AppSettings (JSON)</label>
+            <InputFile OnChange="ImportAppSettingsFileAsync" accept=".json,application/json" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">StaffelSettings (JSON)</label>
+            <InputFile OnChange="ImportStaffelSettingsFileAsync" accept=".json,application/json" />
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-exclamation-triangle me-1"></i>Daten zurücksetzen</h3>
+    <p class="cfg-help">Setzt SessionData, AppSettings und StaffelSettings auf die Standardwerte zurück. Nicht rückgängig machbar.</p>
+    <div class="cfg-actions">
+        <button type="button" class="cfg-btn cfg-btn-ghost-danger" @onclick="ConfirmResetDataAsync">
+            <i class="bi bi-trash"></i> Auf Standard zurücksetzen
+        </button>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(MaintenanceStatus))
+{
+    <div class="cfg-inline-status @(MaintenanceError ? "is-error" : "is-ok")">@MaintenanceStatus</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public AppSettings AppSettings { get; set; } = default!;
+    [Parameter, EditorRequired] public string BackupAgeSeverity { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string BackupAgeLabel { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public Func<string, string> GetDownloadUrl { get; set; } = default!;
+    [Parameter] public EventCallback MarkBackupCreatedAsync { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> ConfirmRestoreBackupZipAsync { get; set; }
+
+    [Parameter] public bool IsImportingStammdaten { get; set; }
+    [Parameter] public string StammdatenImportStatus { get; set; } = string.Empty;
+    [Parameter] public bool StammdatenImportError { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> ImportStammdatenExcelAsync { get; set; }
+
+    [Parameter] public SpeicherUebersicht? Speicher { get; set; }
+    [Parameter] public IReadOnlyList<(SpeicherBereich Bereich, string Titel, string Hilfe)> SpeicherBereiche { get; set; } = [];
+    [Parameter, EditorRequired] public Func<SpeicherBereich, IEnumerable<SpeicherEintrag>> SpeicherEintraege { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<SpeicherEintrag, bool> SpeicherAusgewaehlt { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<long, string> FormatGroesse { get; set; } = default!;
+    [Parameter] public string SpeicherBelegungKlasse { get; set; } = string.Empty;
+    [Parameter] public string SpeicherBalkenKlasse { get; set; } = string.Empty;
+    [Parameter] public bool SpeicherLaedt { get; set; }
+    [Parameter] public bool SpeicherLoeschtBusy { get; set; }
+    [Parameter] public int SpeicherAuswahlCount { get; set; }
+    [Parameter] public long SpeicherAuswahlBytes { get; set; }
+    [Parameter] public EventCallback<SpeicherBereich> SpeicherAlleUmschaltenAsync { get; set; }
+    [Parameter] public EventCallback<(SpeicherEintrag Eintrag, bool Ausgewaehlt)> SpeicherUmschaltenAsync { get; set; }
+    [Parameter] public EventCallback AktualisiereSpeicherAsync { get; set; }
+    [Parameter] public EventCallback LoescheSpeicherAuswahlAsync { get; set; }
+    [Parameter] public string? SpeicherMeldung { get; set; }
+    [Parameter] public bool SpeicherFehler { get; set; }
+    [Parameter, EditorRequired] public UpdateRuntimeStatus UpdateStatus { get; set; } = default!;
+
+    [Parameter] public string SessionImportJson { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> SessionImportJsonChanged { get; set; }
+    [Parameter] public EventCallback ImportSessionJsonAsync { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> ImportSessionFileAsync { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> ImportAppSettingsFileAsync { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> ImportStaffelSettingsFileAsync { get; set; }
+
+    [Parameter] public EventCallback ConfirmResetDataAsync { get; set; }
+    [Parameter] public string? MaintenanceStatus { get; set; }
+    [Parameter] public bool MaintenanceError { get; set; }
+}

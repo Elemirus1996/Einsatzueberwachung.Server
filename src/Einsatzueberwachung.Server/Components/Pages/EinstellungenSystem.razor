@@ -1,0 +1,405 @@
+@using Einsatzueberwachung.Server.Services
+
+<h2 class="cfg-pane-title"><i class="bi bi-cpu me-2"></i>System</h2>
+<p class="cfg-pane-subtitle">Versionsstand, Pfade und Update-Verwaltung.</p>
+
+<div class="cfg-marke">
+    <img class="cfg-marke-logo cfg-marke-hell" src="img/einsatzueberwachung-logo-hell.png" alt="Einsatzüberwachung – Server · Einsatzleitung" />
+    <img class="cfg-marke-logo cfg-marke-dunkel" src="img/einsatzueberwachung-logo-dunkel.png" alt="Einsatzüberwachung – Server · Einsatzleitung" />
+</div>
+
+<div class="cfg-section">
+    <div class="cfg-section-title-row">
+        <h3 class="cfg-sub-header"><i class="bi bi-heart-pulse me-1"></i>Systemzustand</h3>
+        <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="PruefeSystemAsync" disabled="@SystemPruefBusy">
+            <i class="bi bi-arrow-repeat"></i> Jetzt prüfen
+        </button>
+    </div>
+    @if (SystemZustand.Aktuell is not { } zustand)
+    {
+        <p class="cfg-help">Noch nicht geprüft – „Jetzt prüfen“ drücken.</p>
+    }
+    else
+    {
+        var nowUtc = DateTime.UtcNow;
+        <dl class="cfg-info-grid cfg-systemzustand">
+            <dt>Zertifikat</dt>
+            <dd class="@(zustand.Zertifikat is { } z0 && z0.Kritisch(nowUtc) ? "is-bad" : "is-ok")">
+                @if (zustand.Zertifikat is not { } z)
+                {
+                    <span class="text-muted">keine öffentliche Adresse eingetragen (Team-Mobile-URL)</span>
+                }
+                else if (z.Kritisch(nowUtc))
+                {
+                    @SystemZustandService.ZertifikatText(z, nowUtc)
+                    <ZertifikatErneuernKnopf />
+                }
+                else
+                {
+                    @($"{z.Host}: gültig bis {Ortszeit.AusUtc(z.GueltigBisUtc):dd.MM.yyyy} (noch {z.TageRest(nowUtc)} Tage)")
+                }
+            </dd>
+            <dt>Letztes Backup</dt>
+            <dd class="@(zustand.LetztesBackup is null || Ortszeit.Jetzt - zustand.LetztesBackup > TimeSpan.FromDays(7) ? "is-bad" : "is-ok")">
+                @(zustand.LetztesBackup is { } b ? $"{b:dd.MM.yyyy HH:mm} (vor {(int)(Ortszeit.Jetzt - b).TotalDays} Tagen)" : "noch nie")
+            </dd>
+            <dt>Freier Speicher</dt>
+            <dd class="@(zustand.FreierSpeicherBytes < SystemZustandService.SpeicherWarnBytes ? "is-bad" : "is-ok")">
+                @(zustand.FreierSpeicherBytes is long frei ? $"{frei / 1024d / 1024 / 1024:0.0} GB" : "unbekannt")
+            </dd>
+            <dt>Divera</dt>
+            <dd class="@(zustand.DiveraErreichbar == false ? "is-bad" : "is-ok")">
+                @(zustand.DiveraErreichbar switch { true => "erreichbar", false => "nicht erreichbar", _ => "nicht eingerichtet" })
+            </dd>
+            <dt>Uhrzeit</dt>
+            <dd>
+                App: @zustand.AppZeit.ToString("dd.MM.yyyy HH:mm") (@zustand.AppZeitzone) · Server-Zeitzone: @zustand.ServerZeitzone
+            </dd>
+            <dt>Geprüft</dt>
+            <dd class="text-muted">@Ortszeit.AusUtc(zustand.GeprueftUtc).ToString("dd.MM.yyyy HH:mm") · automatisch alle 6 Stunden</dd>
+        </dl>
+    }
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header">Stand</h3>
+    <dl class="cfg-info-grid">
+        <dt>Version</dt><dd>@AppVersion</dd>
+        <dt>Framework</dt><dd>.NET 9 / Blazor Server</dd>
+        <dt>Datenpfad</dt><dd><code class="cfg-path">@DataDirectory</code></dd>
+        <dt>Berichte</dt><dd><code class="cfg-path">@ReportDirectory</code></dd>
+        <dt>Mobile-URL</dt><dd><a href="@MobileUrl" target="_blank">@MobileUrl</a></dd>
+    </dl>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-shield-lock me-1"></i>Passwort der Einsatzleitung</h3>
+    <p class="cfg-help">
+        Ein gemeinsames Passwort für die Staffel. Nach dem Ändern sind alle Geräte abgemeldet – auch offene
+        Seiten auf Tablets. Sinnvoll z. B., wenn jemand die Staffel verlässt.
+    </p>
+    <div class="cfg-field">
+        <label class="cfg-label" for="pw-current">Aktuelles Passwort</label>
+        <input id="pw-current" type="password" class="cfg-input" autocomplete="current-password" @bind="PwCurrent" />
+    </div>
+    <div class="cfg-field">
+        <label class="cfg-label" for="pw-new">Neues Passwort (mindestens @Einsatzueberwachung.Server.Security.LeitungAuthStore.MinPasswordLength Zeichen)</label>
+        <input id="pw-new" type="password" class="cfg-input" autocomplete="new-password" @bind="PwNew" />
+    </div>
+    <div class="cfg-field">
+        <label class="cfg-label" for="pw-repeat">Neues Passwort wiederholen</label>
+        <input id="pw-repeat" type="password" class="cfg-input" autocomplete="new-password" @bind="PwRepeat" />
+    </div>
+    <div class="cfg-actions">
+        <button type="button" class="cfg-btn" @onclick="ChangeLeitungPasswordAsync">
+            <i class="bi bi-key"></i> Passwort ändern
+        </button>
+    </div>
+    @if (!string.IsNullOrEmpty(PwError))
+    {
+        <span class="cfg-help text-danger" role="alert">@PwError</span>
+    }
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-qr-code me-1"></i>EL-App anmelden</h3>
+    <p class="cfg-help">
+        In der App EinsatzSpur „Einsatzleitung“ wählen und diesen Code scannen. Er enthält nur die interne
+        Adresse, kein Passwort – das Staffel-Passwort gibt man danach in der App ein. Funktioniert nur im VPN.
+    </p>
+    @if (ElAppQrImage is not null)
+    {
+        <img src="@ElAppQrImage" alt="QR-Code mit der internen Adresse für die EL-App" class="cfg-vpn-qr" />
+        <span class="cfg-help">@ElAppAddress</span>
+    }
+    else if (ElAppQr.IstIpAdresse(Navigation.BaseUri))
+    {
+        <span class="cfg-help">Diese Seite ist über eine IP-Adresse geöffnet (@(new Uri(Navigation.BaseUri).Host)). Das Zertifikat
+            gilt nur für den Namen der internen Adresse, mit der IP-Adresse kann sich die App nicht anmelden. Bitte die
+            Einstellungen über den Namen öffnen (die Adresse, die ihr im VPN für die Einsatzleitung nutzt), dann erscheint hier der Code.</span>
+    }
+    else
+    {
+        <span class="cfg-help">Nur verfügbar, wenn diese Seite über HTTPS geöffnet ist (interne Adresse im VPN).</span>
+    }
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-shield-check me-1"></i>VPN-Geräte</h3>
+    @if (!VpnDevices.IsAvailable)
+    {
+        <p class="cfg-help">
+            Noch nicht eingerichtet. Auf dem Server einmalig <code>sudo bash deploy/scripts/setup-vpn.sh &lt;domain&gt;</code>
+            ausführen (siehe DEPLOYMENT.md) – danach lassen sich hier Tablets, Handys und Laptops per QR-Code ins VPN bringen.
+        </p>
+    }
+    else
+    {
+        <p class="cfg-help">
+            Neues Gerät anlegen → QR-Code mit der WireGuard-App scannen. Der QR-Code enthält den privaten Schlüssel,
+            wird nur einmal angezeigt und nirgends gespeichert. Gesperrte Geräte kommen sofort nicht mehr ins VPN.
+        </p>
+        <div class="cfg-field">
+            <label class="cfg-label" for="vpn-endpoint">Adresse des VPN-Servers (Domain:Port)</label>
+            <div class="cfg-copy-row">
+                <input id="vpn-endpoint" class="cfg-input" @bind="VpnEndpoint" placeholder="staffel-musterstadt.mywire.org:51820" />
+                <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="SaveVpnEndpoint">
+                    <i class="bi bi-check2"></i> Speichern
+                </button>
+            </div>
+            @if (VpnServer is { DnsEnabled: false })
+            {
+                <span class="cfg-help text-warning">
+                    DNS im VPN ist nicht eingerichtet – Geräte erreichen die Einsatzüberwachung dann über
+                    <code>@VpnServer.ServerIp</code>, nicht über den Namen.
+                </span>
+            }
+        </div>
+
+        @if (VpnDeviceRows.Count > 0)
+        {
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Gerät</th><th>Person (EL-App)</th><th>IP</th><th>Letzter Kontakt</th><th>Gültig bis</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var d in VpnDeviceRows)
+                    {
+                        <tr>
+                            <td>@d.Device.Name</td>
+                            <td>
+                                <select class="cfg-input" aria-label="Person für @d.Device.Name" value="@(d.Device.PersonId ?? "")"
+                                        @onchange="e => VpnPersonSetzen.InvokeAsync((d.Device, e.Value?.ToString()))">
+                                    <option value="">bei Anmeldung wählen</option>
+                                    @foreach (var p in VpnPersonen)
+                                    {
+                                        <option value="@p.Id">@p.FullName</option>
+                                    }
+                                </select>
+                            </td>
+                            <td><code>@d.Device.Ip</code></td>
+                            <td>@(d.LastHandshakeUtc is { } h ? Ortszeit.AusUtc(h).ToString("dd.MM. HH:mm") : "noch nie")</td>
+                            <td>@(d.Device.ExpiresUtc is { } e ? Ortszeit.AusUtc(e).ToString("dd.MM. HH:mm") : "unbegrenzt")</td>
+                            <td class="text-end">
+                                <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="() => RemoveVpnDeviceAsync.InvokeAsync(d.Device)">
+                                    <i class="bi bi-slash-circle"></i> Sperren
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        @if (VpnCreated is null)
+        {
+            <div class="cfg-field">
+                <label class="cfg-label" for="vpn-name">Neues Gerät</label>
+                <input id="vpn-name" class="cfg-input" @bind="VpnName" maxlength="@VpnDeviceService.MaxNameLength" placeholder="z. B. Tablet EL 2" />
+            </div>
+            <div class="cfg-field">
+                <label class="cfg-label" for="vpn-validity">Gültigkeit</label>
+                <select id="vpn-validity" class="cfg-input" @bind="VpnValidityDays">
+                    <option value="0">unbegrenzt</option>
+                    <option value="1">1 Tag</option>
+                    <option value="3">3 Tage (z. B. Übungswochenende)</option>
+                    <option value="7">7 Tage</option>
+                    <option value="30">30 Tage</option>
+                </select>
+            </div>
+            <div class="cfg-field">
+                <label class="cfg-label" for="vpn-password">Passwort der Einsatzleitung zur Bestätigung</label>
+                <input id="vpn-password" type="password" class="cfg-input" autocomplete="current-password" @bind="VpnPassword" />
+            </div>
+            <div class="cfg-actions">
+                <button type="button" class="cfg-btn" disabled="@VpnBusy" @onclick="CreateVpnDeviceAsync">
+                    <i class="bi bi-qr-code"></i> QR-Code erzeugen
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="cfg-field">
+                <strong>@VpnCreated.Device.Name – @VpnCreated.Device.Ip</strong>
+                <img src="@VpnQrDataUrl" alt="WireGuard-QR-Code" class="cfg-vpn-qr" />
+                <span class="cfg-help">
+                    In der WireGuard-App „+“ → „QR-Code scannen“. Laptop: Konfiguration herunterladen und in WireGuard importieren.
+                </span>
+                <div class="cfg-actions">
+                    <a class="cfg-btn cfg-btn-ghost" href="@VpnConfigDataUrl" download="@VpnConfigFileName">
+                        <i class="bi bi-download"></i> Konfiguration (.conf)
+                    </a>
+                    <button type="button" class="cfg-btn" @onclick="CloseVpnCreated">
+                        <i class="bi bi-check2"></i> Fertig – QR-Code ausblenden
+                    </button>
+                </div>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(VpnMessage))
+        {
+            <span class="cfg-help @(VpnError ? "text-danger" : "text-success")" role="status">@VpnMessage</span>
+        }
+    }
+</div>
+
+<div class="cfg-section">
+    <div class="cfg-section-title-row">
+        <h3 class="cfg-sub-header"><i class="bi bi-arrow-repeat me-1"></i>Updates</h3>
+        @if (UpdateStatus.UpdateAvailable)
+        {
+            <span class="cfg-inline-badge warning">verfügbar</span>
+        }
+        else
+        {
+            <span class="cfg-inline-badge ok">aktuell</span>
+        }
+    </div>
+    <dl class="cfg-info-grid cfg-info-grid-compact">
+        <dt>Installiert</dt><dd>@UpdateStatus.CurrentVersion</dd>
+        <dt>Neueste</dt><dd>@DisplayLatestVersion()</dd>
+        <dt>Letzter Check</dt><dd>@DisplayDateTime(UpdateStatus.LastCheckedAt)</dd>
+        <dt>Letzte Installation</dt><dd>@DisplayDateTime(UpdateStatus.LastInstalledAt)</dd>
+    </dl>
+
+    @if (!string.IsNullOrWhiteSpace(UpdateStatus.LatestReleaseNotes))
+    {
+        <details class="cfg-versionshinweise mt-2" open="@UpdateStatus.UpdateAvailable">
+            <summary>
+                @(UpdateStatus.UpdateAvailable
+                    ? $"Was Version {DisplayLatestVersion()} bringt"
+                    : $"Neu in der installierten Version {UpdateStatus.CurrentVersion}")
+            </summary>
+            <div class="cfg-versionshinweise-text">
+                @foreach (var block in Versionshinweise.Zerlegen(UpdateStatus.LatestReleaseNotes))
+                {
+                    var teile = block.Teile;
+                    @switch (block.Art)
+                    {
+                        case Versionshinweise.BlockArt.Ueberschrift:
+                            <h4>@InlineText(teile)</h4>
+                            break;
+                        case Versionshinweise.BlockArt.Unterueberschrift:
+                            <h5>@InlineText(teile)</h5>
+                            break;
+                        case Versionshinweise.BlockArt.Punkt:
+                            <p class="cfg-versionshinweise-punkt">@InlineText(teile)</p>
+                            break;
+                        default:
+                            <p>@InlineText(teile)</p>
+                            break;
+                    }
+                }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(UpdateStatus.LatestReleaseUrl))
+            {
+                <a class="cfg-help" href="@UpdateStatus.LatestReleaseUrl" target="_blank" rel="noopener">Release auf GitHub</a>
+            }
+        </details>
+    }
+
+    <div class="cfg-grid cfg-grid-2 mt-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Update-URL</label>
+            <InputText class="cfg-input" placeholder="https://…" @bind-Value="AppSettings.UpdateUrl" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">GitHub-Token (optional)</label>
+            <input type="password" class="cfg-input" placeholder="ghp_…" @bind="AppSettings.GitHubToken" />
+            <span class="cfg-help">Nur bei privaten Repositories nötig. Env-Variable hat Vorrang.</span>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-toggle">
+                <InputCheckbox @bind-Value="AppSettings.AutoCheckUpdates" />
+                <span>Automatisch nach Updates suchen</span>
+            </label>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(UpdateStatus.LastError))
+    {
+        <div class="cfg-inline-status is-error mt-2">@UpdateStatus.LastError</div>
+    }
+
+    <div class="cfg-actions mt-2">
+        <button type="button" class="cfg-btn cfg-btn-ghost"
+                @onclick="CheckForUpdatesAsync"
+                disabled="@(UpdateStatus.IsChecking || UpdateStatus.IsInstalling)">
+            <i class="bi bi-arrow-clockwise"></i> Jetzt prüfen
+        </button>
+        <button type="button" class="cfg-btn cfg-btn-primary"
+                @onclick="InstallUpdateAsync"
+                disabled="@(!UpdateStatus.UpdateAvailable || UpdateStatus.IsChecking || UpdateStatus.IsInstalling)">
+            <i class="bi bi-download"></i> Update installieren
+        </button>
+        @if (!string.IsNullOrWhiteSpace(UpdateStatus.LastMessage))
+        {
+            <span class="cfg-help">@UpdateStatus.LastMessage</span>
+        }
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header">Datei-Exporte</h3>
+    <div class="cfg-actions cfg-actions-wrap">
+        <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/app-settings.json")"><i class="bi bi-filetype-json"></i> AppSettings</a>
+        <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/staffel-settings.json")"><i class="bi bi-filetype-json"></i> Staffel</a>
+        <a class="cfg-btn cfg-btn-ghost" href="@GetDownloadUrl("/downloads/session-data.json")"><i class="bi bi-filetype-json"></i> Session</a>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SystemZustandService SystemZustand { get; set; } = default!;
+    [Parameter] public bool SystemPruefBusy { get; set; }
+    [Parameter] public EventCallback PruefeSystemAsync { get; set; }
+
+    [Parameter, EditorRequired] public string AppVersion { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string DataDirectory { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string ReportDirectory { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string MobileUrl { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public AppSettings AppSettings { get; set; } = default!;
+    [Parameter, EditorRequired] public UpdateRuntimeStatus UpdateStatus { get; set; } = default!;
+
+    [Parameter] public string PwCurrent { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> PwCurrentChanged { get; set; }
+    [Parameter] public string PwNew { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> PwNewChanged { get; set; }
+    [Parameter] public string PwRepeat { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> PwRepeatChanged { get; set; }
+    [Parameter] public string PwError { get; set; } = string.Empty;
+    [Parameter] public EventCallback ChangeLeitungPasswordAsync { get; set; }
+
+    [Parameter, EditorRequired] public NavigationManager Navigation { get; set; } = default!;
+    [Parameter] public string? ElAppQrImage { get; set; }
+    [Parameter] public string? ElAppAddress { get; set; }
+
+    [Parameter, EditorRequired] public VpnDeviceService VpnDevices { get; set; } = default!;
+    [Parameter] public VpnServerInfo? VpnServer { get; set; }
+    [Parameter] public IReadOnlyList<(VpnDevice Device, DateTime? LastHandshakeUtc)> VpnDeviceRows { get; set; } = [];
+    [Parameter] public IReadOnlyList<PersonalEntry> VpnPersonen { get; set; } = [];
+    [Parameter] public EventCallback<(VpnDevice Device, string? PersonId)> VpnPersonSetzen { get; set; }
+    [Parameter] public EventCallback<VpnDevice> RemoveVpnDeviceAsync { get; set; }
+    [Parameter] public string VpnEndpoint { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> VpnEndpointChanged { get; set; }
+    [Parameter] public EventCallback SaveVpnEndpoint { get; set; }
+    [Parameter] public string VpnName { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> VpnNameChanged { get; set; }
+    [Parameter] public int VpnValidityDays { get; set; }
+    [Parameter] public EventCallback<int> VpnValidityDaysChanged { get; set; }
+    [Parameter] public string VpnPassword { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> VpnPasswordChanged { get; set; }
+    [Parameter] public bool VpnBusy { get; set; }
+    [Parameter] public EventCallback CreateVpnDeviceAsync { get; set; }
+    [Parameter] public VpnDeviceCreated? VpnCreated { get; set; }
+    [Parameter] public string VpnQrDataUrl { get; set; } = string.Empty;
+    [Parameter] public string VpnConfigDataUrl { get; set; } = string.Empty;
+    [Parameter] public string VpnConfigFileName { get; set; } = string.Empty;
+    [Parameter] public EventCallback CloseVpnCreated { get; set; }
+    [Parameter] public string VpnMessage { get; set; } = string.Empty;
+    [Parameter] public bool VpnError { get; set; }
+
+    [Parameter, EditorRequired] public Func<string> DisplayLatestVersion { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<DateTime?, string> DisplayDateTime { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<IReadOnlyList<Versionshinweise.Teil>, RenderFragment> InlineText { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> GetDownloadUrl { get; set; } = default!;
+    [Parameter] public EventCallback CheckForUpdatesAsync { get; set; }
+    [Parameter] public EventCallback InstallUpdateAsync { get; set; }
+}

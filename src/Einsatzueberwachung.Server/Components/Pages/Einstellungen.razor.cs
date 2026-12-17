@@ -73,9 +73,6 @@ public partial class Einstellungen
     private string _audioTestStatus = string.Empty;
     private bool _audioTestError;
 
-    // --- Tastenkürzel ---
-    private string? _recordingField;
-    private KeyboardShortcutPreferences _shortcuts = new();
     private UpdateRuntimeStatus _updateStatus = new();
     private string _quickNoteTemplatesText = string.Empty;
     private List<string> _quickNoteList = new();
@@ -238,9 +235,6 @@ public partial class Einstellungen
         _ = LoadVpnAsync();
         // BrowserPrefs aus localStorage laden (vom MainLayout ggf. bereits geladen)
         await BrowserPrefs.LoadAsync();
-        _shortcuts = System.Text.Json.JsonSerializer.Deserialize<KeyboardShortcutPreferences>(
-            System.Text.Json.JsonSerializer.Serialize(BrowserPrefs.Preferences.Shortcuts))
-            ?? new KeyboardShortcutPreferences();
         StateHasChanged();
     }
 
@@ -376,8 +370,8 @@ public partial class Einstellungen
 
         // --- Browser-lokale Einstellungen (Theme + Sound) ---
         var prefs = BrowserPrefs.Preferences;
-        prefs.ThemePreset = NormalizeThemePreset(prefs.ThemePreset);
-        prefs.VisualIntensity = NormalizeVisualIntensity(prefs.VisualIntensity);
+        prefs.ThemePreset = BrowserPreferencesService.NormalizeThemePreset(prefs.ThemePreset);
+        prefs.VisualIntensity = BrowserPreferencesService.NormalizeVisualIntensity(prefs.VisualIntensity);
 
         // Scheduled-Modus: Dark/Light sofort berechnen
         if (prefs.ThemeMode == "Scheduled")
@@ -484,140 +478,6 @@ public partial class Einstellungen
     }
 
 
-    private bool _isEditingCustomTheme;
-    private Einsatzueberwachung.Domain.Models.CustomTheme? _editingCustomTheme;
-
-    private void StartNewCustomTheme()
-    {
-        _editingCustomTheme = new Einsatzueberwachung.Domain.Models.CustomTheme
-        {
-            Id = Guid.NewGuid().ToString(),
-            Name = "Neues Theme",
-            PrimaryColor = "#005D9E",
-            SecondaryColor = "#FFED00",
-            TertiaryColor = "#28A745",
-            QuaternaryColor = "#FFFFFF"
-        };
-        _isEditingCustomTheme = true;
-    }
-
-    private void EditCustomTheme(Einsatzueberwachung.Domain.Models.CustomTheme theme)
-    {
-        _editingCustomTheme = new Einsatzueberwachung.Domain.Models.CustomTheme
-        {
-            Id = theme.Id,
-            Name = theme.Name,
-            PrimaryColor = theme.PrimaryColor,
-            SecondaryColor = theme.SecondaryColor,
-            TertiaryColor = theme.TertiaryColor,
-            QuaternaryColor = theme.QuaternaryColor
-        };
-        _isEditingCustomTheme = true;
-    }
-
-    private void CancelEditCustomTheme()
-    {
-        _editingCustomTheme = null;
-        _isEditingCustomTheme = false;
-    }
-
-    private async Task SaveCustomThemeAsync()
-    {
-        if (_editingCustomTheme != null)
-        {
-            if (BrowserPrefs.Preferences.CustomThemes == null)
-            {
-                BrowserPrefs.Preferences.CustomThemes = new List<Einsatzueberwachung.Domain.Models.CustomTheme>();
-            }
-
-            var existing = BrowserPrefs.Preferences.CustomThemes.FirstOrDefault(t => t.Id == _editingCustomTheme.Id);
-            if (existing != null)
-            {
-                existing.Name = _editingCustomTheme.Name;
-                existing.PrimaryColor = _editingCustomTheme.PrimaryColor;
-                existing.SecondaryColor = _editingCustomTheme.SecondaryColor;
-                existing.TertiaryColor = _editingCustomTheme.TertiaryColor;
-                existing.QuaternaryColor = _editingCustomTheme.QuaternaryColor;
-            }
-            else
-            {
-                BrowserPrefs.Preferences.CustomThemes.Add(_editingCustomTheme);
-            }
-
-            if (BrowserPrefs.Preferences.ThemePreset == _editingCustomTheme.Id)
-            {
-                await SetThemePresetAsync(new ChangeEventArgs { Value = _editingCustomTheme.Id });
-            }
-            else
-            {
-                await BrowserPrefs.SaveAsync();
-                await BrowserPrefs.SaveThemeToServerAsync();
-            }
-
-            _editingCustomTheme = null;
-            _isEditingCustomTheme = false;
-        }
-    }
-
-    private async Task DeleteCustomThemeAsync(string id)
-    {
-        if (BrowserPrefs.Preferences.CustomThemes != null)
-        {
-            var theme = BrowserPrefs.Preferences.CustomThemes.FirstOrDefault(t => t.Id == id);
-            if (theme != null)
-            {
-                BrowserPrefs.Preferences.CustomThemes.Remove(theme);
-
-                if (BrowserPrefs.Preferences.ThemePreset == id)
-                {
-                    await SetThemePresetAsync(new ChangeEventArgs { Value = "NRW" });
-                }
-                else
-                {
-                    await BrowserPrefs.SaveAsync();
-                    await BrowserPrefs.SaveThemeToServerAsync();
-                }
-            }
-        }
-    }
-
-private async Task SetDesignModeAsync(bool darkMode)
-    {
-        if (BrowserPrefs.Preferences.ThemeMode != "Manual")
-            return;
-
-        BrowserPrefs.Update(p => p.IsDarkMode = darkMode);
-        await BrowserPrefs.SaveAsync();
-        await BrowserPrefs.SaveThemeToServerAsync();
-        await ApplyThemeStateAsync(darkMode);
-    }
-
-    private async Task SetThemePresetAsync(ChangeEventArgs e)
-    {
-        var selected = e.Value?.ToString();
-        BrowserPrefs.Update(p => p.ThemePreset = NormalizeThemePreset(selected));
-        await BrowserPrefs.SaveAsync();
-        await BrowserPrefs.SaveThemeToServerAsync();
-        await ApplyThemeStateAsync(BrowserPrefs.Preferences.IsDarkMode);
-    }
-
-    private async Task SetVisualIntensityAsync(ChangeEventArgs e)
-    {
-        var selected = e.Value?.ToString();
-        BrowserPrefs.Update(p => p.VisualIntensity = NormalizeVisualIntensity(selected));
-        await BrowserPrefs.SaveAsync();
-        await BrowserPrefs.SaveThemeToServerAsync();
-        await ApplyThemeStateAsync(BrowserPrefs.Preferences.IsDarkMode);
-    }
-
-    private async Task SetControlSizeModeAsync(ChangeEventArgs e)
-    {
-        var selected = ControlSizeModes.Normalize(e.Value?.ToString());
-        BrowserPrefs.Update(p => p.ControlSizeMode = selected);
-        await BrowserPrefs.SaveAsync();
-        await JS.InvokeVoidAsync("themeSync.setControlSizeMode", selected);
-    }
-
     private async Task ApplyThemeStateAsync(bool isDark)
     {
         await JS.InvokeVoidAsync("themeSync.setThemeState", new
@@ -626,42 +486,6 @@ private async Task SetDesignModeAsync(bool darkMode)
             preset = BrowserPrefs.Preferences.ThemePreset,
             intensity = BrowserPrefs.Preferences.VisualIntensity
         });
-    }
-
-    private static string NormalizeThemePreset(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return ThemePresets.Nrw;
-        }
-
-        if (string.Equals(value, ThemePresets.Ruhr, StringComparison.OrdinalIgnoreCase))
-        {
-            return ThemePresets.Ruhr;
-        }
-
-        if (string.Equals(value, ThemePresets.Nrw, StringComparison.OrdinalIgnoreCase))
-        {
-            return ThemePresets.Nrw;
-        }
-
-        // Benutzerdefinierte Themes speichern ihre eigene ID als Preset-Wert.
-        return value.Trim();
-    }
-
-    private static string NormalizeVisualIntensity(string? value)
-    {
-        if (string.Equals(value, VisualIntensityLevels.Dezent, StringComparison.OrdinalIgnoreCase))
-        {
-            return VisualIntensityLevels.Dezent;
-        }
-
-        if (string.Equals(value, VisualIntensityLevels.Lebhaft, StringComparison.OrdinalIgnoreCase))
-        {
-            return VisualIntensityLevels.Lebhaft;
-        }
-
-        return VisualIntensityLevels.Ausgewogen;
     }
 
     private async Task ResetDataAsync()
@@ -1527,93 +1351,4 @@ private async Task SetDesignModeAsync(bool darkMode)
         _audioTestError = isError;
     }
 
-    // ── Tastenkürzel ─────────────────────────────────────────────────────
-
-    private void StartRecording(string field) => _recordingField = field;
-    private void StopRecording() => _recordingField = null;
-
-    private async Task RecordKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e, string field)
-    {
-        if (e.Key is "Tab" or "Escape") { _recordingField = null; return; }
-        var parts = new List<string>();
-        if (e.CtrlKey)  parts.Add("ctrl");
-        if (e.ShiftKey) parts.Add("shift");
-        if (e.AltKey)   parts.Add("alt");
-        parts.Add(e.Key.ToLower());
-        SetShortcut(field, string.Join("+", parts));
-        _recordingField = null;
-        await SaveShortcutsAsync();
-    }
-
-    private void SetShortcut(string field, string value)
-    {
-        switch (field)
-        {
-            case "NavHome":     _shortcuts.NavHome     = value; break;
-            case "NavKarte":    _shortcuts.NavKarte    = value; break;
-            case "NavMonitor":  _shortcuts.NavMonitor  = value; break;
-            case "NavStart":    _shortcuts.NavStart    = value; break;
-            case "StepperUp":   _shortcuts.StepperUp   = value; break;
-            case "StepperDown": _shortcuts.StepperDown = value; break;
-        }
-    }
-
-    private void ResetShortcut(string field)
-    {
-        var defaults = new KeyboardShortcutPreferences();
-        SetShortcut(field, field switch
-        {
-            "NavHome"     => defaults.NavHome,
-            "NavKarte"    => defaults.NavKarte,
-            "NavMonitor"  => defaults.NavMonitor,
-            "NavStart"    => defaults.NavStart,
-            "StepperUp"   => defaults.StepperUp,
-            "StepperDown" => defaults.StepperDown,
-            _ => string.Empty
-        });
-    }
-
-    private void ResetAllShortcuts()
-    {
-        // „Ausgeschaltet“ ist kein Kürzel: beim Zurücksetzen bleibt der Schalter, wie er ist
-        _shortcuts = new KeyboardShortcutPreferences { Ausgeschaltet = _shortcuts.Ausgeschaltet };
-        _ = SaveShortcutsAsync();
-    }
-
-    private async Task SaveShortcutsAsync()
-    {
-        BrowserPrefs.Update(p => p.Shortcuts = _shortcuts);
-        await BrowserPrefs.SaveAsync();
-        await JS.InvokeVoidAsync("keyboardShortcuts.configure", new
-        {
-            aus        = _shortcuts.Ausgeschaltet,
-            navHome    = _shortcuts.NavHome,
-            navKarte   = _shortcuts.NavKarte,
-            navMonitor = _shortcuts.NavMonitor,
-            navStart   = _shortcuts.NavStart
-        });
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private static string FormatShortcut(string shortcut)
-    {
-        if (string.IsNullOrWhiteSpace(shortcut)) return "–";
-        return string.Join("+", shortcut.Split('+').Select(p => p switch
-        {
-            "ctrl"       => "Ctrl",
-            "shift"      => "Shift",
-            "alt"        => "Alt",
-            "arrowup"    => "↑",
-            "arrowdown"  => "↓",
-            "arrowleft"  => "←",
-            "arrowright" => "→",
-            "escape"     => "Esc",
-            "enter"      => "↵",
-            "space"      => "Leertaste",
-            "backspace"  => "⌫",
-            "delete"     => "Entf",
-            "tab"        => "Tab",
-            var k        => k.Length == 1 ? k.ToUpper() : k
-        }));
-    }
 }
