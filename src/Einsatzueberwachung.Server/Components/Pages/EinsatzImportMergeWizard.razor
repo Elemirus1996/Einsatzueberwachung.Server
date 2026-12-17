@@ -1,0 +1,708 @@
+@using Einsatzueberwachung.Domain.Interfaces
+@using Einsatzueberwachung.Domain.Models
+@using Einsatzueberwachung.Domain.Models.Merge
+@using Microsoft.AspNetCore.Components.Forms
+
+@inject IEinsatzService EinsatzService
+
+        @if (ImportMode == "merge")
+        {
+            <button class="btn btn-link btn-sm ps-0 text-muted mb-3" @onclick="ResetImportMode">
+                <i class="bi bi-arrow-left me-1"></i>Modus ändern
+            </button>
+
+            @* ── Ziel-Auswahl ── *@
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-geo-alt me-2"></i>Ziel auswählen
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="mergeTarget" id="mt-current"
+                                   value="current"
+                                   checked="@(MergeTargetId == null)"
+                                   @onchange="OnMergeTargetSourceChangedAsync" />
+                            <label class="form-check-label" for="mt-current">
+                                <strong>Laufender Einsatz</strong>
+                                <span class="text-muted ms-2">@EinsatzService.CurrentEinsatz.EinsatzNummer — @EinsatzService.CurrentEinsatz.Einsatzort</span>
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="mergeTarget" id="mt-archive"
+                                   value="archive"
+                                   checked="@(MergeTargetId != null)"
+                                   @onchange="OnMergeTargetSourceChangedAsync" />
+                            <label class="form-check-label" for="mt-archive">
+                                <strong>Archivierter Einsatz</strong>
+                            </label>
+                        </div>
+                    </div>
+
+                    @if (MergeTargetId != null)
+                    {
+                        <div class="mt-3">
+                            @if (MergeTargetArchiveLoading)
+                            {
+                                <div class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Archiv wird geladen…</div>
+                            }
+
+                            else if (MergeTargetArchiveList.Count == 0)
+                            {
+                                <div class="alert alert-warning mb-0">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>Keine archivierten Einsätze vorhanden.
+                                </div>
+                            }
+                            else
+                            {
+                                <label class="form-label fw-semibold">Ziel-Einsatz aus dem Archiv</label>
+                                <select class="form-select"
+                                        value="@(MergeTargetId ?? string.Empty)"
+                                        @onchange="OnMergeTargetArchiveIdChanged">
+                                    <option value="">— Bitte wählen —</option>
+                                    @foreach (var entry in MergeTargetArchiveList.OrderByDescending(e => e.EinsatzDatum))
+                                    {
+                                        <option value="@entry.Id">
+                                            @entry.EinsatzDatum.ToString("dd.MM.yyyy") — @entry.EinsatzNummer — @entry.Einsatzort
+                                        </option>
+                                    }
+                                </select>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @* Fortschritts-Stepper *@
+            <div class="merge-stepper d-flex gap-0 mb-4 align-items-center">
+                @foreach (var step in _steps)
+                {
+                    <div class="merge-step @GetStepClass(step.Number)">
+                        <div class="merge-step-circle">@step.Number</div>
+                        <div class="merge-step-label d-none d-md-block">@step.Label</div>
+                    </div>
+                    @if (step.Number < _steps.Count)
+                    {
+                        <div class="merge-step-connector @GetConnectorClass(step.Number)"></div>
+                    }
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(ErrorMessage))
+            {
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>@ErrorMessage
+                </div>
+            }
+
+            @* ─── Schritt 1: Upload ─── *@
+            @if (CurrentStep == MergeWizardStep.Upload)
+            {
+                @* Guard: archiviertes Ziel muss gewählt sein *@
+                @if (MergeTargetId == string.Empty)
+                {
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Bitte wählen Sie zuerst einen archivierten Einsatz als Ziel aus.
+                    </div>
+                }
+                else
+                {
+                <div class="card">
+                    <div class="card-header fw-semibold">
+                        <i class="bi bi-upload me-2"></i>Schritt 1 — Export-Datei hochladen
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-3">
+                            Wählen Sie die <code>.einsatz-export.json</code> Datei aus.
+                        </p>
+
+                        <div class="mb-3">
+                            <InputFile OnChange="HandleFileUploadAsync"
+                                       accept=".json"
+                                       class="form-control"
+                                       disabled="@IsLoading" />
+                        </div>
+
+                        @if (IsLoading)
+                        {
+                            <div class="text-muted"><i class="bi bi-hourglass-split me-1"></i>Wird verarbeitet…</div>
+                        }
+
+                        @if (Session?.Packet != null && CurrentStep == MergeWizardStep.Upload)
+                        {
+                            <div class="card bg-body-secondary mt-3">
+                                <div class="card-body">
+                                    <h6 class="card-title mb-2">
+                                        <i class="bi bi-info-circle me-1"></i>Export-Zusammenfassung
+                                    </h6>
+                                    <dl class="row mb-0 small">
+                                        <dt class="col-sm-4">EinsatzNummer</dt>
+                                        <dd class="col-sm-8">@Session.Packet.EinsatzNummer</dd>
+                                        <dt class="col-sm-4">Exportiert am</dt>
+                                        <dd class="col-sm-8">@Session.Packet.ExportedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+                                        <dt class="col-sm-4">Stammdaten</dt>
+                                        <dd class="col-sm-8">
+                                            @Session.Packet.Personal.Count Personal,
+                                            @Session.Packet.Dogs.Count Hunde,
+                                            @Session.Packet.Drones.Count Drohnen
+                                        </dd>
+                                        <dt class="col-sm-4">Operative Daten</dt>
+                                        <dd class="col-sm-8">
+                                            @Session.Packet.Teams.Count Teams,
+                                            @Session.Packet.Notes.Count Notizen,
+                                            @Session.Packet.SearchAreas.Count Gebiete
+                                        </dd>
+                                    </dl>
+                                </div>
+                            </div>
+
+                            <div class="mb-3 mt-3">
+                                <label class="form-label">Name des Unterabschnitts <span class="text-muted fw-normal">(optional)</span></label>
+                                <input class="form-control"
+                                       type="text"
+                                       placeholder="z. B. Staffel Nord, Gruppe 2, …"
+                                       @bind="MergeLabel" @bind:after="NotifyMergeLabelChangedAsync"
+                                       maxlength="80" />
+                                <div class="form-text">
+                                    Dieser Name wird im Zusammenführungs-Protokoll gespeichert.
+                                </div>
+                            </div>
+
+                            @if (EinsatzNrMismatch && !Session.EinsatzNrMismatchAcknowledged)
+                            {
+                                <div class="alert alert-warning mt-3">
+                                    <strong><i class="bi bi-exclamation-triangle-fill me-1"></i>Abweichende EinsatzNummer!</strong>
+                                    <p class="mb-2 mt-1">
+                                        Die importierte EinsatzNummer <strong>„@Session.Packet.EinsatzNummer"</strong>
+                                        stimmt nicht mit dem aktuellen Einsatz überein.
+                                        Bitte bestätigen Sie, dass Sie trotzdem fortfahren möchten.
+                                    </p>
+                                    <button class="btn btn-warning btn-sm" @onclick="AcknowledgeMismatch">
+                                        Ich verstehe das Risiko — trotzdem fortfahren
+                                    </button>
+                                </div>
+                            }
+
+                            <div class="d-flex justify-content-end mt-3">
+                                <button class="btn btn-primary"
+                                        @onclick="ProceedToMasterData"
+                                        disabled="@(!CanProceedFromUpload)">
+                                    Weiter <i class="bi bi-arrow-right ms-1"></i>
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+                } @* Ende else (Ziel gewählt) *@
+            }
+
+            @* ─── Schritt 2: Stammdaten-Zuordnung ─── *@
+            @if (CurrentStep == MergeWizardStep.MasterDataResolution && Session != null)
+            {
+                <div class="card">
+                    <div class="card-header fw-semibold">
+                        <span><i class="bi bi-people me-2"></i>Schritt 2 — Stammdaten zuordnen</span>
+                        <span class="badge @(Session.AllMasterDataResolved ? "bg-success" : "bg-warning text-dark")">
+                            @Session.ResolvedMasterDataCount / @Session.TotalMasterDataCount zugeordnet
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Jeder importierte Eintrag muss zugeordnet werden, bevor Sie fortfahren können.
+                            <strong>Keine Entscheidung wird gespeichert, bis Sie am Ende „Zusammenführen" klicken.</strong>
+                        </p>
+
+                        @* Personal *@
+                        @if (Session.PersonalItems.Any())
+                        {
+                            <h5 class="mt-3 mb-2"><i class="bi bi-person me-1"></i>Personal (@Session.PersonalItems.Count)</h5>
+                            @foreach (var item in Session.PersonalItems)
+                            {
+                                <MasterDataMergeItemCard Item="item"
+                                                         OnDecisionChanged="() => OnMasterDataDecisionChanged()" />
+                            }
+                        }
+
+                        @* Hunde *@
+                        @if (Session.DogItems.Any())
+                        {
+                            <h5 class="mt-4 mb-2"><i class="bi bi-heart me-1"></i>Hunde (@Session.DogItems.Count)</h5>
+                            @foreach (var item in Session.DogItems)
+                            {
+                                <MasterDataMergeItemCard Item="item"
+                                                         OnDecisionChanged="() => OnMasterDataDecisionChanged()" />
+                            }
+                        }
+
+                        @* Drohnen *@
+                        @if (Session.DroneItems.Any())
+                        {
+                            <h5 class="mt-4 mb-2"><i class="bi bi-rocket me-1"></i>Drohnen (@Session.DroneItems.Count)</h5>
+                            @foreach (var item in Session.DroneItems)
+                            {
+                                <MasterDataMergeItemCard Item="item"
+                                                         OnDecisionChanged="() => OnMasterDataDecisionChanged()" />
+                            }
+                        }
+
+                        @if (Session.TotalMasterDataCount == 0)
+                        {
+                            <p class="text-muted fst-italic">Keine Stammdaten im Export-Paket.</p>
+                        }
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <button class="btn btn-outline-secondary" @onclick="() => GoToStep(MergeWizardStep.Upload)">
+                                <i class="bi bi-arrow-left me-1"></i>Zurück
+                            </button>
+                            <button class="btn btn-primary"
+                                    @onclick="ProceedToOperationalData"
+                                    disabled="@(!Session.AllMasterDataResolved)">
+                                Weiter <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @* ─── Schritt 3: Operative Daten prüfen ─── *@
+            @if (CurrentStep == MergeWizardStep.OperationalDataReview && Session != null)
+            {
+                <div class="card">
+                    <div class="card-header fw-semibold">
+                        <i class="bi bi-clipboard-check me-2"></i>Schritt 3 — Operative Daten prüfen
+                    </div>
+                    <div class="card-body">
+
+                        @* Zusammenfassungszeile *@
+                        <div class="alert alert-info mb-3 small">
+                            <strong>Vorschau:</strong>
+                            @Session.TeamsToImport Teams,
+                            @Session.NotesToImport Notizen,
+                            @Session.SearchAreasToImport Gebiete,
+                            @Session.NewMarkerCount Marker,
+                            @Session.NewTrackSnapshotCount GPS-Tracks werden importiert.
+                        </div>
+
+                        @* Teams *@
+                        @if (Session.TeamItems.Any())
+                        {
+                            <h5 class="mt-2 mb-2"><i class="bi bi-people me-1"></i>Teams</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-3">
+                                    <thead>
+                                        <tr>
+                                            <th>Importieren?</th>
+                                            <th>Team</th>
+                                            <th>Mitglieder</th>
+                                            <th>Timer</th>
+                                            <th>Konflikt</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var teamItem in Session.TeamItems)
+                                        {
+                                            <tr class="@(teamItem.ShouldImport ? "" : "table-secondary text-muted")">
+                                                <td>
+                                                    <div class="form-check form-switch mb-0">
+                                                        <input class="form-check-input" type="checkbox"
+                                                               @bind="teamItem.ShouldImport" />
+                                                    </div>
+                                                </td>
+                                                <td>@teamItem.ImportedTeam.TeamName</td>
+                                                <td>@string.Join(", ", teamItem.ResolvedMemberNames)</td>
+                                                <td>@teamItem.ImportedTeam.ElapsedTime.ToString(@"hh\:mm\:ss")</td>
+                                                <td>
+                                                    @if (teamItem.HasLocalConflict)
+                                                    {
+                                                        <span class="badge bg-warning text-dark">
+                                                            <i class="bi bi-exclamation-triangle me-1"></i>ID-Konflikt
+                                                        </span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        @* Notizen *@
+                        @{
+                            var _newNotes = Session?.NoteItems.Where(n => !n.IsAlreadyPresent).ToList() ?? new();
+                            var _existingNotes = Session?.NoteItems.Where(n => n.IsAlreadyPresent).ToList() ?? new();
+                        }
+                        @if (Session?.NoteItems.Any() == true)
+                        {
+                            <h5 class="mt-3 mb-2">
+                                <i class="bi bi-chat-left-text me-1"></i>Notizen / Funksprüche
+                            </h5>
+
+                            @if (_newNotes.Any())
+                            {
+                                <div class="d-flex gap-2 mb-2 align-items-center">
+                                    <button class="btn btn-sm btn-outline-success"
+                                            @onclick="() => BulkSelectNotes(true)">
+                                        Alle auswählen
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                            @onclick="() => BulkSelectNotes(false)">
+                                        Alle abwählen
+                                    </button>
+                                    <span class="text-muted small">
+                                        @_newNotes.Count(n => n.ShouldImport) / @_newNotes.Count neue Notizen ausgewählt
+                                    </span>
+                                </div>
+
+                                <div class="note-preview-list" style="max-height: 300px; overflow-y: auto;">
+                                    @foreach (var noteItem in _newNotes)
+                                    {
+                                        <label class="d-flex align-items-start gap-2 mb-2 p-2 border rounded @(noteItem.ShouldImport ? "" : "opacity-50")">
+                                            <input type="checkbox" class="form-check-input mt-1"
+                                                   @bind="noteItem.ShouldImport" />
+                                            <span class="d-block">
+                                                <span class="text-muted small me-2">
+                                                    @noteItem.Note.Timestamp.ToString("dd.MM. HH:mm")
+                                                </span>
+                                                <span class="badge bg-secondary small me-1">
+                                                    @noteItem.Note.SourceTeamName
+                                                </span>
+                                                @noteItem.Note.Text
+                                            </span>
+                                        </label>
+                                    }
+                                </div>
+                            }
+
+                            @if (_existingNotes.Any())
+                            {
+                                <p class="text-muted small mt-2">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    @_existingNotes.Count Notizen bereits vorhanden — werden übersprungen.
+                                </p>
+                            }
+                        }
+
+                        @* Suchgebiete *@
+                        @if (Session?.SearchAreaItems.Any() == true)
+                        {
+                            <h5 class="mt-3 mb-2"><i class="bi bi-map me-1"></i>Suchgebiete</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-3">
+                                    <thead>
+                                        <tr>
+                                            <th>Importieren?</th>
+                                            <th>Name</th>
+                                            <th>Status</th>
+                                            <th>Konflikt / Aktion</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var areaItem in Session.SearchAreaItems)
+                                        {
+                                            @if (areaItem.ConflictType == SearchAreaConflict.SameIdExists)
+                                            {
+                                                <tr class="table-secondary text-muted">
+                                                    <td><i class="bi bi-skip-forward text-muted"></i></td>
+                                                    <td>@areaItem.ImportedArea.Name</td>
+                                                    <td><span class="badge bg-secondary">Vorhanden</span></td>
+                                                    <td><small>Gleiche ID bereits lokal — übersprungen</small></td>
+                                                </tr>
+                                            }
+                                            else if (areaItem.ConflictType == SearchAreaConflict.SameNameDifferentId)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <div class="form-check form-switch mb-0">
+                                                            <input class="form-check-input" type="checkbox"
+                                                                   @bind="areaItem.ShouldImport" />
+                                                        </div>
+                                                    </td>
+                                                    <td>@areaItem.ImportedArea.Name</td>
+                                                    <td><span class="badge bg-warning text-dark">Namenskonflikt</span></td>
+                                                    <td>
+                                                        @if (areaItem.ShouldImport)
+                                                        {
+                                                            <select class="form-select form-select-sm"
+                                                                    @bind="areaItem.NameConflictResolution">
+                                                                <option value="@SearchAreaNameConflictResolution.KeepBoth">Beide behalten</option>
+                                                                <option value="@SearchAreaNameConflictResolution.Rename">Import umbenennen</option>
+                                                                <option value="@SearchAreaNameConflictResolution.ReplaceLocal">Lokal ersetzen</option>
+                                                            </select>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                            else
+                                            {
+                                                <tr class="@(areaItem.ShouldImport ? "" : "table-secondary text-muted")">
+                                                    <td>
+                                                        <div class="form-check form-switch mb-0">
+                                                            <input class="form-check-input" type="checkbox"
+                                                                   @bind="areaItem.ShouldImport" />
+                                                        </div>
+                                                    </td>
+                                                    <td>@areaItem.ImportedArea.Name</td>
+                                                    <td><span class="badge bg-success">Neu</span></td>
+                                                    <td></td>
+                                                </tr>
+                                            }
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        @* GPS-Tracks / Marker *@
+                        @if (Session?.NewTrackSnapshotCount > 0 || Session?.NewMarkerCount > 0)
+                        {
+                            <div class="alert alert-secondary small">
+                                <i class="bi bi-geo-alt me-1"></i>
+                                Additiv übernommen:
+                                @Session.NewTrackSnapshotCount neue GPS-Tracks,
+                                @Session.NewMarkerCount neue Karten-Marker.
+                            </div>
+                        }
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <button class="btn btn-outline-secondary"
+                                    @onclick="() => GoToStep(MergeWizardStep.MasterDataResolution)">
+                                <i class="bi bi-arrow-left me-1"></i>Zurück
+                            </button>
+                            <button class="btn btn-primary"
+                                    @onclick="() => GoToStep(MergeWizardStep.Confirmation)">
+                                Weiter <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @* ─── Schritt 4: Bestätigung ─── *@
+            @if (CurrentStep == MergeWizardStep.Confirmation && Session != null)
+            {
+                <div class="card">
+                    <div class="card-header fw-semibold">
+                        <i class="bi bi-check2-square me-2"></i>Schritt 4 — Zusammenführung bestätigen
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <strong>Wichtiger Hinweis:</strong>
+                            Die folgenden Änderungen werden atomar übernommen. Das Importieren ist jederzeit
+                            mit einem einzigen Klick rückgängig machbar.
+                        </div>
+
+                        <h6 class="mt-3">Stammdaten</h6>
+                        <ul class="list-unstyled ms-3 small">
+                            @foreach (var item in Session.PersonalItems.Concat(Session.DogItems).Concat(Session.DroneItems))
+                            {
+                                <li>
+                                    <i class="bi @GetDecisionIcon(item.Decision) me-1 @GetDecisionColor(item.Decision)"></i>
+                                    <strong>@item.DisplayName</strong>
+                                    <span class="text-muted">(@GetDecisionLabel(item))</span>
+                                </li>
+                            }
+                        </ul>
+
+                        <h6 class="mt-3">Operative Daten</h6>
+                        <ul class="list-unstyled ms-3 small">
+                            <li>
+                                <i class="bi bi-people me-1 text-success"></i>
+                                @Session.TeamsToImport Teams werden hinzugefügt
+                            </li>
+                            <li>
+                                <i class="bi bi-chat-left-text me-1 text-success"></i>
+                                @Session.NotesToImport Notizen werden importiert
+                            </li>
+                            <li>
+                                <i class="bi bi-map me-1 text-success"></i>
+                                @Session.SearchAreasToImport Suchgebiete werden übernommen
+                            </li>
+                            <li>
+                                <i class="bi bi-geo-alt me-1 text-info"></i>
+                                @Session.NewMarkerCount Marker, @Session.NewTrackSnapshotCount GPS-Tracks (additiv)
+                            </li>
+                        </ul>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <button class="btn btn-outline-secondary"
+                                    @onclick="() => GoToStep(MergeWizardStep.OperationalDataReview)">
+                                <i class="bi bi-arrow-left me-1"></i>Zurück
+                            </button>
+                            <button class="btn btn-success"
+                                    @onclick="ExecuteMergeAsync"
+                                    disabled="@IsLoading">
+                                @if (IsLoading)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                    <span>Wird zusammengeführt…</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-diagram-2 me-1"></i>
+                                    <span>Zusammenführen</span>
+                                }
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @* ─── Schritt 5: Ergebnis ─── *@
+            @if (CurrentStep == MergeWizardStep.Result && Session?.AppliedMerge != null)
+            {
+                var merge = Session.AppliedMerge;
+
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white fw-semibold">
+                        <i class="bi bi-check-circle me-2"></i>Zusammenführung abgeschlossen
+                    </div>
+                    <div class="card-body">
+                        <dl class="row small mb-3">
+                            <dt class="col-sm-4">Import-Label</dt>
+                            <dd class="col-sm-8">@merge.Label</dd>
+                            <dt class="col-sm-4">Zeitpunkt</dt>
+                            <dd class="col-sm-8">@merge.FormattedMergedAt</dd>
+                            <dt class="col-sm-4">Teams importiert</dt>
+                            <dd class="col-sm-8">@merge.TeamsAdded</dd>
+                            <dt class="col-sm-4">Notizen importiert</dt>
+                            <dd class="col-sm-8">@merge.NotesAdded</dd>
+                            <dt class="col-sm-4">Gebiete importiert</dt>
+                            <dd class="col-sm-8">@merge.SearchAreasAdded</dd>
+                            <dt class="col-sm-4">Marker / Tracks</dt>
+                            <dd class="col-sm-8">@merge.MarkersAdded Marker, @merge.TracksAdded Tracks</dd>
+                            <dt class="col-sm-4">Neu erstellte Stammdaten</dt>
+                            <dd class="col-sm-8">
+                                @merge.PersonalCreated Personal,
+                                @merge.DogsCreated Hunde,
+                                @merge.DronesCreated Drohnen
+                            </dd>
+                        </dl>
+
+                        @if (RevertSuccess)
+                        {
+                            <div class="alert alert-info">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Zusammenführung wurde erfolgreich rückgängig gemacht.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-secondary d-flex justify-content-between align-items-center">
+                                <span>
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Diese Zusammenführung kann vollständig rückgängig gemacht werden.
+                                </span>
+                                <button class="btn btn-outline-secondary btn-sm"
+                                        @onclick="RevertCurrentMergeAsync"
+                                        disabled="@IsLoading">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Rückgängig
+                                </button>
+                            </div>
+                        }
+
+                        <button class="btn btn-primary" @onclick="NavigateBack">
+                            <i class="bi bi-arrow-left me-1"></i>Zurück zum Einsatz
+                        </button>
+                    </div>
+                </div>
+            }
+        }
+
+@code {
+    [Parameter] public string? ImportMode { get; set; }
+    [Parameter] public string? ArchivedEinsatzId { get; set; }
+    [Parameter] public string? MergeTargetId { get; set; }
+    [Parameter] public List<ArchivedEinsatz> MergeTargetArchiveList { get; set; } = new();
+    [Parameter] public bool MergeTargetArchiveLoading { get; set; }
+    [Parameter] public MergeWizardStep CurrentStep { get; set; }
+    [Parameter] public string ErrorMessage { get; set; } = string.Empty;
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public EinsatzMergeSession? Session { get; set; }
+    [Parameter] public string MergeLabel { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> MergeLabelChanged { get; set; }
+    [Parameter] public bool EinsatzNrMismatch { get; set; }
+    [Parameter] public bool RevertSuccess { get; set; }
+    [Parameter] public EventCallback OnResetImportMode { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> OnMergeTargetSourceChanged { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> MergeTargetArchiveIdChanged { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnFileUpload { get; set; }
+    [Parameter] public EventCallback OnAcknowledgeMismatch { get; set; }
+    [Parameter] public EventCallback OnProceedToMasterData { get; set; }
+    [Parameter] public EventCallback MasterDataDecisionChanged { get; set; }
+    [Parameter] public EventCallback OnProceedToOperationalData { get; set; }
+    [Parameter] public EventCallback<bool> OnBulkSelectNotes { get; set; }
+    [Parameter] public EventCallback<MergeWizardStep> OnGoToStep { get; set; }
+    [Parameter] public EventCallback OnExecuteMerge { get; set; }
+    [Parameter] public EventCallback OnRevertCurrentMerge { get; set; }
+    [Parameter] public EventCallback OnNavigateBack { get; set; }
+
+    private readonly List<(int Number, string Label)> _steps =
+    [
+                            (1, "Upload"),
+                            (2, "Stammdaten"),
+                            (3, "Operative Daten"),
+                            (4, "Bestätigung"),
+                            (5, "Ergebnis")
+    ];
+
+    private bool CanProceedFromUpload =>
+                            Session?.Packet != null && (!EinsatzNrMismatch || Session.EinsatzNrMismatchAcknowledged);
+
+    private string GetStepClass(int stepNumber)
+    {
+                            var current = (int)CurrentStep;
+                            if (stepNumber == current) return "active";
+                            if (stepNumber < current) return "completed";
+                            return "";
+    }
+
+    private string GetConnectorClass(int stepNumber) =>
+                            stepNumber < (int)CurrentStep ? "completed" : "";
+
+    private static string SafeId(string? id) =>
+                            id is { Length: >= 8 } ? $"{id[..8]}…" : (id ?? "?");
+
+    private static string GetDecisionIcon(MergeDecision decision) => decision switch
+    {
+                            MergeDecision.LinkToExisting => "bi-link-45deg",
+                            MergeDecision.CreateNew => "bi-plus-circle",
+                            MergeDecision.Skip => "bi-x-circle",
+                            _ => "bi-question-circle"
+    };
+
+    private static string GetDecisionColor(MergeDecision decision) => decision switch
+    {
+                            MergeDecision.LinkToExisting => "text-success",
+                            MergeDecision.CreateNew => "text-primary",
+                            MergeDecision.Skip => "text-secondary",
+                            _ => ""
+    };
+
+    private static string GetDecisionLabel(MasterDataMergeItem item) => item.Decision switch
+    {
+                            MergeDecision.LinkToExisting => $"Verknüpft mit {SafeId(item.SelectedLocalId)}",
+                            MergeDecision.CreateNew => "Neu anlegen",
+                            MergeDecision.Skip => "Überspringen",
+                            _ => "Offen"
+    };
+
+    private Task ResetImportMode() => OnResetImportMode.InvokeAsync();
+    private Task OnMergeTargetSourceChangedAsync(ChangeEventArgs args) =>
+                            OnMergeTargetSourceChanged.InvokeAsync(args);
+    private Task OnMergeTargetArchiveIdChanged(ChangeEventArgs args) =>
+                            MergeTargetArchiveIdChanged.InvokeAsync(args);
+    private Task HandleFileUploadAsync(InputFileChangeEventArgs args) =>
+                            OnFileUpload.InvokeAsync(args);
+    private Task AcknowledgeMismatch() => OnAcknowledgeMismatch.InvokeAsync();
+    private Task ProceedToMasterData() => OnProceedToMasterData.InvokeAsync();
+    private Task OnMasterDataDecisionChanged() => MasterDataDecisionChanged.InvokeAsync();
+    private Task ProceedToOperationalData() => OnProceedToOperationalData.InvokeAsync();
+    private Task BulkSelectNotes(bool select) => OnBulkSelectNotes.InvokeAsync(select);
+    private Task GoToStep(MergeWizardStep step) => OnGoToStep.InvokeAsync(step);
+    private Task ExecuteMergeAsync() => OnExecuteMerge.InvokeAsync();
+    private Task RevertCurrentMergeAsync() => OnRevertCurrentMerge.InvokeAsync();
+    private Task NavigateBack() => OnNavigateBack.InvokeAsync();
+
+    private Task NotifyMergeLabelChangedAsync() => MergeLabelChanged.InvokeAsync(MergeLabel);
+}

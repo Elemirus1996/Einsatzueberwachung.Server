@@ -1,0 +1,458 @@
+@using Einsatzueberwachung.Domain.Interfaces
+@using Einsatzueberwachung.Domain.Models
+@using Microsoft.AspNetCore.Components
+
+@inject IEinsatzService EinsatzService
+@inject IEinsatzExportService ExportService
+
+
+
+        @if (!string.IsNullOrWhiteSpace(ExportStatusMessage))
+        {
+            <div class="alert @(ExportStatusIsError ? "alert-danger" : "alert-success") d-flex justify-content-between align-items-center mb-3">
+                <span>@ExportStatusMessage</span>
+                <button class="btn-close" @onclick="ClearExportStatusMessage"></button>
+            </div>
+        }
+
+
+        @* ── Quelle auswählen ── *@
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">
+                <span class="badge bg-primary rounded-circle me-2">1</span>
+                Quelle auswählen
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-column gap-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="exportSource" id="src-current"
+                               value="current"
+                               checked="@(ExportSource == "current")"
+                               @onchange="OnExportSourceChangedAsync" />
+                        <label class="form-check-label" for="src-current">
+                            <strong>Laufender Einsatz</strong>
+                            <span class="text-muted ms-2">@EinsatzService.CurrentEinsatz.EinsatzNummer — @EinsatzService.CurrentEinsatz.Einsatzort</span>
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="exportSource" id="src-archive"
+                               value="archive"
+                               checked="@(ExportSource == "archive")"
+                               @onchange="OnExportSourceChangedAsync" />
+                        <label class="form-check-label" for="src-archive">
+                            <strong>Archivierter Einsatz</strong>
+                        </label>
+                    </div>
+                </div>
+
+                @if (ExportSource == "archive")
+                {
+                    <div class="mt-3">
+                        @if (ExportArchiveLoading)
+                        {
+                            <div class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Archiv wird geladen…</div>
+                        }
+                        else if (ExportArchiveList.Count == 0)
+                        {
+                            <div class="alert alert-warning mb-0">
+                                <i class="bi bi-exclamation-triangle me-1"></i>Keine archivierten Einsätze vorhanden.
+                            </div>
+                        }
+                        else
+                        {
+                            <label class="form-label fw-semibold">Einsatz aus dem Archiv wählen</label>
+                            <select class="form-select"
+                                    value="@(ExportSelectedArchive?.Id ?? string.Empty)"
+                                    @onchange="OnArchiveSelectionChangedAsync">
+                                <option value="">— Bitte wählen —</option>
+                                @foreach (var entry in ExportArchiveList.OrderByDescending(e => e.EinsatzDatum))
+                                {
+                                    <option value="@entry.Id">
+                                        @entry.EinsatzDatum.ToString("dd.MM.yyyy") — @entry.EinsatzNummer — @entry.Einsatzort
+                                    </option>
+                                }
+                            </select>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* ── Teams und Optionen (abhängig von der Quelle) ── *@
+        @{
+            var showCurrentTeams = ExportSource == "current" && EinsatzService.Teams.Any();
+            var showArchiveTeams = ExportSource == "archive" && ExportSelectedArchive != null && ExportSelectedArchive.Teams.Any();
+            var hasNoTeams = (ExportSource == "current" && !EinsatzService.Teams.Any()) ||
+                             (ExportSource == "archive" && ExportSelectedArchive != null && !ExportSelectedArchive.Teams.Any());
+        }
+
+        @if (ExportSource == "current" && !EinsatzService.Teams.Any())
+        {
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Es sind noch keine Teams im laufenden Einsatz vorhanden.
+                Teams können im <a href="/einsatz-monitor">Einsatz-Monitor</a> angelegt werden.
+            </div>
+        }
+
+        @if (showCurrentTeams || showArchiveTeams)
+        {
+            <div class="row g-4">
+
+                @* ── LINKE SPALTE: Konfiguration ── *@
+                <div class="col-lg-7">
+
+                    @* ── Teams auswählen ── *@
+                    <div class="card mb-3">
+                        <div class="card-header fw-semibold">
+                            <div>
+                                <span class="badge bg-primary rounded-circle me-2">2</span>
+                                Teams auswählen
+                                @{
+                                    var selCount = ExportSource == "archive" ? SelectedArchiveTeamIds.Count : SelectedTeamIds.Count;
+                                }
+                                @if (selCount > 0)
+                                {
+                                    <span class="badge bg-success ms-2">@selCount ausgewählt</span>
+                                }
+                                else if (ExportValidationAttempted)
+                                {
+                                    <span class="badge bg-danger ms-2">Kein Team ausgewählt</span>
+                                }
+                            </div>
+                            <div class="d-flex gap-1">
+                                @if (ExportSource == "archive")
+                                {
+                                    <button class="btn btn-outline-secondary btn-sm" @onclick="SelectAllArchiveTeams">Alle</button>
+                                    <button class="btn btn-outline-secondary btn-sm" @onclick="DeselectAllArchiveTeams">Keine</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-outline-secondary btn-sm" @onclick="SelectAllTeams">Alle</button>
+                                    <button class="btn btn-outline-secondary btn-sm" @onclick="DeselectAllTeams">Keine</button>
+                                }
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="list-group list-group-flush">
+                                @if (ExportSource == "archive" && ExportSelectedArchive != null)
+                                {
+                                    @foreach (var team in ExportSelectedArchive.Teams.OrderBy(t => t.TeamName))
+                                    {
+                                        var isSelected = SelectedArchiveTeamIds.Contains(team.TeamId);
+                                        <label class="list-group-item list-group-item-action d-flex align-items-start gap-3 py-2 px-3 cursor-pointer">
+                                            <input type="checkbox"
+                                                   class="form-check-input mt-1 flex-shrink-0"
+                                                   checked="@isSelected"
+                                                   @onchange="() => ToggleArchiveTeam(team.TeamId)" />
+                                            <div class="flex-grow-1">
+                                                <div class="fw-semibold">@team.TeamName</div>
+                                                <div class="small text-muted">
+                                                    @if (!string.IsNullOrEmpty(team.DroneName))
+                                                    {
+                                                        <span><i class="bi bi-airplane me-1"></i>Drohne: @team.DroneName</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        @if (team.MemberNames.Any())
+                                                        {
+                                                            <span><i class="bi bi-person me-1"></i>@string.Join(", ", team.MemberNames)</span>
+                                                        }
+                                                        @if (!string.IsNullOrEmpty(team.DogName))
+                                                        {
+                                                            <span class="ms-2"><i class="bi bi-heart me-1"></i>@team.DogName</span>
+                                                        }
+                                                    }
+                                                </div>
+                                            </div>
+                                        </label>
+                                    }
+                                }
+                                else
+                                {
+                                    @foreach (var team in EinsatzService.Teams.OrderBy(t => t.TeamName))
+                                    {
+                                        var isSelected = SelectedTeamIds.Contains(team.TeamId);
+                                        <label class="list-group-item list-group-item-action d-flex align-items-start gap-3 py-2 px-3 cursor-pointer">
+                                            <input type="checkbox"
+                                                   class="form-check-input mt-1 flex-shrink-0"
+                                                   checked="@isSelected"
+                                                   @onchange="() => ToggleTeam(team.TeamId)" />
+                                            <div class="flex-grow-1">
+                                                <div class="fw-semibold">@team.TeamName</div>
+                                                <div class="small text-muted">
+                                                    @if (team.IsDroneTeam)
+                                                    {
+                                                        <span><i class="bi bi-airplane me-1"></i>Drohne: @team.DroneType</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>
+                                                            @if (!string.IsNullOrEmpty(team.HundefuehrerName))
+                                                            {
+                                                                <span><i class="bi bi-person me-1"></i>@team.HundefuehrerName</span>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(team.DogName))
+                                                            {
+                                                                <span class="ms-2"><i class="bi bi-heart me-1"></i>@team.DogName</span>
+                                                            }
+                                                        </span>
+                                                    }
+                                                </div>
+                                                @if (team.IsRunning)
+                                                {
+                                                    <span class="badge bg-success small">Läuft</span>
+                                                }
+                                                else if (team.IsPausing)
+                                                {
+                                                    <span class="badge bg-warning text-dark small">Pause</span>
+                                                }
+                                            </div>
+                                            @if (!string.IsNullOrEmpty(team.SearchAreaName))
+                                            {
+                                                <span class="badge bg-secondary align-self-center">@team.SearchAreaName</span>
+                                            }
+                                        </label>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @* ── Export-Optionen ── *@
+                    <div class="card mb-3">
+                        <div class="card-header fw-semibold">
+                            <span class="badge bg-primary rounded-circle me-2">3</span>
+                            Export-Optionen
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="opt-team-notes"
+                                               @bind="ExportOptions.IncludeTeamNotes" />
+                                        <label class="form-check-label" for="opt-team-notes">
+                                            Notizen / Funksprüche der gewählten Teams einschließen
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="opt-global-notes"
+                                               @bind="ExportOptions.IncludeGlobalNotes" />
+                                        <label class="form-check-label" for="opt-global-notes">
+                                            Alle globalen Notizen einschließen
+                                            <small class="text-muted">(inkl. nicht team-spezifischer Einträge)</small>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="opt-system-notes"
+                                               @bind="ExportOptions.IncludeSystemNotes" />
+                                        <label class="form-check-label" for="opt-system-notes">
+                                            System-Notizen einschließen
+                                            <small class="text-muted">(Timer-Starts, Warnungen, etc.)</small>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="opt-assigned-areas"
+                                               @bind="ExportOptions.IncludeAssignedSearchAreas" />
+                                        <label class="form-check-label" for="opt-assigned-areas">
+                                            Zugewiesene Suchgebiete einschließen
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="opt-all-areas"
+                                               @bind="ExportOptions.IncludeAllSearchAreas" />
+                                        <label class="form-check-label" for="opt-all-areas">
+                                            Alle Suchgebiete einschließen
+                                            <small class="text-muted">(unabhängig von Team-Zuordnung)</small>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="opt-markers"
+                                               @bind="ExportOptions.IncludeMapMarkers" />
+                                        <label class="form-check-label" for="opt-markers">
+                                            Karten-Marker einschließen
+                                            @if (ExportSource == "archive")
+                                            {
+                                                <small class="text-muted">(nicht in archivierten Einsätzen gespeichert)</small>
+                                            }
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="opt-tracks"
+                                               @bind="ExportOptions.IncludeTrackSnapshots" />
+                                        <label class="form-check-label" for="opt-tracks">
+                                            GPS-Tracks einschließen
+                                        </label>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                @* ── RECHTE SPALTE: Vorschau + Download ── *@
+                <div class="col-lg-5">
+                    <div class="card sticky-top" style="top: 1.5rem;">
+                        <div class="card-header fw-semibold">
+                            <i class="bi bi-file-earmark-zip me-1"></i>Export-Vorschau
+                        </div>
+                        <div class="card-body">
+
+                            @if (ExportPreview is not null)
+                            {
+                                <dl class="row mb-0 small">
+                                    <dt class="col-6 text-muted">Einsatz-Nr.</dt>
+                                    <dd class="col-6">@ExportPreview.EinsatzNummer</dd>
+
+                                    <dt class="col-6 text-muted">Teams</dt>
+                                    <dd class="col-6">@ExportPreview.Teams.Count</dd>
+
+                                    <dt class="col-6 text-muted">Personal</dt>
+                                    <dd class="col-6">@ExportPreview.Personal.Count</dd>
+
+                                    <dt class="col-6 text-muted">Hunde</dt>
+                                    <dd class="col-6">@ExportPreview.Dogs.Count</dd>
+
+                                    <dt class="col-6 text-muted">Drohnen</dt>
+                                    <dd class="col-6">@ExportPreview.Drones.Count</dd>
+
+                                    <dt class="col-6 text-muted">Notizen</dt>
+                                    <dd class="col-6">@ExportPreview.Notes.Count</dd>
+
+                                    <dt class="col-6 text-muted">Suchgebiete</dt>
+                                    <dd class="col-6">@ExportPreview.SearchAreas.Count</dd>
+
+                                    <dt class="col-6 text-muted">Marker</dt>
+                                    <dd class="col-6">@ExportPreview.MapMarkers.Count</dd>
+
+                                    <dt class="col-6 text-muted">GPS-Tracks</dt>
+                                    <dd class="col-6">@ExportPreview.TrackSnapshots.Count</dd>
+
+                                    <dt class="col-6 text-muted">Dateiname</dt>
+                                    <dd class="col-6 font-monospace" style="word-break: break-all; font-size: 0.7rem;">
+                                        @ExportService.GetFileName(ExportPreview)
+                                    </dd>
+                                </dl>
+
+                                @if (ExportPreviewSizeKb > 0)
+                                {
+                                    <div class="text-muted small mt-2">
+                                        <i class="bi bi-file-earmark me-1"></i>
+                                        Geschätzte Dateigröße: ~@ExportPreviewSizeKb KB
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <p class="text-muted small mb-2">
+                                    Wählen Sie mindestens ein Team und klicken Sie auf
+                                    <em>Vorschau aktualisieren</em>.
+                                </p>
+                            }
+
+                            @{
+                                var canExport = ExportSource == "archive"
+                                    ? ExportSelectedArchive != null && SelectedArchiveTeamIds.Count > 0
+                                    : SelectedTeamIds.Count > 0;
+                            }
+
+                            <div class="d-grid gap-2 mt-3">
+                                <button class="btn btn-outline-secondary"
+                                        @onclick="RefreshExportPreviewAsync"
+                                        disabled="@(!canExport || ExportIsWorking)">
+                                    @if (ExportIsWorking && !ExportIsDownloading)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1"></span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-arrow-clockwise me-1"></i>
+                                    }
+                                    Vorschau aktualisieren
+                                </button>
+
+                                <button class="btn btn-success btn-lg"
+                                        @onclick="ExportAndDownloadAsync"
+                                        disabled="@(ExportIsWorking)">
+                                    @if (ExportIsWorking && ExportIsDownloading)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1"></span>
+                                        <span>Exportiere…</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-download me-1"></i>
+                                        <span>Export herunterladen</span>
+                                    }
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        }
+
+@code {
+    [Parameter] public string ExportStatusMessage { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ExportStatusMessageChanged { get; set; }
+    [Parameter] public bool ExportStatusIsError { get; set; }
+    [Parameter] public string ExportSource { get; set; } = "current";
+    [Parameter] public EventCallback<ChangeEventArgs> ExportSourceChanged { get; set; }
+    [Parameter] public bool ExportArchiveLoading { get; set; }
+    [Parameter] public List<ArchivedEinsatz> ExportArchiveList { get; set; } = new();
+    [Parameter] public ArchivedEinsatz? ExportSelectedArchive { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> ArchiveSelectionChanged { get; set; }
+    [Parameter] public HashSet<string> SelectedArchiveTeamIds { get; set; } = new();
+    [Parameter] public HashSet<string> SelectedTeamIds { get; set; } = new();
+    [Parameter] public bool ExportValidationAttempted { get; set; }
+    [Parameter] public EinsatzExportOptions ExportOptions { get; set; } = new();
+    [Parameter] public EinsatzExportPacket? ExportPreview { get; set; }
+    [Parameter] public long ExportPreviewSizeKb { get; set; }
+    [Parameter] public bool ExportIsWorking { get; set; }
+    [Parameter] public bool ExportIsDownloading { get; set; }
+    [Parameter] public EventCallback OnSelectAllArchiveTeams { get; set; }
+    [Parameter] public EventCallback OnDeselectAllArchiveTeams { get; set; }
+    [Parameter] public EventCallback OnSelectAllTeams { get; set; }
+    [Parameter] public EventCallback OnDeselectAllTeams { get; set; }
+    [Parameter] public EventCallback<string> OnToggleArchiveTeam { get; set; }
+    [Parameter] public EventCallback<string> OnToggleTeam { get; set; }
+    [Parameter] public EventCallback OnRefreshExportPreview { get; set; }
+    [Parameter] public EventCallback OnExportAndDownload { get; set; }
+
+    private Task OnExportSourceChangedAsync(ChangeEventArgs args) =>
+        ExportSourceChanged.InvokeAsync(args);
+    private Task OnArchiveSelectionChangedAsync(ChangeEventArgs args) =>
+        ArchiveSelectionChanged.InvokeAsync(args);
+    private Task SelectAllArchiveTeams() => OnSelectAllArchiveTeams.InvokeAsync();
+    private Task DeselectAllArchiveTeams() => OnDeselectAllArchiveTeams.InvokeAsync();
+    private Task SelectAllTeams() => OnSelectAllTeams.InvokeAsync();
+    private Task DeselectAllTeams() => OnDeselectAllTeams.InvokeAsync();
+    private Task ToggleArchiveTeam(string teamId) => OnToggleArchiveTeam.InvokeAsync(teamId);
+    private Task ToggleTeam(string teamId) => OnToggleTeam.InvokeAsync(teamId);
+    private Task RefreshExportPreviewAsync() => OnRefreshExportPreview.InvokeAsync();
+    private Task ExportAndDownloadAsync() => OnExportAndDownload.InvokeAsync();
+    private Task ClearExportStatusMessage() => ExportStatusMessageChanged.InvokeAsync(string.Empty);
+}
