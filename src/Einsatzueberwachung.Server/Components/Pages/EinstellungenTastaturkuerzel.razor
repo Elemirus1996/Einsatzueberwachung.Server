@@ -1,0 +1,165 @@
+@using Einsatzueberwachung.Domain.Models
+
+<h2 class="cfg-pane-title"><i class="bi bi-keyboard me-2"></i>Tastenkürzel</h2>
+<p class="cfg-pane-subtitle">Konfigurierbare Tastaturbefehle für Navigation und Steuerung.</p>
+
+<div class="cfg-section">
+    <label class="d-flex align-items-center gap-2 mb-1">
+        <input type="checkbox" class="form-check-input mt-0" checked="@_shortcuts.Ausgeschaltet"
+               @onchange="SetDisabledAsync" />
+        <span>Tastenkürzel ausschalten</span>
+    </label>
+    <small class="cfg-hint">Gilt für alle Seiten in diesem Browser, z. B. wenn Strg+N oder Strg+T wie gewohnt ein neues Fenster bzw. einen neuen Tab öffnen sollen. Die Belegung unten bleibt erhalten.</small>
+</div>
+
+<div class="cfg-section @(_shortcuts.Ausgeschaltet ? "opacity-50" : "")">
+    <h3 class="cfg-sub-header">Navigation</h3>
+
+    <div class="cfg-row">
+        <div class="cfg-label">
+            <span>Startseite</span>
+            <small class="cfg-hint">Navigiert zur Startseite</small>
+        </div>
+        <div class="cfg-value d-flex align-items-center gap-2">
+            <input type="text"
+                   class="form-control form-control-sm ks-recorder-input @(_recordingField == "NavHome" ? "is-recording" : "")"
+                   readonly
+                   value="@(_recordingField == "NavHome" ? "" : FormatShortcut(_shortcuts.NavHome))"
+                   placeholder="@(_recordingField == "NavHome" ? "Taste drücken…" : "")"
+                   @onfocus='() => StartRecording("NavHome")'
+                   @onblur="StopRecording"
+                   @onkeydown='e => RecordKey(e, "NavHome")'
+                   @onkeydown:stopPropagation="true" />
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    title="Auf Standard zurücksetzen"
+                    @onclick='() => ResetShortcutAsync("NavHome")'>
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="cfg-row">
+        <div class="cfg-label">
+            <span>Lagekarte</span>
+            <small class="cfg-hint">Navigiert zur Einsatzkarte</small>
+        </div>
+        <div class="cfg-value d-flex align-items-center gap-2">
+            <input type="text"
+                   class="form-control form-control-sm ks-recorder-input @(_recordingField == "NavKarte" ? "is-recording" : "")"
+                   readonly
+                   value="@(_recordingField == "NavKarte" ? "" : FormatShortcut(_shortcuts.NavKarte))"
+                   placeholder="@(_recordingField == "NavKarte" ? "Taste drücken…" : "")"
+                   @onfocus='() => StartRecording("NavKarte")'
+                   @onblur="StopRecording"
+                   @onkeydown='e => RecordKey(e, "NavKarte")'
+                   @onkeydown:stopPropagation="true" />
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    title="Auf Standard zurücksetzen"
+                    @onclick='() => ResetShortcutAsync("NavKarte")'>
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="cfg-row">
+        <div class="cfg-label">
+            <span>Einsatz-Monitor</span>
+            <small class="cfg-hint">Navigiert zum Einsatz-Monitor</small>
+        </div>
+        <div class="cfg-value d-flex align-items-center gap-2">
+            <input type="text"
+                   class="form-control form-control-sm ks-recorder-input @(_recordingField == "NavMonitor" ? "is-recording" : "")"
+                   readonly
+                   value="@(_recordingField == "NavMonitor" ? "" : FormatShortcut(_shortcuts.NavMonitor))"
+                   placeholder="@(_recordingField == "NavMonitor" ? "Taste drücken…" : "")"
+                   @onfocus='() => StartRecording("NavMonitor")'
+                   @onblur="StopRecording"
+                   @onkeydown='e => RecordKey(e, "NavMonitor")'
+                   @onkeydown:stopPropagation="true" />
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    title="Auf Standard zurücksetzen"
+                    @onclick='() => ResetShortcutAsync("NavMonitor")'>
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="cfg-row">
+        <div class="cfg-label">
+            <span>Einsatz starten</span>
+            <small class="cfg-hint">Navigiert zur Seite "Neuer Einsatz"</small>
+        </div>
+        <div class="cfg-value d-flex align-items-center gap-2">
+            <input type="text"
+                   class="form-control form-control-sm ks-recorder-input @(_recordingField == "NavStart" ? "is-recording" : "")"
+                   readonly
+                   value="@(_recordingField == "NavStart" ? "" : FormatShortcut(_shortcuts.NavStart))"
+                   placeholder="@(_recordingField == "NavStart" ? "Taste drücken…" : "")"
+                   @onfocus='() => StartRecording("NavStart")'
+                   @onblur="StopRecording"
+                   @onkeydown='e => RecordKey(e, "NavStart")'
+                   @onkeydown:stopPropagation="true" />
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    title="Auf Standard zurücksetzen"
+                    @onclick='() => ResetShortcutAsync("NavStart")'>
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header">Stepper (Anzahl Teams +/−)</h3>
+
+    <div class="cfg-row">
+        <div class="cfg-label">
+            <span>Teams erhöhen</span>
+            <small class="cfg-hint">+1 Team im Stepper auf "Neuer Einsatz"</small>
+        </div>
+        <div class="cfg-value d-flex align-items-center gap-2">
+            <input type="text"
+                   class="form-control form-control-sm ks-recorder-input @(_recordingField == "StepperUp" ? "is-recording" : "")"
+                   readonly
+                   value="@(_recordingField == "StepperUp" ? "" : FormatShortcut(_shortcuts.StepperUp))"
+                   placeholder="@(_recordingField == "StepperUp" ? "Taste drücken…" : "")"
+                   @onfocus='() => StartRecording("StepperUp")'
+                   @onblur="StopRecording"
+                   @onkeydown='e => RecordKey(e, "StepperUp")'
+                   @onkeydown:stopPropagation="true" />
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    title="Auf Standard zurücksetzen"
+                    @onclick='() => ResetShortcutAsync("StepperUp")'>
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="cfg-row">
+        <div class="cfg-label">
+            <span>Teams verringern</span>
+            <small class="cfg-hint">−1 Team im Stepper auf "Neuer Einsatz"</small>
+        </div>
+        <div class="cfg-value d-flex align-items-center gap-2">
+            <input type="text"
+                   class="form-control form-control-sm ks-recorder-input @(_recordingField == "StepperDown" ? "is-recording" : "")"
+                   readonly
+                   value="@(_recordingField == "StepperDown" ? "" : FormatShortcut(_shortcuts.StepperDown))"
+                   placeholder="@(_recordingField == "StepperDown" ? "Taste drücken…" : "")"
+                   @onfocus='() => StartRecording("StepperDown")'
+                   @onblur="StopRecording"
+                   @onkeydown='e => RecordKey(e, "StepperDown")'
+                   @onkeydown:stopPropagation="true" />
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    title="Auf Standard zurücksetzen"
+                    @onclick='() => ResetShortcutAsync("StepperDown")'>
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-end mt-2">
+    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetAllShortcutsAsync">
+        <i class="bi bi-arrow-counterclockwise me-1"></i>Alle zurücksetzen
+    </button>
+</div>

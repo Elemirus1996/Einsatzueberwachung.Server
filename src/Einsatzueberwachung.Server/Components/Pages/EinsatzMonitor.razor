@@ -1,23 +1,26 @@
 @page "/einsatz-monitor"
+@layout FullViewportLayout
 @rendermode InteractiveServer
 @implements IAsyncDisposable
 
 @using Einsatzueberwachung.Domain.Models
 @using Einsatzueberwachung.Domain.Models.Enums
+@using Einsatzueberwachung.Server.Components.Layout
+@using Einsatzueberwachung.Server.Components.Monitor
+@using Einsatzueberwachung.Server.Components.Shared.Primitives
 
 <PageTitle>Einsatz-Monitor</PageTitle>
 
-<div class="monitor-dashboard-wrapper">
-    @if (!string.IsNullOrWhiteSpace(_closeMissionStatus))
-    {
-        <div class="alert @(_closeMissionStatusIsError ? "alert-warning" : "alert-success") mx-2 mb-0 mt-2 py-2">
-            @_closeMissionStatus
-        </div>
-    }
+@if (!string.IsNullOrWhiteSpace(_closeMissionStatus))
+{
+    <div class="alert @(_closeMissionStatusIsError ? "alert-warning" : "alert-success") mx-2 mb-0 mt-2 py-2">
+        @_closeMissionStatus
+    </div>
+}
 
-
-    @if (!HasActiveEinsatz)
-    {
+@if (!HasActiveEinsatz)
+{
+    <div class="monitor-dashboard-wrapper">
         <div class="monitor-screensaver">
             <div class="monitor-screensaver-logo">
                 <img src="/downloads/staffel-logo"
@@ -34,41 +37,39 @@
                 </div>
             </div>
         </div>
-    }
-    else
+    </div>
+}
+else
+{
+    var layoutState = MonitorLayoutState.Create(
+        _currentLayout,
+        _appSettings.RessourcenverwaltungAktiv,
+        _tabletActivePanelId,
+        _mobileSummaryActive);
+    var middlePanels = layoutState.WorkPanels
+        .Where(panel => panel.PanelId is KnownPanels.Suchgebiete or KnownPanels.Ressourcen)
+        .OrderBy(panel => panel.PanelId == KnownPanels.Suchgebiete ? 0 : 1)
+        .ToArray();
+    var panelGroups = new[]
     {
-        var summaryPanels = _currentLayout
-            .Where(panel => panel.IsVisible && IsSummaryPanel(panel.PanelId))
-            .ToArray();
-        var workPanels = _currentLayout
-            .Where(panel => panel.IsVisible && !IsSummaryPanel(panel.PanelId))
-            .Where(panel => panel.PanelId != KnownPanels.Ressourcen || _appSettings.RessourcenverwaltungAktiv)
-            .ToArray();
-        var tabletPanels = workPanels
-            .OrderBy(panel => TabletPanelOrder(panel.PanelId))
-            .ToArray();
-        var activeTabletPanelId = tabletPanels
-            .FirstOrDefault(panel => panel.PanelId == _tabletActivePanelId)?.PanelId
-            ?? tabletPanels.FirstOrDefault(panel => panel.PanelId == KnownPanels.Teams)?.PanelId
-            ?? tabletPanels.FirstOrDefault()?.PanelId;
-        var mobileSummaryActive = summaryPanels.Length > 0
-            && (_mobileSummaryActive || tabletPanels.Length == 0);
-        var dashboardViewClass = summaryPanels.Length == 0
-            ? string.Empty
-            : mobileSummaryActive
-                ? "monitor-dashboard-grid--summary-active"
-                : "monitor-dashboard-grid--summary-work-active";
+        (CssClass: "monitor-primary-slot", Panels: layoutState.WorkPanels.Where(panel => panel.PanelId == KnownPanels.Teams).ToArray()),
+        (CssClass: $"monitor-secondary-stack{(layoutState.HasSearchAreas && layoutState.HasResources ? " monitor-secondary-stack--split" : string.Empty)}", Panels: middlePanels),
+        (CssClass: "monitor-tertiary-slot", Panels: layoutState.WorkPanels.Where(panel => panel.PanelId == KnownPanels.Notizen).ToArray())
+    };
+    var dashboardViewClass = layoutState.MobileSummaryActive
+        ? "monitor-dashboard-wrapper--summary-active"
+        : "monitor-dashboard-wrapper--summary-work-active";
 
-    <main id="monitor-dashboard-grid" class="monitor-dashboard-grid @dashboardViewClass" aria-label="Einsatz-Dashboard">
-        @if (summaryPanels.Length > 0)
+    <div class="monitor-dashboard-wrapper @dashboardViewClass">
+        @if (layoutState.HasSummary)
         {
             <section id="monitor-tablet-panel-info"
-                     class="monitor-summary-grid monitor-surface @(_summaryGridCollapsed ? "is-collapsed" : "") @(!mobileSummaryActive ? "monitor-summary-grid--mobile-hidden" : "")"
+                     class="monitor-summary-grid monitor-surface @(_summaryGridCollapsed ? "is-collapsed" : "")"
                      aria-label="Einsatzinformationen">
                 <div id="monitor-summary-tiles"
                      class="monitor-summary-grid-tiles"
                      hidden="@_summaryGridCollapsed">
-                    @foreach (var summaryPanel in summaryPanels)
+                    @foreach (var summaryPanel in layoutState.SummaryPanels)
                     {
                         @if (summaryPanel.PanelId == KnownPanels.EinsatzInfo)
                         {
@@ -78,7 +79,6 @@
                                                        BosContact="GetBosContactDetails()"
                                                        CoordinationItems="GetCoordinationItems()"
                                                        IsCoordinationUpdating="_coordinationUpdateInProgress"
-                                                       DetailsExpanded="_einsatzInfoDetailsExpanded"
                                                        OnEditEinsatz="OpenEditEinsatzModal"
                                                        OnOpenCoordination="OpenCoordinationModal"
                                                        OnCompleteCoordination="CompleteCoordinationFromSummaryAsync" />
@@ -107,7 +107,6 @@
                                                    RainTrend="rainTrend"
                                                    DogHeatWarning="dogHeatWarning"
                                                    IsLoading="_monitorWeatherLoading"
-                                                   DetailsExpanded="_wetterDetailsExpanded"
                                                    UsingFallback="_monitorWeatherUsingFallback"
                                                    LoadedAtLocal="_monitorWeatherLoadedAtLocal"
                                                    Error="@_monitorWeatherError" />
@@ -130,24 +129,233 @@
             </section>
         }
 
-        @if (tabletPanels.Length > 1 || (summaryPanels.Length > 0 && tabletPanels.Length > 0))
+        <main id="monitor-dashboard-grid"
+              class="monitor-workspace"
+              data-desktop-layout="@layoutState.DesktopColumnLayout"
+              data-has-resources="@layoutState.HasResources.ToString().ToLowerInvariant()"
+              aria-label="Einsatz-Dashboard">
+            @foreach (var panelGroup in panelGroups.Where(group => group.Panels.Length > 0))
+            {
+                <div class="@panelGroup.CssClass">
+                    @foreach (var panel in panelGroup.Panels)
+                    {
+                        var isGebaeudeSzenario = panel.PanelId == KnownPanels.Suchgebiete
+                            && EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte();
+                        var panelTitle = isGebaeudeSzenario
+                            ? "Gebäude & Suchgebiete"
+                            : PanelLabel(panel.PanelId);
+                        var panelTitleUrl = panel.PanelId switch
+                        {
+                            KnownPanels.Teams => "/popout-teams",
+                            KnownPanels.Notizen => "/popout-notes",
+                            KnownPanels.Suchgebiete => isGebaeudeSzenario ? "/gebaeude" : "/einsatz-karte",
+                            KnownPanels.Ressourcen => "/ressourcenverwaltung",
+                            _ => null
+                        };
+                        var panelTitleLinkAriaLabel = panel.PanelId switch
+                        {
+                            KnownPanels.Teams => "Teams in neuem Fenster öffnen",
+                            KnownPanels.Notizen => "Notizen in neuem Fenster öffnen",
+                            KnownPanels.Suchgebiete => isGebaeudeSzenario
+                                ? "Gebäude-Lagekarte öffnen"
+                                : "Suchgebiete auf der Karte öffnen",
+                            KnownPanels.Ressourcen => "Ressourcenverwaltung in neuem Fenster öffnen",
+                            _ => null
+                        };
+                        var panelTitleLinkTitle = panel.PanelId switch
+                        {
+                            KnownPanels.Teams => "Team-Übersicht in neuem Fenster öffnen",
+                            KnownPanels.Notizen => "Notizen in neuem Fenster öffnen",
+                            KnownPanels.Suchgebiete => isGebaeudeSzenario
+                                ? "Gebäude-Lagekarte öffnen"
+                                : "Suchgebiete auf der Karte öffnen",
+                            KnownPanels.Ressourcen => "Ressourcenverwaltung öffnen",
+                            _ => null
+                        };
+                        var panelTitleIcon = panel.PanelId == KnownPanels.Suchgebiete
+                            ? "bi-arrow-up-right-square"
+                            : "bi-box-arrow-up-right";
+                        var panelOpensInNewWindow = panel.PanelId is KnownPanels.Teams or KnownPanels.Notizen or KnownPanels.Ressourcen;
+                        var panelWrapperClass = $"{(panel.PanelId == layoutState.ActiveTabletPanelId ? "" : "monitor-tablet-panel-hidden")} {(layoutState.MobileSummaryActive ? "monitor-tablet-panel-summary-hidden" : "")}".Trim();
+                        var activeResourceFilterCount = panel.PanelId == KnownPanels.Ressourcen
+                            ? GetActiveResourceFilterCount()
+                            : 0;
+
+                        <AppPanel @key="panel.PanelId"
+                                  PanelId="@panel.PanelId"
+                                  WrapperId="@($"monitor-tablet-panel-{panel.PanelId}")"
+                                  WrapperClass="@panelWrapperClass"
+                                  Title="@panelTitle"
+                                  TitleUrl="@panelTitleUrl"
+                                  TitleLinkAriaLabel="@panelTitleLinkAriaLabel"
+                                  TitleLinkTitle="@panelTitleLinkTitle"
+                                  TitleLinkIcon="@panelTitleIcon"
+                                  OpenTitleInNewWindow="@panelOpensInNewWindow"
+                                  HeaderClass="@(panel.PanelId == KnownPanels.Teams ? "dashboard-panel-header--teams" : string.Empty)">
+                            <HeaderActions>
+                                @if (panel.PanelId == KnownPanels.Teams)
+                                {
+                                    @if (EinsatzService.Teams.Count > 0)
+                                    {
+                                        <AppPopover IsOpen="_showTeamFilter"
+                                                    OnClose="CloseTeamFilter"
+                                                    AriaLabel="Teamstatus Filter"
+                                                    CloseLabel="Filter-Menü schließen">
+                                            <Trigger>
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-secondary teams-filter-trigger @(_teamStatusFilter != TeamStatusFilter.All ? "is-filtered" : "")"
+                                                        @onclick="() => _showTeamFilter = !_showTeamFilter"
+                                                        aria-haspopup="true"
+                                                        aria-expanded="@_showTeamFilter"
+                                                        title="Teams nach Status filtern">
+                                                    <i class="bi bi-funnel" aria-hidden="true"></i>
+                                                    @if (_teamStatusFilter != TeamStatusFilter.All)
+                                                    {
+                                                        <span class="teams-filter-dot @TeamFilterDotClass(_teamStatusFilter)" aria-hidden="true"></span>
+                                                    }
+                                                    <span class="teams-filter-trigger-label">@TeamFilterLabel(_teamStatusFilter)</span>
+                                                    <span class="teams-filter-count">@GetTeamCountForFilter(_teamStatusFilter)</span>
+                                                </button>
+                                            </Trigger>
+                                            <ChildContent>
+                                                @foreach (var filter in new[] { TeamStatusFilter.All, TeamStatusFilter.Running, TeamStatusFilter.Pausing, TeamStatusFilter.Ready, TeamStatusFilter.Critical })
+                                                {
+                                                    <button type="button"
+                                                            class="teams-filter-option @(_teamStatusFilter == filter ? "active" : "")"
+                                                            aria-pressed="@(_teamStatusFilter == filter)"
+                                                            @onclick="() => SelectTeamFilter(filter)">
+                                                        @if (filter == TeamStatusFilter.All)
+                                                        {
+                                                            <i class="bi bi-list-ul teams-filter-option-icon" aria-hidden="true"></i>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="teams-filter-dot @TeamFilterDotClass(filter)" aria-hidden="true"></span>
+                                                        }
+                                                        <span class="teams-filter-option-label">@TeamFilterLabel(filter)</span>
+                                                        <span class="teams-filter-count">@GetTeamCountForFilter(filter)</span>
+                                                    </button>
+                                                }
+                                            </ChildContent>
+                                        </AppPopover>
+                                    }
+                                    <div class="ms-auto d-flex align-items-center gap-2 flex-shrink-0">
+                                        <button class="btn btn-sm btn-outline-secondary" type="button"
+                                                @onclick="OpenTeamMobileModalAsync"
+                                                title="QR-Code für Team-Smartphones"
+                                                aria-label="QR-Code für Team-Smartphones">
+                                            <i class="bi bi-qr-code" aria-hidden="true"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" type="button"
+                                                @onclick="OpenNewTeamModal"
+                                                title="Team hinzufügen"
+                                                aria-label="Team hinzufügen">
+                                            <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                }
+                                else if (panel.PanelId == KnownPanels.Notizen)
+                                {
+                                    <div class="ms-auto d-flex align-items-center gap-1">
+                                        <button class="btn btn-sm btn-link text-muted p-1"
+                                                type="button"
+                                                @onclick="OpenTeamMessageModal"
+                                                title="Nachricht an ein Team-Smartphone"
+                                                aria-label="Nachricht an ein Team-Smartphone">
+                                            <i class="bi bi-megaphone" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                }
+                                else if (panel.PanelId == KnownPanels.Ressourcen)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary resource-monitor-filter-trigger ms-auto @(activeResourceFilterCount > 0 ? "is-filtered" : string.Empty)"
+                                            aria-label="Ressourcenfilter @(activeResourceFilterCount > 0 ? $"ändern, {activeResourceFilterCount} aktiv" : "öffnen")"
+                                            aria-expanded="@_resourcePanelState.ResourceFiltersExpanded"
+                                            aria-controls="resource-filter-controls"
+                                            title="Ressourcen filtern"
+                                            @onclick="ToggleResourceFilters">
+                                        <i class="bi bi-funnel" aria-hidden="true"></i>
+                                        @if (activeResourceFilterCount > 0)
+                                        {
+                                            <span class="resource-monitor-filter-count">@activeResourceFilterCount</span>
+                                        }
+                                    </button>
+                                }
+                            </HeaderActions>
+                            <ChildContent>
+                                @if (panel.PanelId == KnownPanels.Ressourcen)
+                                {
+                                    <MonitorResourcesPanel Groups="GetMonitorResourceGroups()"
+                                                           Dogs="_dogList"
+                                                           CollarMarkerIcon="_appSettings.CollarMarkerIconOrDefault"
+                                                           State="_resourcePanelState" />
+                                }
+                                else
+                                {
+                                    @switch (panel.PanelId)
+                                    {
+                                        case KnownPanels.Teams:
+                                            <MonitorTeamsPanel HasTeams="@(EinsatzService.Teams.Count > 0)"
+                                                               Items="GetMonitorTeamCardItems()"
+                                                               Resources="EinsatzService.GetEinsatzResources()"
+                                                               DroneList="_droneList"
+                                                               StatusMessage="@_teamStatusMessage"
+                                                               StatusIsError="_teamStatusIsError"
+                                                               OnClearStatus="ClearTeamStatusMessage"
+                                                               OnStart="StartTeamAsync"
+                                                               OnPause="PauseTeamAsync"
+                                                               OnStop="StopTeamAsync"
+                                                               OnReset="RequestResetTeamAsync"
+                                                               OnEdit="EditTeam"
+                                                               OnToggleExpand="ToggleTeamExpand" />
+                                            break;
+
+                                        case KnownPanels.Notizen:
+                                            <MonitorNotesPanel Teams="EinsatzService.Teams"
+                                                               Notes="EinsatzService.GlobalNotes"
+                                                               Mentions="GetNoteMentions()"
+                                                               QuickNoteTemplates="_quickNoteTemplates"
+                                                               OnAddNote="AddGlobalNoteAsync"
+                                                               OnAddQuickNote="AddQuickNoteAsync"
+                                                               OnAddReply="AddReplyAsync" />
+                                            break;
+
+                                        case KnownPanels.Suchgebiete:
+                                            <MonitorSearchAreasPanel Items="GetMonitorSearchAreaItems()"
+                                                                     ShowGebaeudeKarte="EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte()"
+                                                                     GebaeudeEtagen="EinsatzService.CurrentEinsatz.GebaeudeEtagen"
+                                                                     GebaeudeMarker="EinsatzService.CurrentEinsatz.GebaeudeMarker" />
+                                            break;
+                                    }
+                                }
+                            </ChildContent>
+                        </AppPanel>
+                    }
+                </div>
+            }
+        </main>
+
+        @if (layoutState.ShowTabletTabs)
         {
-            <div class="monitor-tablet-tabs" role="group" aria-label="Lagebereiche">
-                @if (summaryPanels.Length > 0 && tabletPanels.Length > 0)
+            <div class="monitor-tablet-tabs @(layoutState.HasSummary && layoutState.WorkPanels.Count > 0 ? "monitor-tablet-tabs--with-summary" : "")"
+                 role="group"
+                 aria-label="Lagebereiche">
+                @if (layoutState.HasSummary && layoutState.TabletPanels.Count > 0)
                 {
                     <button id="monitor-tablet-tab-info"
-                            class="monitor-tablet-tab monitor-tablet-tab--summary @(mobileSummaryActive ? "is-active" : "")"
+                            class="monitor-tablet-tab monitor-tablet-tab--summary @(layoutState.MobileSummaryActive ? "is-active" : "")"
                             type="button"
                             aria-label="Einsatzinformationen"
-                            aria-pressed="@mobileSummaryActive.ToString().ToLowerInvariant()"
+                            aria-pressed="@layoutState.MobileSummaryActive.ToString().ToLowerInvariant()"
                             aria-controls="monitor-tablet-panel-info"
                             @onclick="() => SelectTabletPanel(MobileSummaryPanelId)">
                         Info
                     </button>
                 }
-                @foreach (var tabletPanel in tabletPanels)
+                @foreach (var tabletPanel in layoutState.TabletPanels)
                 {
-                    var isActive = !mobileSummaryActive && tabletPanel.PanelId == activeTabletPanelId;
+                    var isActive = !layoutState.MobileSummaryActive && tabletPanel.PanelId == layoutState.ActiveTabletPanelId;
                     <button id="monitor-tablet-tab-@tabletPanel.PanelId"
                             class="monitor-tablet-tab @(isActive ? "is-active" : "")"
                             type="button"
@@ -169,429 +377,8 @@
                 }
             </div>
         }
-
-        @foreach (var panel in workPanels)
-        {
-            var forecastItems = new List<WeatherData>();
-            var temperatureTrend = MonitorWeatherMetricTrend.Unavailable;
-            var windTrend = MonitorWeatherMetricTrend.Unavailable;
-            var rainTrend = MonitorWeatherMetricTrend.Unavailable;
-            var dogHeatWarning = false;
-            <div @key="panel.PanelId"
-                 id="monitor-tablet-panel-@panel.PanelId"
-                 class="dashboard-panel-wrapper @(IsSummaryPanel(panel.PanelId) ? "dashboard-panel-wrapper--summary" : "") @(panel.PanelId == activeTabletPanelId ? "" : "monitor-tablet-panel-hidden") @(mobileSummaryActive ? "monitor-tablet-panel-summary-hidden" : "")"
-                 data-panel-id="@panel.PanelId">
-                <section class="dashboard-panel monitor-surface" aria-labelledby="panel-title-@panel.PanelId">
-                    <div class="dashboard-panel-header @(panel.PanelId == KnownPanels.Teams && EinsatzService.Teams.Count > 0 ? "dashboard-panel-header--teams" : "") @(IsSummaryPanel(panel.PanelId) ? "dashboard-panel-header--summary" : "")">
-                        @if (IsSummaryPanel(panel.PanelId))
-                        {
-                            <h2 class="dashboard-panel-title @(panel.PanelId is KnownPanels.EinsatzInfo or KnownPanels.Vermissten ? "dashboard-panel-title--editable" : "")" id="panel-title-@panel.PanelId">
-                                @if (CanExpandSummaryDetails(panel.PanelId))
-                                {
-                                    <button class="monitor-summary-title-toggle @(panel.PanelId is KnownPanels.EinsatzInfo or KnownPanels.Vermissten ? "monitor-summary-title-toggle--inline" : "")" type="button"
-                                            aria-expanded="@IsSummaryDetailsExpanded(panel.PanelId)"
-                                            aria-controls="panel-details-@panel.PanelId"
-                                            @onclick="() => ToggleSummaryDetails(panel.PanelId)">
-                                        <span>@PanelLabel(panel.PanelId)</span>
-                                        <i class="bi bi-chevron-@((IsSummaryDetailsExpanded(panel.PanelId)) ? "up" : "down")" aria-hidden="true"></i>
-                                    </button>
-                                }
-                                else
-                                {
-                                    @PanelLabel(panel.PanelId)
-                                }
-                            </h2>
-                            @if (panel.PanelId == KnownPanels.EinsatzInfo)
-                            {
-                                <button class="monitor-summary-edit-button" type="button" @onclick="OpenEditEinsatzModal" title="Einsatzdaten bearbeiten" aria-label="Einsatzdaten bearbeiten">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </button>
-                            }
-                            else if (panel.PanelId == KnownPanels.Vermissten)
-                            {
-                                <button class="monitor-summary-edit-button" type="button" @onclick="OpenVermisstenModal"
-                                        title="@(EinsatzService.CurrentEinsatz.Vermisste?.Count > 0 ? "Vermisstendaten bearbeiten" : "Vermissteninfo erfassen")"
-                                        aria-label="@(EinsatzService.CurrentEinsatz.Vermisste?.Count > 0 ? "Vermisstendaten bearbeiten" : "Vermissteninfo erfassen")">
-                                    <i class="bi @(EinsatzService.CurrentEinsatz.Vermisste?.Count > 0 ? "bi-pencil" : "bi-plus-lg")" aria-hidden="true"></i>
-                                </button>
-                            }
-                        }
-                        else
-                        {
-                            <h2 class="dashboard-panel-title" id="panel-title-@panel.PanelId">
-                                @if (panel.PanelId == KnownPanels.Teams)
-                                {
-                                    <a class="dashboard-panel-title-popout"
-                                       href="/popout-teams"
-                                       target="_blank"
-                                       rel="noopener noreferrer"
-                                       aria-label="Teams in neuem Fenster öffnen"
-                                       title="Team-Übersicht in neuem Fenster öffnen">
-                                        <span>@PanelLabel(panel.PanelId)</span>
-                                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                                    </a>
-                                }
-                                else if (panel.PanelId == KnownPanels.Notizen)
-                                {
-                                    <a class="dashboard-panel-title-popout"
-                                       href="/popout-notes"
-                                       target="_blank"
-                                       rel="noopener noreferrer"
-                                       aria-label="Notizen in neuem Fenster öffnen"
-                                       title="Notizen in neuem Fenster öffnen">
-                                        <span>@PanelLabel(panel.PanelId)</span>
-                                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                                    </a>
-                                }
-                                else if (panel.PanelId == KnownPanels.Suchgebiete)
-                                {
-                                    var isGebaeudeSzenario = EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte();
-                                    <a class="dashboard-panel-title-popout"
-                                       href="@(isGebaeudeSzenario ? "/gebaeude" : "/einsatz-karte")"
-                                       aria-label="@(isGebaeudeSzenario ? "Gebäude-Lagekarte öffnen" : "Suchgebiete auf der Karte öffnen")"
-                                       title="@(isGebaeudeSzenario ? "Gebäude-Lagekarte öffnen" : "Suchgebiete auf der Karte öffnen")">
-                                        <span>@(isGebaeudeSzenario ? "Gebäude & Suchgebiete" : PanelLabel(panel.PanelId))</span>
-                                        <i class="bi bi-arrow-up-right-square" aria-hidden="true"></i>
-                                    </a>
-                                }
-                                else if (panel.PanelId == KnownPanels.Ressourcen)
-                                {
-                                    <a class="dashboard-panel-title-popout"
-                                       href="/ressourcenverwaltung"
-                                       target="_blank"
-                                       rel="noopener noreferrer"
-                                       aria-label="Ressourcenverwaltung in neuem Fenster öffnen"
-                                       title="Ressourcenverwaltung öffnen">
-                                        <span>@PanelLabel(panel.PanelId)</span>
-                                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                                    </a>
-                                }
-                                else
-                                {
-                                    @PanelLabel(panel.PanelId)
-                                }
-                            </h2>
-                        }
-                        @if (panel.PanelId == KnownPanels.Teams)
-                        {
-                            @if (EinsatzService.Teams.Count > 0)
-                            {
-                                <div class="monitor-panel-picker-wrapper mon-anchor-teamfilter">
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-secondary teams-filter-trigger @(_teamStatusFilter != TeamStatusFilter.All ? "is-filtered" : "")"
-                                            @onclick="() => _showTeamFilter = !_showTeamFilter"
-                                            aria-haspopup="true" aria-expanded="@_showTeamFilter"
-                                            title="Teams nach Status filtern">
-                                        <i class="bi bi-funnel" aria-hidden="true"></i>
-                                        @if (_teamStatusFilter != TeamStatusFilter.All)
-                                        {
-                                            <span class="teams-filter-dot @TeamFilterDotClass(_teamStatusFilter)" aria-hidden="true"></span>
-                                        }
-                                        <span class="teams-filter-trigger-label">@TeamFilterLabel(_teamStatusFilter)</span>
-                                        <span class="teams-filter-count">@GetTeamCountForFilter(_teamStatusFilter)</span>
-                                    </button>
-                                    @if (_showTeamFilter)
-                                    {
-                                        <div class="panel-picker-dropdown teams-filter-dropdown" role="group" aria-label="Teamstatus Filter">
-                                            @foreach (var filter in new[] { TeamStatusFilter.All, TeamStatusFilter.Running, TeamStatusFilter.Pausing, TeamStatusFilter.Ready, TeamStatusFilter.Critical })
-                                            {
-                                                <button type="button"
-                                                        class="teams-filter-option @(_teamStatusFilter == filter ? "active" : "")"
-                                                        aria-pressed="@(_teamStatusFilter == filter)"
-                                                        @onclick="() => SelectTeamFilter(filter)"
-                                                        @onclick:stopPropagation="true">
-                                                    @if (filter == TeamStatusFilter.All)
-                                                    {
-                                                        <i class="bi bi-list-ul teams-filter-option-icon" aria-hidden="true"></i>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="teams-filter-dot @TeamFilterDotClass(filter)" aria-hidden="true"></span>
-                                                    }
-                                                    <span class="teams-filter-option-label">@TeamFilterLabel(filter)</span>
-                                                    <span class="teams-filter-count">@GetTeamCountForFilter(filter)</span>
-                                                </button>
-                                            }
-                                        </div>
-                                        <button type="button"
-                                                class="panel-picker-backdrop"
-                                                @onclick="() => _showTeamFilter = false"
-                                                aria-label="Filter-Menü schließen"></button>
-                                    }
-                                </div>
-                            }
-                            <div class="ms-auto d-flex align-items-center gap-2 flex-shrink-0">
-                                <button class="btn btn-sm btn-outline-secondary" type="button"
-                                        @onclick="OpenTeamMobileModalAsync"
-                                        title="QR-Code für Team-Smartphones"
-                                        aria-label="QR-Code für Team-Smartphones">
-                                    <i class="bi bi-qr-code" aria-hidden="true"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-secondary" type="button"
-                                        @onclick="OpenNewTeamModal"
-                                        title="Team hinzufügen"
-                                        aria-label="Team hinzufügen">
-                                    <i class="bi bi-plus-circle" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                        }
-                        else if (panel.PanelId == KnownPanels.Ressourcen)
-                        {
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-secondary resource-monitor-filter-trigger ms-auto @(GetActiveResourceFilterCount() > 0 ? "is-filtered" : string.Empty)"
-                                    aria-label="Ressourcenfilter @(GetActiveResourceFilterCount() > 0 ? $"ändern, {GetActiveResourceFilterCount()} aktiv" : "öffnen")"
-                                    aria-expanded="@_resourceFiltersExpanded"
-                                    aria-controls="resource-filter-controls"
-                                    title="Ressourcen filtern"
-                                    @onclick="ToggleResourceFilters">
-                                <i class="bi bi-funnel" aria-hidden="true"></i>
-                                @if (GetActiveResourceFilterCount() > 0)
-                                {
-                                    <span class="resource-monitor-filter-count">@GetActiveResourceFilterCount()</span>
-                                }
-                            </button>
-                        }
-                        else if (panel.PanelId == KnownPanels.Notizen)
-                        {
-                            <div class="ms-auto d-flex align-items-center gap-1">
-                                <button class="btn btn-sm btn-link text-muted p-1" type="button" @onclick="OpenTeamMessageModal" title="Nachricht an ein Team-Smartphone" aria-label="Nachricht an ein Team-Smartphone">
-                                    <i class="bi bi-megaphone" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                        }
-                    </div>
-
-                    <div class="dashboard-panel-body">
-                        @if (panel.PanelId == KnownPanels.Ressourcen)
-                        {
-                            <div id="resource-filter-controls"
-                                 class="resource-monitor-filter-controls"
-                                 role="group"
-                                 aria-label="Ressourcenfilter"
-                                 hidden="@(!_resourceFiltersExpanded)">
-                                <label>
-                                    <span>Status</span>
-                                    <select class="form-select form-select-sm"
-                                            aria-label="Ressourcenstatus filtern"
-                                            @bind="_resourceStateFilter">
-                                        <option value="all">Alle Status</option>
-                                        <option value="not-available">Nicht im Verfügungsraum</option>
-                                        @foreach (var status in Enum.GetValues<ResourceStatus>())
-                                        {
-                                            <option value="@status">@ResourceStatusPresentation.Label(status)</option>
-                                        }
-                                    </select>
-                                </label>
-                                <label>
-                                    <span>Personen</span>
-                                    <select class="form-select form-select-sm"
-                                            aria-label="Nach Hundeführern filtern"
-                                            @bind="_handlerAssignmentFilter">
-                                        <option value="all">Alle Personen</option>
-                                        <option value="handlers">Hundeführer</option>
-                                        <option value="no-dog">Ohne Hund</option>
-                                    </select>
-                                </label>
-                                <label class="resource-monitor-filter-checkbox">
-                                    <input class="form-check-input"
-                                           type="checkbox"
-                                           @bind="_hideDogs" />
-                                    <span>Hunde ausblenden</span>
-                                </label>
-                                @if (GetActiveResourceFilterCount() > 0)
-                                {
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-secondary resource-monitor-filter-reset"
-                                            @onclick="ClearResourceFilters">
-                                        Filter zurücksetzen
-                                    </button>
-                                }
-                            </div>
-                        }
-                        @switch (panel.PanelId)
-                        {
-                                case KnownPanels.EinsatzInfo:
-                                    <MonitorEinsatzInfoPanel Einsatz="EinsatzService.CurrentEinsatz"
-                                                             PoliceContacts="GetPoliceContactSummaries()"
-                                                             BosContactSummary="@FormatBosContactSummary(GetBosContactDetails())"
-                                                             TeamCount="EinsatzService.Teams.Count"
-                                                             DetailsExpanded="_einsatzInfoDetailsExpanded" />
-                                    break;
-
-                                case KnownPanels.Teams:
-                                    <MonitorTeamsPanel HasTeams="@(EinsatzService.Teams.Count > 0)"
-                                                       Items="GetMonitorTeamCardItems()"
-                                                       Resources="EinsatzService.GetEinsatzResources()"
-                                                       DroneList="_droneList"
-                                                       StatusMessage="@_teamStatusMessage"
-                                                       StatusIsError="_teamStatusIsError"
-                                                       OnClearStatus="ClearTeamStatusMessage"
-                                                       OnStart="StartTeamAsync"
-                                                       OnPause="PauseTeamAsync"
-                                                       OnStop="StopTeamAsync"
-                                                       OnReset="RequestResetTeamAsync"
-                                                       OnEdit="EditTeam"
-                                                       OnToggleExpand="ToggleTeamExpand" />
-                                    break;
-
-                                case KnownPanels.Ressourcen:
-                                    var resourceGroups = GetFilteredMonitorResourceGroups();
-                                    RenderFragment<ResourceRosterItem> renderMonitorResourceEntry = item => @<text>
-                                        @{
-                                            var itemNote = item.GetMonitorNote();
-                                        }
-                                        <div class="resource-monitor-row">
-                                            <div class="resource-monitor-identity">
-                                                <i class="@GetResourceIconClass(item)"
-                                                   title="@item.TypeLabel"
-                                                   aria-hidden="true"></i>
-                                                <strong>@item.Name</strong>
-                                            </div>
-                                            <select class="resource-monitor-status-chip @ResourceStatusPresentation.CssClass(item.Status)"
-                                                    aria-label="@($"Status für {item.TypeLabel} {item.Name} ändern")"
-                                                    value="@item.Status"
-                                                    disabled="@_isUpdatingResourceStatus"
-                                                    @onchange="args => OnResourceStatusSelectedAsync(item, args.Value?.ToString())">
-                                                @foreach (var status in ResourceStatusPresentation.Options(item.EntityType))
-                                                {
-                                                    <option value="@status">@ResourceStatusPresentation.Label(status)</option>
-                                                }
-                                            </select>
-                                        </div>
-                                        @if (!string.IsNullOrWhiteSpace(itemNote))
-                                        {
-                                            <small class="resource-monitor-note">@itemNote</small>
-                                        }
-                                        @if (_pendingSpecialResourceKey == item.UiKey)
-                                        {
-                                            <div class="resource-monitor-special-editor">
-                                                <label>
-                                                    <span>Auftrag / Zweck (Pflichtfeld)</span>
-                                                    <input class="form-control form-control-sm"
-                                                           value="@_pendingSpecialResourceNote"
-                                                           @oninput="args => SetPendingSpecialResourceNote(args.Value?.ToString())" />
-                                                </label>
-                                                <div class="resource-monitor-special-actions">
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-primary"
-                                                            disabled="@(_isUpdatingResourceStatus || string.IsNullOrWhiteSpace(_pendingSpecialResourceNote))"
-                                                            @onclick="() => ConfirmSpecialResourceAssignmentAsync(item)">
-                                                        Bestätigen
-                                                    </button>
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-outline-secondary"
-                                                            disabled="@_isUpdatingResourceStatus"
-                                                            @onclick="CancelSpecialResourceAssignment">
-                                                        Abbrechen
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        }
-                                    </text>;
-                                    @if (resourceGroups.Count == 0)
-                                    {
-                                        <div class="resource-monitor-empty">
-                                            @if (GetActiveResourceFilterCount() > 0)
-                                            {
-                                                <span>Keine Ressourcen entsprechen den Filtern.</span>
-                                                <button type="button"
-                                                        class="btn btn-sm btn-link p-0"
-                                                        @onclick="ClearResourceFilters">
-                                                    Filter zurücksetzen
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <span>Noch keine Ressourcen eingecheckt.</span>
-                                                <a href="/ressourcenverwaltung">Zum Check-in</a>
-                                            }
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        @if (!string.IsNullOrWhiteSpace(_resourceStatusError))
-                                        {
-                                            <div class="resource-monitor-error" role="alert">@_resourceStatusError</div>
-                                        }
-                                        <ul class="resource-monitor-list" aria-label="Eingecheckte Ressourcen">
-                                            @foreach (var group in resourceGroups)
-                                            {
-                                                <li class="resource-monitor-item" @key="group.Primary.UiKey">
-                                                    @if (group.ShowPrimaryStatus)
-                                                    {
-                                                        @renderMonitorResourceEntry(group.Primary)
-                                                    }
-                                                    else
-                                                    {
-                                                        <div class="resource-monitor-context">
-                                                            <i class="bi bi-person" aria-hidden="true"></i>
-                                                            <strong>@group.Primary.Name</strong>
-                                                            <small>Hundeführer · nur als Zuordnung</small>
-                                                        </div>
-                                                    }
-                                                    @if (group.Dogs.Count > 0)
-                                                    {
-                                                        <ul class="resource-monitor-sublist" aria-label="@($"Passende Hunde von {group.Primary.Name}")">
-                                                            @foreach (var dogItem in group.Dogs)
-                                                            {
-                                                                <li class="resource-monitor-subitem" @key="dogItem.UiKey">
-                                                                    @renderMonitorResourceEntry(dogItem)
-                                                                </li>
-                                                            }
-                                                        </ul>
-                                                    }
-                                                </li>
-                                            }
-                                        </ul>
-                                    }
-                                    break;
-
-                                case KnownPanels.Notizen:
-                                    <MonitorNotesPanel Teams="EinsatzService.Teams"
-                                                       Notes="EinsatzService.GlobalNotes"
-                                                       Mentions="GetNoteMentions()"
-                                                       QuickNoteTemplates="_quickNoteTemplates"
-                                                       OnAddNote="AddGlobalNoteAsync"
-                                                       OnAddQuickNote="AddQuickNoteAsync"
-                                                       OnAddReply="AddReplyAsync" />
-                                    break;
-
-                                case KnownPanels.Wetter:
-                                    <MonitorWeatherPanel Weather="_monitorWeather"
-                                                         ForecastItems="forecastItems"
-                                                         TemperatureTrend="temperatureTrend"
-                                                         WindTrend="windTrend"
-                                                         RainTrend="rainTrend"
-                                                         DogHeatWarning="dogHeatWarning"
-                                                         DetailsExpanded="_wetterDetailsExpanded"
-                                                         IsLoading="_monitorWeatherLoading"
-                                                         UsingFallback="_monitorWeatherUsingFallback"
-                                                         LoadedAtLocal="_monitorWeatherLoadedAtLocal"
-                                                         Error="@_monitorWeatherError" />
-                                    break;
-
-                                case KnownPanels.Suchgebiete:
-                                    <MonitorSearchAreasPanel Items="GetMonitorSearchAreaItems()"
-                                                             ShowGebaeudeKarte="EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte()"
-                                                             GebaeudeEtagen="EinsatzService.CurrentEinsatz.GebaeudeEtagen"
-                                                             GebaeudeMarker="EinsatzService.CurrentEinsatz.GebaeudeMarker" />
-                                    break;
-
-                                case KnownPanels.Vermissten:
-                                    <MonitorVermisstenPanel Vermisste="EinsatzService.CurrentEinsatz.Vermisste"
-                                                           AllowMultiple="EinsatzService.CurrentEinsatz.Szenario.AllowsMultipleVermisste()"
-                                                           @bind-SelectedId="_vermisstenPanelSelectedId"
-                                                           DetailsExpanded="_vermisstenDetailsExpanded"
-                                                           OnAdd="OpenVermisstenModalNew" />
-                                    break;
-                        }
-                    </div>
-                </section>
-            </div>
-        }
-    </main>
-    }
-</div>
+    </div>
+}
 
     <MonitorCollarSelectDialog IsOpen="_showCollarSelectModal"
                                TeamName='@(EinsatzService.Teams.FirstOrDefault(team => team.TeamId == _collarSelectTeamId)?.TeamName ?? "?")'

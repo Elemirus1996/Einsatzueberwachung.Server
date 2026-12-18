@@ -1,0 +1,36 @@
+<div class="@($"app-popover {Class}".Trim())">
+    <div class="app-popover-anchor" style="@AnchorStyle">
+        @Trigger
+    </div>
+    @if (IsOpen)
+    {
+        <div class="@($"app-popover-content {ContentClass}".Trim())"
+             style="@ContentStyle"
+             role="@Role"
+             aria-label="@AriaLabel">
+            @ChildContent
+        </div>
+        <button type="button"
+                class="app-popover-backdrop"
+                aria-label="@CloseLabel"
+                @onclick="OnClose">
+        </button>
+    }
+</div>
+
+@code {
+    private readonly string _anchorName = $"--app-popover-{Guid.NewGuid():N}";
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? Trigger { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Class { get; set; } = string.Empty;
+    [Parameter] public string ContentClass { get; set; } = string.Empty;
+    [Parameter] public string Role { get; set; } = "group";
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public string CloseLabel { get; set; } = "Menü schließen";
+
+    private string AnchorStyle => $"anchor-name: {_anchorName};";
+    private string ContentStyle => $"position-anchor: {_anchorName};";
+}

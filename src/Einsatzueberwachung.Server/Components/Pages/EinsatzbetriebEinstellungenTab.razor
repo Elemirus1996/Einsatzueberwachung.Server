@@ -1,0 +1,410 @@
+@using Einsatzueberwachung.Domain.Models
+@using Einsatzueberwachung.Domain.Services
+@using Einsatzueberwachung.Server.Services
+
+<h2 class="cfg-pane-title"><i class="bi bi-clipboard-data me-2"></i>Einsatzbetrieb</h2>
+<p class="cfg-pane-subtitle">Operative Defaults: Timer, Pausen, Karte, Akustik, Notizvorlagen.</p>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-alarm me-1"></i>Default-Warnungen</h3>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label">1. Warnung (Min)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.DefaultFirstWarningMinutes" />
+            <span class="cfg-help">Standard 45</span>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">2. Warnung (Min)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.DefaultSecondWarningMinutes" />
+            <span class="cfg-help">Standard 60</span>
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-person-lines-fill me-1"></i>Ressourcenverwaltung</h3>
+    <div class="cfg-field">
+        <label class="d-flex align-items-center gap-2">
+            <InputCheckbox @bind-Value="AppSettings.RessourcenverwaltungAktiv" />
+            Ressourcenverwaltung verwenden (Check-in von Personen und Hunden, Startsperre für nicht verfügbare Kräfte, Übernahme aus DIVERA)
+        </label>
+        <span class="cfg-help">Standard aus. Beim Ausschalten werden die Check-ins des laufenden Einsatzes verworfen.</span>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-hourglass-split me-1"></i>Hundepausen</h3>
+    <div class="cfg-grid cfg-grid-3">
+        <div class="cfg-field">
+            <label class="cfg-label">Schwelle (Min)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.PauseThresholdMinutes" />
+            <span class="cfg-help">Std. 20</span>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Kurze Pause (Min)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.PauseMinutesShortRun" />
+            <span class="cfg-help">Std. 60</span>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Lange Pause (Min)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.PauseMinutesLongRun" />
+            <span class="cfg-help">Std. 180</span>
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-broadcast me-1"></i>GPS-Halsband</h3>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Kein-Signal-Timeout</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.CollarNoSignalTimeoutSeconds">
+                <option value="30">30 Sekunden</option>
+                <option value="45">45 Sekunden</option>
+                <option value="60">60 Sekunden</option>
+                <option value="90">90 Sekunden</option>
+            </InputSelect>
+            <span class="cfg-help">Gilt bei aktiven Suchen mit zugewiesenem Halsband.</span>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Team-Handy: Funkstille-Warnung</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.PhoneNoSignalTimeoutSeconds">
+                <option value="120">nach 2 Minuten</option>
+                <option value="180">nach 3 Minuten</option>
+                <option value="300">nach 5 Minuten</option>
+                <option value="600">nach 10 Minuten</option>
+            </InputSelect>
+            <span class="cfg-help">Traccar/Team-Seite: nur Teams, deren Handy im Einsatz schon gesendet hat.</span>
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-battery-half me-1"></i>Traccar auf den Team-Handys</h3>
+    <p class="cfg-help mb-2">
+        Gilt für den Link „Mit diesem Einsatz verbinden“ auf der Team-Seite. Traccar übernimmt die Werte bei jedem
+        Antippen neu; danach kann der Server die App nicht mehr umstellen. Sparsame Werte sorgen dafür, dass ein
+        nach dem Einsatz vergessenes Traccar kaum Akku kostet.
+    </p>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Genauigkeit</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.TraccarGenauigkeit">
+                <option value="highest">Höchste (höchster Akkuverbrauch)</option>
+                <option value="high">Hoch (empfohlen)</option>
+                <option value="medium">Mittel</option>
+            </InputSelect>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Position senden alle</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.TraccarIntervallSekunden">
+                <option value="10">10 Sekunden</option>
+                <option value="20">20 Sekunden (empfohlen)</option>
+                <option value="30">30 Sekunden</option>
+                <option value="60">60 Sekunden</option>
+            </InputSelect>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Mindestabstand</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.TraccarMindestabstandMeter">
+                <option value="5">5 m</option>
+                <option value="10">10 m (empfohlen)</option>
+                <option value="25">25 m</option>
+            </InputSelect>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Akku sparen</label>
+            <label class="d-flex align-items-center gap-2">
+                <InputCheckbox @bind-Value="AppSettings.TraccarStillstandErkennen" />
+                Ortung drosseln, wenn das Handy stillliegt (empfohlen)
+            </label>
+            <label class="d-flex align-items-center gap-2">
+                <InputCheckbox @bind-Value="AppSettings.TraccarWachhalten" />
+                Handy wachhalten (nur bei Aussetzern auf älteren Android-Geräten, kostet viel Akku)
+            </label>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Tracking-App</label>
+            <label class="d-flex align-items-center gap-2">
+                <InputCheckbox @bind-Value="AppSettings.AppTeamsSteuernSuche" />
+                Teams dürfen die Suche selbst steuern (Start, Pause, Weiter, Beenden)
+            </label>
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-pin-map-fill me-1"></i>Karten-Marker</h3>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Symbol: GPS-Halsband (Hund)</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.CollarMarkerIcon">
+                <option value="paw">Pfote (Standard)</option>
+                <option value="dog">Hund-Kopf</option>
+                <option value="bone">Knochen</option>
+                <option value="dot">Farbiger Punkt</option>
+                <option value="crosshairs">Fadenkreuz (präzise Position)</option>
+                <option value="location-arrow">Richtungspfeil (Bewegungsposition)</option>
+            </InputSelect>
+            <span class="cfg-help">Symbol für die aktuelle Position eines GPS-Halsbands auf der Karte.</span>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Symbol: Handy-GPS (Mensch)</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.HumanMarkerIcon">
+                <option value="person_walking">Person laufend (Standard)</option>
+                <option value="person">Person (stehend)</option>
+                <option value="phone">Handy</option>
+                <option value="radio">Funk</option>
+                <option value="dot">Farbiger Punkt</option>
+            </InputSelect>
+            <span class="cfg-help">Symbol für die aktuelle Handy-GPS-Position eines Teams auf der Karte.</span>
+        </div>
+    </div>
+    <div class="cfg-grid cfg-grid-2 mt-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Farbe: Hundepfad</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.CollarTrackColorMode">
+                <option value="area">Suchgebiet-Farbe</option>
+                <option value="black">Schwarz</option>
+                <option value="area-dots">Schwarz mit Suchgebiets-Punkten</option>
+                <option value="contrast">Kontrastfarbe</option>
+                <option value="area-cased">Suchgebietsfarbe mit schwarzem Rand</option>
+                <option value="black-cased">Schwarz mit weißem Rand</option>
+            </InputSelect>
+            <span class="cfg-help">Farbe des GPS-Pfads des Hundes auf Live-Karten.</span>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Farbe: Live-Icon Hund</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.CollarMarkerColorMode">
+                <option value="area-black-outline">Suchgebiet-Farbe mit schwarzem Rand</option>
+                <option value="area-white-outline">Suchgebiet-Farbe mit weißem Rand</option>
+                <option value="black-white-outline">Schwarz mit weißem Rand</option>
+                <option value="area">Suchgebiet-Farbe</option>
+                <option value="black">Schwarz</option>
+                <option value="contrast">Kontrastfarbe</option>
+            </InputSelect>
+            <span class="cfg-help">Farbe des GPS-Halsband-Symbols auf Live-Karten.</span>
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-map me-1"></i>Karten-Standard</h3>
+    <div class="cfg-grid cfg-grid-3">
+        <div class="cfg-field">
+            <label class="cfg-label">Breitengrad (Lat)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.MapDefaultLat" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Längengrad (Lng)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.MapDefaultLng" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Zoom (5–18)</label>
+            <InputNumber class="cfg-input" @bind-Value="AppSettings.MapDefaultZoom" />
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-globe-europe-africa me-1"></i>Satellitenbilder (Esri)</h3>
+    <p class="cfg-help">
+        Die amtlichen Luftbilder der Länder (Ebene „Luftbild (Länder)“) gibt es ohne Anmeldung.
+        Zusätzlich könnt ihr die weltweiten Satellitenbilder von Esri nutzen, zum Beispiel jenseits der Bundesgrenze.
+        Dafür braucht eure Staffel einen <strong>eigenen, kostenlosen Schlüssel</strong> von Esri. Ohne Schlüssel gibt es die Ebene „Satellit (Esri)“ nicht.
+    </p>
+    <details class="cfg-help mb-2">
+        <summary><strong>So bekommt ihr den Schlüssel</strong></summary>
+        <ol class="mt-2 mb-1">
+            <li>Auf <a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">location.arcgis.com/sign-up</a> ein kostenloses Konto für die <strong>ArcGIS Location Platform</strong> anlegen (am besten mit einer Staffel-Mailadresse, nicht privat).</li>
+            <li>Angemeldet auf <a href="https://developers.arcgis.com" target="_blank" rel="noopener">developers.arcgis.com</a> unter <strong>Developer credentials</strong> → <strong>New developer credential</strong> → <strong>API key credentials</strong> wählen.</li>
+            <li>Bei den Berechtigungen (<em>Privileges</em>) unter <strong>Location services</strong> den Punkt <strong>Basemaps</strong> anhaken. Ein Ablaufdatum setzen (Esri erlaubt höchstens ein Jahr). Bei „Referrers“ nichts eintragen – der Server lädt die Karten für den Bericht selbst.</li>
+            <li>Den angezeigten <strong>API key</strong> kopieren (er wird nur einmal angezeigt), hier eintragen, „Prüfen“ drücken und speichern.</li>
+            <li>Das Ablaufdatum im Kalender notieren und vorher auf derselben Seite einen neuen Schlüssel erzeugen.</li>
+        </ol>
+        <p class="mb-1">Esri berechnet die Kacheln über euer Konto: Laut Preisliste sind <strong>2 Millionen Kacheln im Monat frei</strong>, das reicht für den Staffelbetrieb. Ob Esri eine Zahlungsart verlangt, seht ihr beim Anlegen des Kontos.
+            Die Bezeichnungen auf den Esri-Seiten können sich ändern.</p>
+    </details>
+    <div class="cfg-field">
+        <label class="cfg-label" for="esri-schluessel">Esri API-Schlüssel</label>
+        <div class="cfg-input-with-action">
+            <input id="esri-schluessel" type="@(EsriKeyVisible ? "text" : "password")" class="cfg-input" autocomplete="off"
+                   placeholder="leer = keine Esri-Ebene" @bind="AppSettings.EsriApiKey" />
+            <button type="button" class="cfg-icon-btn" @onclick="ToggleEsriKeyVisibilityAsync" title="Zeigen/Verbergen">
+                <i class="bi @(EsriKeyVisible ? "bi-eye-slash" : "bi-eye")"></i>
+            </button>
+            <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="OnValidateEsri" disabled="@EsriValidationRunning">
+                <i class="bi bi-check2-circle"></i> Prüfen
+            </button>
+        </div>
+        @if (!string.IsNullOrEmpty(EsriValidationStatus))
+        {
+            <span class="cfg-help">@EsriValidationStatus</span>
+        }
+        <span class="cfg-help">Der Schlüssel ist für alle sichtbar, die die Karte im Browser öffnen dürfen. Er gehört eurer Staffel, nicht den Entwicklern.</span>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-volume-up me-1"></i>Akustik</h3>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Akustische Warnungen</label>
+            <label class="cfg-toggle">
+                <InputCheckbox @bind-Value="BrowserPreferences.SoundAlertsEnabled" />
+                <span>aktiviert</span>
+            </label>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Lautstärke @BrowserPreferences.SoundVolume %</label>
+            <input class="cfg-range" type="range" min="0" max="100" @bind="BrowserPreferences.SoundVolume" />
+        </div>
+    </div>
+    <div class="cfg-grid cfg-grid-2 mt-2">
+        <div class="cfg-field">
+            <label class="cfg-label">1. Warnung — Sound</label>
+            <InputSelect class="cfg-input" @bind-Value="BrowserPreferences.FirstWarningSound">
+                <option value="beep">Signalton</option>
+                <option value="bell">Glocke</option>
+                <option value="alarm">Alarm</option>
+                <option value="double">Doppelton</option>
+                <option value="chime">Chime</option>
+                <option value="pulse">Puls</option>
+                <option value="siren">Sirene</option>
+                <option value="triple">Dreifachton</option>
+                <option value="klaxon">Klaxon</option>
+                <option value="rising">Ansteigend</option>
+                <option value="file_funk">Funk-Ping (Datei)</option>
+                <option value="file_glocke">Glocke (Datei)</option>
+                <option value="file_kritisch">Kritischer Alarm (Datei)</option>
+            </InputSelect>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Frequenz (Hz)</label>
+            <InputNumber class="cfg-input" @bind-Value="BrowserPreferences.FirstWarningFrequency" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">2. (kritische) Warnung — Sound</label>
+            <InputSelect class="cfg-input" @bind-Value="BrowserPreferences.SecondWarningSound">
+                <option value="beep">Signalton</option>
+                <option value="bell">Glocke</option>
+                <option value="alarm">Alarm</option>
+                <option value="double">Doppelton</option>
+                <option value="chime">Chime</option>
+                <option value="pulse">Puls</option>
+                <option value="siren">Sirene</option>
+                <option value="triple">Dreifachton</option>
+                <option value="klaxon">Klaxon</option>
+                <option value="rising">Ansteigend</option>
+                <option value="file_funk">Funk-Ping (Datei)</option>
+                <option value="file_glocke">Glocke (Datei)</option>
+                <option value="file_kritisch">Kritischer Alarm (Datei)</option>
+            </InputSelect>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Frequenz (Hz)</label>
+            <InputNumber class="cfg-input" @bind-Value="BrowserPreferences.SecondWarningFrequency" />
+        </div>
+    </div>
+    <div class="cfg-grid cfg-grid-2 mt-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Kritische Warnung wiederholen</label>
+            <label class="cfg-toggle">
+                <InputCheckbox @bind-Value="BrowserPreferences.RepeatSecondWarning" />
+                <span>aktiviert</span>
+            </label>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Wiederholungs-Intervall (Sek)</label>
+            <InputNumber class="cfg-input" @bind-Value="BrowserPreferences.RepeatWarningIntervalSeconds" />
+        </div>
+    </div>
+    <div class="cfg-actions mt-2">
+        <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="OnTestFirstWarning">
+            <i class="bi bi-play"></i> 1. Warnung testen
+        </button>
+        <button type="button" class="cfg-btn cfg-btn-ghost-danger" @onclick="OnTestCriticalWarning">
+            <i class="bi bi-exclamation-triangle"></i> Kritisch testen
+        </button>
+        <button type="button" class="cfg-btn cfg-btn-ghost" @onclick="OnStopWarningTest">
+            <i class="bi bi-stop"></i> Stoppen
+        </button>
+        @if (!string.IsNullOrWhiteSpace(AudioTestStatus))
+        {
+            <span class="cfg-inline-status @(AudioTestIsError ? "is-error" : "is-ok")">@AudioTestStatus</span>
+        }
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-signpost-split me-1"></i>Abbruchgründe für Trails</h3>
+    <p class="text-muted small mb-2">Auswahl beim Einsatzende für jeden Trail (Mantrailer), steht im Einsatzbericht. Eine Zeile je Grund.
+        Leer = Vorgabe. Ein schon gespeicherter Grund bleibt im Einsatz erhalten, auch wenn er hier entfernt wird.</p>
+    <textarea id="cfg-abbruchgruende" class="cfg-input" rows="6" aria-label="Abbruchgründe, eine Zeile je Grund"
+              placeholder="@string.Join("\n", AbschlussAngaben.StandardAbbruchgruende)" @bind="AbbruchgruendeText"></textarea>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-journal-text me-1"></i>Schnell-Notizen (Vorlagen)</h3>
+    <div class="cfg-quicknotes">
+        @for (int i = 0; i < QuickNoteList.Count; i++)
+        {
+            var idx = i;
+            <div class="cfg-quicknote-row">
+                <input class="cfg-input" value="@QuickNoteList[idx]"
+                       @onchange="e => QuickNoteList[idx] = e.Value?.ToString() ?? string.Empty" />
+                <button type="button" class="cfg-icon-btn" @onclick="() => QuickNoteList.RemoveAt(idx)" title="Entfernen">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        }
+        <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-add"
+                @onclick="() => QuickNoteList.Add(string.Empty)">
+            <i class="bi bi-plus-lg"></i> Vorlage hinzufügen
+        </button>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-clock-history me-1"></i>Zeitzone</h3>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Server-Zeitzone</label>
+            <InputSelect class="cfg-input" @bind-Value="AppSettings.TimeZoneId">
+                <option value="Europe/Berlin">Europa/Berlin (Deutschland, Österreich)</option>
+                <option value="Europe/Vienna">Europa/Wien</option>
+                <option value="Europe/Zurich">Europa/Zürich</option>
+                <option value="Europe/Paris">Europa/Paris</option>
+                <option value="Europe/London">Europa/London</option>
+                <option value="Europe/Amsterdam">Europa/Amsterdam</option>
+                <option value="Europe/Brussels">Europa/Brüssel</option>
+                <option value="Europe/Warsaw">Europa/Warschau</option>
+                <option value="Europe/Prague">Europa/Prag</option>
+                <option value="Europe/Budapest">Europa/Budapest</option>
+                <option value="UTC">UTC</option>
+            </InputSelect>
+            <span class="cfg-help">Aktuelle Server-Zeit: <strong>@CurrentServerTime</strong></span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AppSettings AppSettings { get; set; } = default!;
+    [Parameter, EditorRequired] public BrowserPreferences BrowserPreferences { get; set; } = default!;
+    [Parameter, EditorRequired] public List<string> QuickNoteList { get; set; } = default!;
+    [Parameter, EditorRequired] public string AbbruchgruendeText { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> AbbruchgruendeTextChanged { get; set; }
+    [Parameter] public string CurrentServerTime { get; set; } = string.Empty;
+    [Parameter] public string AudioTestStatus { get; set; } = string.Empty;
+    [Parameter] public bool AudioTestIsError { get; set; }
+    [Parameter] public bool EsriKeyVisible { get; set; }
+    [Parameter] public EventCallback<bool> EsriKeyVisibleChanged { get; set; }
+    [Parameter] public bool EsriValidationRunning { get; set; }
+    [Parameter] public string EsriValidationStatus { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnValidateEsri { get; set; }
+    [Parameter] public EventCallback OnTestFirstWarning { get; set; }
+    [Parameter] public EventCallback OnTestCriticalWarning { get; set; }
+    [Parameter] public EventCallback OnStopWarningTest { get; set; }
+
+    private Task ToggleEsriKeyVisibilityAsync() => EsriKeyVisibleChanged.InvokeAsync(!EsriKeyVisible);
+}

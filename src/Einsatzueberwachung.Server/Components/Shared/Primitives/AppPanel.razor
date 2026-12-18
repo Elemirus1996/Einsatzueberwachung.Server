@@ -1,0 +1,47 @@
+<div @key="PanelId"
+     class="@($"dashboard-panel-wrapper {WrapperClass}".Trim())"
+     id="@WrapperId"
+     data-panel-id="@PanelId">
+    <section class="dashboard-panel monitor-surface" aria-labelledby="@($"panel-title-{PanelId}")">
+        <div class="@($"dashboard-panel-header {HeaderClass}".Trim())">
+            <h2 class="dashboard-panel-title" id="@($"panel-title-{PanelId}")">
+                @if (!string.IsNullOrWhiteSpace(TitleUrl))
+                {
+                    <a class="dashboard-panel-title-popout"
+                       href="@TitleUrl"
+                       target="@(OpenTitleInNewWindow ? "_blank" : null)"
+                       rel="@(OpenTitleInNewWindow ? "noopener noreferrer" : null)"
+                       aria-label="@TitleLinkAriaLabel"
+                       title="@TitleLinkTitle">
+                        <span>@Title</span>
+                        <i class="@($"bi {TitleLinkIcon}")" aria-hidden="true"></i>
+                    </a>
+                }
+                else
+                {
+                    @Title
+                }
+            </h2>
+            @HeaderActions
+        </div>
+
+        <div class="dashboard-panel-body">
+            @ChildContent
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter] public string PanelId { get; set; } = string.Empty;
+    [Parameter] public string WrapperId { get; set; } = string.Empty;
+    [Parameter] public string WrapperClass { get; set; } = string.Empty;
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? TitleUrl { get; set; }
+    [Parameter] public string? TitleLinkAriaLabel { get; set; }
+    [Parameter] public string? TitleLinkTitle { get; set; }
+    [Parameter] public string TitleLinkIcon { get; set; } = "bi-box-arrow-up-right";
+    [Parameter] public bool OpenTitleInNewWindow { get; set; }
+    [Parameter] public string HeaderClass { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

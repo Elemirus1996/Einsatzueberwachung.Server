@@ -1,0 +1,177 @@
+@using Einsatzueberwachung.Domain.Models
+@using Einsatzueberwachung.Domain.Services
+@using Einsatzueberwachung.Server.Services
+
+<h2 class="cfg-pane-title"><i class="bi bi-building me-2"></i>Staffel</h2>
+<p class="cfg-pane-subtitle">Stammdaten, Logos, Datenschutz und Packliste der Staffel.</p>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header">Kontaktdaten</h3>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label">Staffel-Name</label>
+            <InputText class="cfg-input" placeholder="z.B. RHS Speyer" @bind-Value="StaffelSettings.StaffelName" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Adresse</label>
+            <InputText class="cfg-input" placeholder="Straße, PLZ Ort" @bind-Value="StaffelSettings.StaffelAdresse" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">Telefon</label>
+            <InputText class="cfg-input" placeholder="+49 …" @bind-Value="StaffelSettings.StaffelTelefon" />
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label">E-Mail</label>
+            <InputText class="cfg-input" placeholder="kontakt@staffel.de" @bind-Value="StaffelSettings.StaffelEmail" />
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header">Logos</h3>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-logo-card">
+            <div class="cfg-logo-meta">
+                <span class="cfg-label">Staffel-Logo</span>
+                <span class="cfg-help">PDF, Anzeige im Header und Startseite der App (EinsatzSpur)</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(StaffelSettings.StaffelLogoPfad))
+            {
+                <code class="cfg-logo-path">@StaffelSettings.StaffelLogoPfad</code>
+            }
+            <div class="cfg-logo-actions">
+                <InputFile OnChange="OnStaffelLogoUpload" accept=".png,.jpg,.jpeg,.webp,.svg,image/*" />
+                @if (!string.IsNullOrWhiteSpace(StaffelSettings.StaffelLogoPfad))
+                {
+                    <button class="cfg-btn cfg-btn-ghost-danger" @onclick="OnStaffelLogoRemove" type="button">
+                        <i class="bi bi-trash"></i> Entfernen
+                    </button>
+                }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(StaffelLogoStatus))
+            {
+                <div class="cfg-inline-status @(StaffelLogoStatusIsError ? "is-error" : "is-ok")">@StaffelLogoStatus</div>
+            }
+        </div>
+
+        <div class="cfg-logo-card">
+            <div class="cfg-logo-meta">
+                <span class="cfg-label">PDF-Logo</span>
+                <span class="cfg-help">überschreibt Staffel-Logo im Bericht</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(StaffelSettings.PdfLogoPfad))
+            {
+                <code class="cfg-logo-path">@StaffelSettings.PdfLogoPfad</code>
+            }
+            <div class="cfg-logo-actions">
+                <InputFile OnChange="OnPdfLogoUpload" accept=".png,.jpg,.jpeg,.webp,image/*" />
+                @if (!string.IsNullOrWhiteSpace(StaffelSettings.PdfLogoPfad))
+                {
+                    <button class="cfg-btn cfg-btn-ghost-danger" @onclick="OnPdfLogoRemove" type="button">
+                        <i class="bi bi-trash"></i> Entfernen
+                    </button>
+                }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(PdfLogoStatus))
+            {
+                <div class="cfg-inline-status @(PdfLogoStatusIsError ? "is-error" : "is-ok")">@PdfLogoStatus</div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-file-earmark-lock me-1"></i>Datenschutzerklärung für die App</h3>
+    <div class="cfg-field">
+        <label class="cfg-label" for="cfg-ds-titel">Titel und Text</label>
+        <p class="text-muted small mb-2">Die App zeigt sie vor der ersten Anmeldung an diesem Server und lässt die Kenntnisnahme
+            bestätigen. Nach jeder Änderung fragt die App erneut. Leer = keine Erklärung hinterlegt.</p>
+        <input id="cfg-ds-titel" class="cfg-input mb-2" maxlength="@AppDatenschutz.MaxTitelLaenge"
+               placeholder="Titel, z. B. Datenschutzerklärung RHS Musterstadt" @bind="AppSettings.AppDatenschutzTitel" />
+        <textarea class="cfg-input" rows="12" maxlength="@AppDatenschutz.MaxTextLaenge" aria-label="Text der Datenschutzerklärung (Markdown)"
+                  placeholder="Text (einfaches Markdown: ## Überschrift, - Liste, **fett**)" @bind="AppSettings.AppDatenschutzText"></textarea>
+        @if (string.IsNullOrWhiteSpace(AppSettings.AppDatenschutzText))
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-2" @onclick="OnPrivacyTemplateInsert">Vorlage einfügen</button>
+        }
+        else if (AppSettings.AppDatenschutzStandUtc is { } stand)
+        {
+            <p class="text-muted small mt-2 mb-0">Gespeicherte Fassung vom @Ortszeit.AusUtc(stand).ToString("dd.MM.yyyy HH:mm") Uhr.
+                Platzhalter in [eckigen Klammern] vor dem Einsatz ausfüllen.</p>
+        }
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-backpack me-1"></i>Packliste für die App</h3>
+    <div class="cfg-field">
+        <label class="cfg-label" for="cfg-packliste">Punkte</label>
+        <p class="text-muted small mb-2">Was jedes Mitglied für einen Einsatz dabeihaben sollte. Die App zeigt die Liste, erinnert
+            regelmäßig daran und lässt sie abhaken. Abgehakt wird nur auf dem Handy, der Server erfährt davon nichts.
+            Eine Zeile je Punkt; eine Zeile mit Doppelpunkt am Ende beginnt eine Gruppe. Leer = keine Packliste.</p>
+        <textarea id="cfg-packliste" class="cfg-input" rows="10" maxlength="@AppPackliste.MaxEingabeLaenge"
+                  placeholder="@PacklisteBeispiel" @bind="AppSettings.AppPacklisteText"></textarea>
+        @{ var packlisteAnzahl = AppPackliste.Punkte(AppSettings.AppPacklisteText).Count; }
+        @if (packlisteAnzahl > 0)
+        {
+            <p class="text-muted small mt-2 mb-0">@packlisteAnzahl @(packlisteAnzahl == 1 ? "Punkt" : "Punkte")@(AppSettings.AppPacklisteStandUtc is { } packStand ? $", gespeicherte Fassung vom {Ortszeit.AusUtc(packStand):dd.MM.yyyy HH:mm} Uhr" : "").</p>
+        }
+    </div>
+</div>
+
+<div class="cfg-section">
+    <h3 class="cfg-sub-header"><i class="bi bi-shield-lock me-1"></i>Löschfristen (Datenschutz)</h3>
+    @if (AppSettings.LoeschfristLaufwegeTage is null && AppSettings.LoeschfristNotizenTage is null && AppSettings.LoeschfristVermissteTage is null)
+    {
+        <p class="alert alert-warning py-2 mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i>Noch keine Löschfristen festgelegt: Der Server löscht
+            archivierte Einsätze nie automatisch. Bitte legt als Staffel fest, wie lange ihr die Daten aufbewahrt.</p>
+    }
+    <p class="text-muted small mb-2">Tage ab Ende des Einsatzes; leer = nicht automatisch löschen. Der Server prüft einmal täglich und löscht
+        dann nur die gewählte Datenart aus dem Archiv, dazu den gespeicherten PDF-Bericht (im Archiv neu erzeugbar). Laufende Einsätze
+        werden nie gelöscht. In der Datenschutzerklärung für die App setzen <code>{frist.laufwege}</code>, <code>{frist.notizen}</code>,
+        <code>{frist.vermisste}</code> und <code>{frist.uebungen}</code> die Fristen automatisch ein.</p>
+    <div class="cfg-grid cfg-grid-2">
+        <div class="cfg-field">
+            <label class="cfg-label" for="cfg-lf-Laufwege">Laufwege (Handy und Halsband)</label>
+            <InputNumber id="cfg-lf-Laufwege" class="cfg-input" min="1" max="@Loeschfristen.MaxTage" placeholder="nicht automatisch löschen"
+                         @bind-Value="AppSettings.LoeschfristLaufwegeTage" />
+            <small class="text-muted">Tracks und abgeschlossene Suchen im Archiv</small>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label" for="cfg-lf-Notizen">Notizen, Statusmeldungen, Funk</label>
+            <InputNumber id="cfg-lf-Notizen" class="cfg-input" min="1" max="@Loeschfristen.MaxTage" placeholder="nicht automatisch löschen"
+                         @bind-Value="AppSettings.LoeschfristNotizenTage" />
+            <small class="text-muted">im Archiv, dazu alte Einträge der Funk-Datenbank</small>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label" for="cfg-lf-Vermisste">Angaben zur vermissten Person</label>
+            <InputNumber id="cfg-lf-Vermisste" class="cfg-input" min="1" max="@Loeschfristen.MaxTage" placeholder="nicht automatisch löschen"
+                         @bind-Value="AppSettings.LoeschfristVermissteTage" />
+            <small class="text-muted">Vermisstenprofile im Archiv</small>
+        </div>
+        <div class="cfg-field">
+            <label class="cfg-label" for="cfg-lf-Uebungen">Übungen (alle Datenarten)</label>
+            <InputNumber id="cfg-lf-Uebungen" class="cfg-input" min="1" max="@Loeschfristen.MaxTage" placeholder="nicht automatisch löschen"
+                         @bind-Value="AppSettings.LoeschfristUebungenTage" />
+            <small class="text-muted">leer = wie bei Einsätzen</small>
+        </div>
+    </div>
+    <p class="text-muted small mt-2 mb-0">Die Protokolle des Webservers (nginx, mit IP-Adressen) liegen außerhalb der Anwendung und werden dort
+        eingestellt (z. B. logrotate).</p>
+</div>
+
+@code {
+    private const string PacklisteBeispiel = "Persönlich:\nStirnlampe mit Ersatzakku\nRegenjacke\nHund:\nWasser und Napf\nKenndecke";
+
+    [Parameter, EditorRequired] public StaffelSettings StaffelSettings { get; set; } = default!;
+    [Parameter, EditorRequired] public AppSettings AppSettings { get; set; } = default!;
+    [Parameter, EditorRequired] public string StaffelLogoStatus { get; set; } = string.Empty;
+    [Parameter] public bool StaffelLogoStatusIsError { get; set; }
+    [Parameter, EditorRequired] public string PdfLogoStatus { get; set; } = string.Empty;
+    [Parameter] public bool PdfLogoStatusIsError { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnStaffelLogoUpload { get; set; }
+    [Parameter] public EventCallback OnStaffelLogoRemove { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnPdfLogoUpload { get; set; }
+    [Parameter] public EventCallback OnPdfLogoRemove { get; set; }
+    [Parameter] public EventCallback OnPrivacyTemplateInsert { get; set; }
+}

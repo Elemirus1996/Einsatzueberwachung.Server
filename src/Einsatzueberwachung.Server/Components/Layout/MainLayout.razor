@@ -8,7 +8,7 @@
                  IsMobileOpen="_mobileNavOpen" OnToggleMobile="() => _mobileNavOpen = !_mobileNavOpen" />
     </div>
 
-    <main>
+    <main class="@(FullViewport ? "full-viewport-main" : string.Empty)">
         <div class="mission-topbar @(HasActiveEinsatz ? "mission-active" : "")">
             <div class="mission-status-strip" aria-live="polite">
                 @if (HasActiveEinsatz)
@@ -171,7 +171,7 @@
             </div>
         </div>
 
-        <article class="content app-content">
+        <article class="content app-content @(FullViewport ? "full-viewport-content" : string.Empty)">
             @Body
         </article>
     </main>

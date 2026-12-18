@@ -14,7 +14,10 @@ using Microsoft.JSInterop;
 namespace Einsatzueberwachung.Server.Components.Pages;
 
 public partial class EinsatzMonitor
-{    private void SelectTeamFilter(TeamStatusFilter filter)
+{
+    private void CloseTeamFilter() => _showTeamFilter = false;
+
+    private void SelectTeamFilter(TeamStatusFilter filter)
     {
         _teamStatusFilter = filter;
         _showTeamFilter = false;
