@@ -70,29 +70,23 @@ public partial class EinsatzMonitor
         _ => PanelLabel(panelId)
     };
 
-    private static int TabletPanelOrder(string panelId) => panelId switch
-    {
-        KnownPanels.Teams => 0,
-        KnownPanels.Notizen => 1,
-        KnownPanels.Suchgebiete => 2,
-        _ => 3
-    };
-
     private void SelectTabletPanel(string panelId)
     {
+        var layoutState = MonitorLayoutState.Create(
+            _currentLayout,
+            _appSettings.RessourcenverwaltungAktiv,
+            _tabletActivePanelId,
+            _mobileSummaryActive);
+
         if (panelId == MobileSummaryPanelId
-            && _currentLayout.Any(panel => panel.IsVisible && IsSummaryPanel(panel.PanelId)))
+            && layoutState.HasSummary)
         {
             _mobileSummaryActive = true;
             _summaryGridCollapsed = false;
             return;
         }
 
-        if (_currentLayout.Any(panel =>
-                panel.IsVisible
-                && !IsSummaryPanel(panel.PanelId)
-                && (panel.PanelId != KnownPanels.Ressourcen || _appSettings.RessourcenverwaltungAktiv)
-                && panel.PanelId == panelId))
+        if (layoutState.WorkPanels.Any(panel => panel.PanelId == panelId))
         {
             _tabletActivePanelId = panelId;
             _mobileSummaryActive = false;
@@ -100,9 +94,6 @@ public partial class EinsatzMonitor
     }
 
     private void ToggleSummaryGrid() => _summaryGridCollapsed = !_summaryGridCollapsed;
-
-    private static bool IsSummaryPanel(string panelId) =>
-        panelId is KnownPanels.EinsatzInfo or KnownPanels.Vermissten or KnownPanels.Wetter;
 
     private IReadOnlyList<MonitorCoordinationItem> GetCoordinationItems()
     {

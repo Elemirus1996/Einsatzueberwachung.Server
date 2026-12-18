@@ -76,41 +76,77 @@
    DASHBOARD-LAYOUT (EinsatzMonitor)
    ======================================== */
 
-/* Wenn Monitor-Page aktiv: kein Scroll/Padding in der übergeordneten Kette */
 main:has(.monitor-dashboard-wrapper) {
     overflow: hidden;
 }
+
 main:has(.monitor-dashboard-wrapper) .app-content {
-    padding: 0 !important;
-    overflow: hidden;
     display: flex;
-    flex-direction: column;
     flex: 1;
-    min-height: 0;
+    flex-direction: column;
     min-width: 0;
+    min-height: 0;
     max-width: none;
+    overflow: hidden;
+    padding: 0;
 }
 
 .monitor-dashboard-wrapper {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    flex: 1 1 auto;
+    height: 100%;
     min-height: 0;
     overflow: hidden;
 }
 
-/* CSS-Grid 12-spaltig */
-.monitor-dashboard-grid {
+.monitor-workspace {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: max-content minmax(0, 1fr);
-    grid-auto-flow: dense;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 1.25rem;
     padding: 0.75rem;
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
     background: var(--ui-surface-2);
+}
+
+.monitor-primary-slot,
+.monitor-tertiary-slot {
+    display: contents;
+}
+
+.monitor-workspace [data-panel-id="teams"] {
+    grid-area: teams;
+}
+
+.monitor-workspace [data-panel-id="notizen"] {
+    grid-area: notes;
+}
+
+.monitor-secondary-stack {
+    display: flex;
+    flex-direction: column;
+    grid-area: middle;
+    gap: 1.25rem;
+    min-width: 0;
+    min-height: 0;
+}
+
+.monitor-secondary-stack > [data-panel-id] {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.monitor-secondary-stack--split > [data-panel-id="suchgebiete"] {
+    flex: 0 1 50%;
+    max-height: 50%;
+}
+
+.monitor-secondary-stack--split > [data-panel-id="ressourcen"] {
+    flex: 1 1 0;
+    min-height: 12rem;
 }
 
 .monitor-surface,
@@ -123,9 +159,8 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 .monitor-summary-grid {
     display: flex;
     flex-direction: column;
+    flex: 0 0 auto;
     min-width: 0;
-    grid-column: 1 / -1;
-    grid-row: 1;
     background: var(--ui-surface);
 }
 
@@ -165,7 +200,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 }
 
 .monitor-summary-grid-tiles[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .monitor-summary-grid.is-collapsed {
@@ -273,55 +308,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 }
 
 .monitor-info-details[hidden] {
-    display: none !important;
-}
-
-/* Teams are the primary work surface; notes and search areas remain available beside them. */
-[data-panel-id="notizen"] { grid-column: 10 / span 3; grid-row: 2; }
-[data-panel-id="teams"] { grid-column: span 6; grid-row: 2; }
-[data-panel-id="suchgebiete"] { grid-column: span 3; grid-row: 2; }
-
-.monitor-dashboard-grid:not(:has([data-panel-id="suchgebiete"])) [data-panel-id="teams"] {
-    grid-column: span 9;
-}
-
-.monitor-dashboard-grid:not(:has([data-panel-id="teams"])) [data-panel-id="suchgebiete"] {
-    grid-column: span 9;
-}
-
-.monitor-dashboard-grid:not(:has([data-panel-id="notizen"])):has([data-panel-id="suchgebiete"]) [data-panel-id="teams"] {
-    grid-column: span 9;
-}
-
-.monitor-dashboard-grid:not(:has([data-panel-id="notizen"])) [data-panel-id="suchgebiete"] {
-    grid-column: span 3;
-}
-
-.monitor-dashboard-grid:not(:has([data-panel-id="notizen"])):not(:has([data-panel-id="suchgebiete"])) [data-panel-id="teams"] {
-    grid-column: span 12;
-}
-
-.monitor-dashboard-grid:not(:has([data-panel-id="teams"])):not(:has([data-panel-id="notizen"])) [data-panel-id="suchgebiete"] {
-    grid-column: span 12;
-}
-
-.monitor-dashboard-grid:not(:has([data-panel-id="teams"])) [data-panel-id="notizen"] {
-    grid-column: 10 / span 3;
-}
-
-.monitor-dashboard-grid:not(:has([data-panel-id="teams"])):not(:has([data-panel-id="suchgebiete"])) [data-panel-id="notizen"] {
-    grid-column: 1 / -1;
-}
-
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) {
-    grid-template-rows: minmax(0, 1fr);
-}
-
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="teams"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="suchgebiete"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="notizen"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="ressourcen"] {
-    grid-row: 1;
+    display: none;
 }
 
 /* Panel-Wrapper & Panel */
@@ -335,6 +322,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 .dashboard-panel {
     display: flex;
     flex-direction: column;
+    container-type: inline-size;
     overflow: hidden;
     background: var(--ui-surface);
     height: 100%;
@@ -503,7 +491,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 }
 
 .monitor-summary-details[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .monitor-summary-detail-grid {
@@ -727,8 +715,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 .monitor-tablet-tabs {
     display: none;
-    position: sticky;
-    bottom: 0;
+    flex: 0 0 auto;
     z-index: var(--z-sticky, 1020);
 }
 
@@ -770,32 +757,71 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     outline-offset: 2px;
 }
 
-.monitor-dashboard-grid .dashboard-panel-header .btn-sm,
-.monitor-dashboard-grid .dashboard-panel-body .btn-sm {
+.monitor-workspace .dashboard-panel-header .btn-sm,
+.monitor-workspace .dashboard-panel-body .btn-sm {
     min-height: var(--control-size);
 }
 
-.monitor-dashboard-grid .dashboard-panel-header .btn-sm:not(.teams-filter-trigger) {
+.monitor-workspace .dashboard-panel-header .btn-sm:not(.teams-filter-trigger) {
     min-width: var(--control-size);
 }
 
-/* Tablet workspace: switch modules instead of stacking scrollable panels */
-@media (min-width: 768px) and (max-width: 1200px) {
-    .monitor-dashboard-grid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        grid-template-rows: max-content minmax(0, 1fr) max-content;
+@media (width > 1200px) {
+    .monitor-workspace[data-desktop-layout="teams-middle-notes"] {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas: "teams middle notes";
+    }
+
+    .monitor-workspace[data-desktop-layout="teams-middle"],
+    .monitor-workspace[data-desktop-layout="teams-notes"],
+    .monitor-workspace[data-desktop-layout="middle-notes"] {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    }
+
+    .monitor-workspace[data-desktop-layout="teams-middle"] {
+        grid-template-areas: "teams middle";
+    }
+
+    .monitor-workspace[data-desktop-layout="teams-notes"] {
+        grid-template-areas: "teams notes";
+    }
+
+    .monitor-workspace[data-desktop-layout="middle-notes"] {
+        grid-template-areas: "middle notes";
+    }
+
+    .monitor-workspace[data-desktop-layout="single"],
+    .monitor-workspace[data-desktop-layout="empty"] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .monitor-workspace[data-desktop-layout="single"] {
+        grid-template-areas: "single";
+    }
+
+    .monitor-workspace[data-desktop-layout="single"] > .monitor-secondary-stack,
+    .monitor-workspace[data-desktop-layout="single"] [data-panel-id] {
+        grid-area: auto;
+    }
+
+    .monitor-secondary-stack--split > [data-panel-id="suchgebiete"] > .dashboard-panel {
+        min-height: 0;
+    }
+}
+
+@media (768px <= width <= 1200px) {
+    .monitor-workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
         gap: 0.75rem;
     }
 
-    .monitor-summary-grid {
-        grid-column: 1 / -1 !important;
-        grid-row: 1;
+    .monitor-secondary-stack {
+        display: contents;
     }
 
     .monitor-tablet-tabs {
         display: grid;
-        grid-column: 1 / -1;
-        grid-row: 3;
         grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
         gap: 4px;
         padding: 4px;
@@ -805,62 +831,31 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         background: var(--ui-surface);
     }
 
-    [data-panel-id="teams"],
-    [data-panel-id="suchgebiete"],
-    [data-panel-id="notizen"],
-    [data-panel-id="ressourcen"] {
-        grid-column: 1 / -1 !important;
-        grid-row: 2 !important;
+    .monitor-workspace [data-panel-id] {
+        grid-area: auto;
     }
 
-    .monitor-tablet-panel-hidden {
-        display: none !important;
+    .monitor-workspace .monitor-tablet-panel-hidden {
+        display: none;
     }
-
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) {
-        grid-template-rows: minmax(0, 1fr) max-content;
-    }
-
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) .monitor-tablet-tabs {
-        grid-row: 2;
-    }
-
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="teams"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="suchgebiete"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="notizen"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="ressourcen"] {
-        grid-row: 1 !important;
-    }
-
 }
 
-/* Mobile and tablet share one active workspace; the navigation stays at the bottom. */
-@media (max-width: 767.98px) {
-    .monitor-dashboard-grid {
+@media (width < 768px) {
+    .monitor-workspace {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: max-content minmax(0, 1fr) max-content;
-        grid-auto-rows: auto;
+        grid-template-rows: minmax(0, 1fr);
         gap: 8px;
         overflow: hidden;
     }
 
     .monitor-summary-grid-tiles {
+        gap: 8px;
         padding-bottom: 0;
-    }
-
-    .monitor-summary-grid {
-        grid-column: 1 / -1 !important;
-        grid-row: 1 !important;
-    }
-
-    .monitor-summary-grid--mobile-hidden {
-        display: none !important;
+        padding-inline: 8px;
     }
 
     .monitor-tablet-tabs {
         display: grid;
-        grid-column: 1 / -1;
-        grid-row: 3;
         grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
         gap: 2px;
         padding: 4px;
@@ -878,7 +873,7 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         white-space: normal;
     }
 
-    .monitor-tablet-tabs:has(.monitor-tablet-tab--summary) .monitor-tablet-tab {
+    .monitor-tablet-tabs--with-summary .monitor-tablet-tab {
         padding-inline: var(--control-inset);
     }
 
@@ -894,33 +889,26 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         display: inline;
     }
 
-    [data-panel-id="teams"],
-    [data-panel-id="suchgebiete"],
-    [data-panel-id="notizen"],
-    [data-panel-id="ressourcen"] {
-        grid-column: 1 / -1 !important;
-        grid-row: 2 !important;
+    .monitor-workspace [data-panel-id] {
+        grid-area: auto;
     }
 
-    .monitor-tablet-panel-hidden {
-        display: none !important;
+    .monitor-workspace .monitor-tablet-panel-hidden,
+    .monitor-workspace .monitor-tablet-panel-summary-hidden {
+        display: none;
     }
 
-    .monitor-tablet-panel-summary-hidden {
-        display: none !important;
+    .monitor-dashboard-wrapper--summary-active .monitor-workspace {
+        display: none;
     }
 
-    .monitor-dashboard-grid--summary-active {
-        grid-template-rows: minmax(0, 1fr) max-content;
-    }
-
-    .monitor-dashboard-grid--summary-active .monitor-summary-grid {
-        height: 100%;
+    .monitor-dashboard-wrapper--summary-active .monitor-summary-grid {
+        flex: 1 1 auto;
         min-height: 0;
         overflow: hidden;
     }
 
-    .monitor-dashboard-grid--summary-active .monitor-summary-grid-tiles {
+    .monitor-dashboard-wrapper--summary-active .monitor-summary-grid-tiles {
         flex: 1 1 auto;
         min-height: 0;
         grid-auto-rows: max-content;
@@ -928,64 +916,19 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         overscroll-behavior: contain;
     }
 
-    .monitor-dashboard-grid--summary-active .monitor-tablet-tabs,
-    .monitor-dashboard-grid--summary-work-active .monitor-tablet-tabs {
-        grid-row: 2;
-    }
-
-    .monitor-dashboard-grid--summary-work-active {
-        grid-template-rows: minmax(0, 1fr) max-content;
-    }
-
-    .monitor-dashboard-grid--summary-work-active .monitor-summary-grid {
-        display: none !important;
-    }
-
-    .monitor-dashboard-grid--summary-work-active [data-panel-id] {
-        grid-row: 1 !important;
-    }
-
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) {
-        grid-template-rows: minmax(0, 1fr) max-content;
-    }
-
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) .monitor-tablet-tabs {
-        grid-row: 2;
-    }
-
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="teams"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="suchgebiete"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="notizen"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="ressourcen"] {
-        grid-row: 1 !important;
+    .monitor-dashboard-wrapper--summary-work-active .monitor-summary-grid {
+        display: none;
     }
 }
 
-@media (min-width: 360px) and (max-width: 575px) {
-    .monitor-summary-grid-tiles {
-        gap: 8px;
-        padding: 8px;
-    }
-
-    .monitor-info-tile {
-        padding: 6px 8px;
-    }
-}
-
-@media (min-width: 768px) and (max-width: 960px) {
-    .monitor-summary-grid-tiles {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 575px) {
-    [data-panel-id="teams"] .dashboard-panel-header {
+@container (max-width: 420px) {
+    .dashboard-panel-header--teams {
         flex-wrap: wrap;
         row-gap: 4px;
         overflow: visible;
     }
 
-    [data-panel-id="teams"] .dashboard-panel-header .dashboard-panel-title {
+    .dashboard-panel-header--teams .dashboard-panel-title {
         flex: 0 0 100%;
         overflow: visible;
         white-space: normal;
@@ -1062,149 +1005,22 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     background: var(--ui-surface);
 }
 
-@media (min-width: 1200.01px) {
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]) {
-        grid-template-rows: max-content max-content minmax(12rem, 1fr);
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(.monitor-summary-grid)) {
-        grid-template-rows: max-content minmax(12rem, 1fr);
-    }
-
-    .monitor-dashboard-grid > [data-panel-id="ressourcen"] {
-        grid-column: 1 / -1;
-        grid-row: 3;
-        min-height: 12rem;
-    }
-
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) > [data-panel-id="ressourcen"] {
-        grid-row: 2;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]) > [data-panel-id="ressourcen"] {
-        grid-column: 7 / span 3;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):has(> [data-panel-id="ressourcen"]) > [data-panel-id="teams"],
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):has(> [data-panel-id="ressourcen"]) > [data-panel-id="notizen"] {
-        grid-row: 2 / span 2;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):has(> [data-panel-id="ressourcen"]):not(:has(.monitor-summary-grid)) > [data-panel-id="teams"],
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):has(> [data-panel-id="ressourcen"]):not(:has(.monitor-summary-grid)) > [data-panel-id="notizen"] {
-        grid-row: 1 / span 2;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="ressourcen"])) > [data-panel-id="teams"],
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="ressourcen"])) > [data-panel-id="notizen"] {
-        grid-row: 2;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="ressourcen"])):not(:has(.monitor-summary-grid)) > [data-panel-id="teams"],
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="ressourcen"])):not(:has(.monitor-summary-grid)) > [data-panel-id="notizen"] {
-        grid-row: 1;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="notizen"])):has(> [data-panel-id="teams"]) > [data-panel-id="ressourcen"] {
-        grid-column: 10 / span 3;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="teams"])):has(> [data-panel-id="notizen"]) > [data-panel-id="ressourcen"] {
-        grid-column: 1 / span 3;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="teams"])):not(:has(> [data-panel-id="notizen"])) > [data-panel-id="ressourcen"] {
-        grid-column: 1 / -1;
-    }
-
-    /* Reflow resources into the search-area slot when that panel is hidden. */
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])) {
-        grid-template-rows: max-content minmax(0, 1fr);
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):not(:has(.monitor-summary-grid)) {
-        grid-template-rows: minmax(0, 1fr);
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])) > [data-panel-id="teams"],
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])) > [data-panel-id="notizen"],
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])) > [data-panel-id="ressourcen"] {
-        grid-row: 2;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):not(:has(.monitor-summary-grid)) > [data-panel-id="teams"],
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):not(:has(.monitor-summary-grid)) > [data-panel-id="notizen"],
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):not(:has(.monitor-summary-grid)) > [data-panel-id="ressourcen"] {
-        grid-row: 1;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):has(> [data-panel-id="teams"]):has(> [data-panel-id="notizen"]) > [data-panel-id="teams"] {
-        grid-column: 1 / span 6;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):has(> [data-panel-id="teams"]):has(> [data-panel-id="notizen"]) > [data-panel-id="ressourcen"] {
-        grid-column: 7 / span 3;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):has(> [data-panel-id="teams"]):not(:has(> [data-panel-id="notizen"])) > [data-panel-id="teams"] {
-        grid-column: 1 / span 9;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):has(> [data-panel-id="teams"]):not(:has(> [data-panel-id="notizen"])) > [data-panel-id="ressourcen"] {
-        grid-column: 10 / span 3;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):not(:has(> [data-panel-id="teams"])):has(> [data-panel-id="notizen"]) > [data-panel-id="ressourcen"] {
-        grid-column: 1 / span 9;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]):not(:has(> [data-panel-id="suchgebiete"])):not(:has(> [data-panel-id="teams"])):not(:has(> [data-panel-id="notizen"])) > [data-panel-id="ressourcen"] {
-        grid-column: 1 / -1;
-    }
-
-    /* Let search areas fill the available work row when resources are hidden. */
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="ressourcen"])) > [data-panel-id="suchgebiete"] {
-        align-self: stretch;
-        max-height: none;
-    }
-
-    .monitor-dashboard-grid:has(> [data-panel-id="suchgebiete"]):not(:has(> [data-panel-id="ressourcen"])) > [data-panel-id="suchgebiete"] > .dashboard-panel {
-        height: 100%;
-        max-height: none;
-    }
-
-}
-
-@media (min-width: 1200.01px) and (max-height: 800px) {
-    .monitor-dashboard-grid:has(> [data-panel-id="ressourcen"]) {
+@media (width > 1200px) and (height <= 800px) {
+    .monitor-workspace[data-has-resources="true"] {
         overflow-y: auto;
     }
 }
 
-[data-panel-id="suchgebiete"] {
-    align-self: start;
-    max-height: 100%;
-}
-
-[data-panel-id="suchgebiete"] > .dashboard-panel {
-    height: auto;
-    max-height: 100%;
-}
-
-[data-panel-id="suchgebiete"] > .dashboard-panel .dashboard-panel-body {
-    min-height: 0;
-}
-
-@media (max-width: 767.98px) {
-    .monitor-dashboard-grid .dashboard-panel-wrapper,
-    .monitor-dashboard-grid .dashboard-panel,
-    .monitor-dashboard-grid [data-panel-id="suchgebiete"] {
+@media (width < 768px) {
+    .monitor-workspace .dashboard-panel-wrapper,
+    .monitor-workspace .dashboard-panel,
+    .monitor-workspace [data-panel-id="suchgebiete"] {
         height: 100%;
         max-height: none;
         min-height: 0;
     }
 
-    .monitor-dashboard-grid .dashboard-panel-body {
+    .monitor-workspace .dashboard-panel-body {
         flex: 1 1 auto;
         min-height: 0;
         max-height: none;
