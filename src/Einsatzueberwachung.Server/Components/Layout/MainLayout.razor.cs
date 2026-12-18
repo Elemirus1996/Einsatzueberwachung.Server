@@ -11,6 +11,8 @@ namespace Einsatzueberwachung.Server.Components.Layout;
 
 public partial class MainLayout : LayoutComponentBase, IAsyncDisposable
 {
+    [Parameter] public bool FullViewport { get; set; }
+
     [Inject] private BrowserPreferencesService BrowserPrefs { get; set; } = default!;
     [Inject] private IEinsatzService EinsatzService { get; set; } = default!;
     [Inject] private IWarningService WarningService { get; set; } = default!;

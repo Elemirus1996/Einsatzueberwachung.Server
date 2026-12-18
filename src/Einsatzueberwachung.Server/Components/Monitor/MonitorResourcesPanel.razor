@@ -1,34 +1,6 @@
 @inject IEinsatzService EinsatzService
 
-<section class="dashboard-panel monitor-surface" aria-labelledby="panel-title-ressourcen">
-    <div class="dashboard-panel-header">
-        <h2 class="dashboard-panel-title" id="panel-title-ressourcen">
-            <a class="dashboard-panel-title-popout"
-               href="/ressourcenverwaltung"
-               target="_blank"
-               rel="noopener noreferrer"
-               aria-label="Ressourcenverwaltung in neuem Fenster öffnen"
-               title="Ressourcenverwaltung öffnen">
-                <span>Ressourcen</span>
-                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-            </a>
-        </h2>
-        <button type="button"
-                class="btn btn-sm btn-outline-secondary resource-monitor-filter-trigger ms-auto @(GetActiveFilterCount() > 0 ? "is-filtered" : string.Empty)"
-                aria-label="Ressourcenfilter @(GetActiveFilterCount() > 0 ? $"ändern, {GetActiveFilterCount()} aktiv" : "öffnen")"
-                aria-expanded="@State.ResourceFiltersExpanded"
-                aria-controls="resource-filter-controls"
-                title="Ressourcen filtern"
-                @onclick="ToggleResourceFilters">
-            <i class="bi bi-funnel" aria-hidden="true"></i>
-            @if (GetActiveFilterCount() > 0)
-            {
-                <span class="resource-monitor-filter-count">@GetActiveFilterCount()</span>
-            }
-        </button>
-    </div>
-
-    <div class="dashboard-panel-body">
+<div class="resource-monitor-content">
         <div id="resource-filter-controls"
              class="resource-monitor-filter-controls"
              role="group"
@@ -184,8 +156,7 @@
                 }
             </ul>
         }
-    </div>
-</section>
+</div>
 
 @code {
     [Parameter] public IReadOnlyList<ResourceRosterGroup> Groups { get; set; } = Array.Empty<ResourceRosterGroup>();
@@ -209,8 +180,6 @@
 
     private string GetResourceIconClass(ResourceRosterItem item) =>
         ResourceIconPresentation.CssClass(item.EntityType, CollarMarkerIcon);
-
-    private void ToggleResourceFilters() => State.ResourceFiltersExpanded = !State.ResourceFiltersExpanded;
 
     private void ClearFilters()
     {

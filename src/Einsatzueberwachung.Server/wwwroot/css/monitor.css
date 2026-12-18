@@ -28,20 +28,8 @@
         position-try-fallbacks: flip-block, flip-inline;
     }
 
-    .mon-anchor-teamfilter > .btn { anchor-name: --picker-teamfilter; }
-
-    .mon-anchor-teamfilter .panel-picker-dropdown {
-        position: fixed;
-        position-anchor: --picker-teamfilter;
-        top: anchor(bottom);
-        left: anchor(left);
-        right: auto;
-        position-try-fallbacks: flip-block;
-    }
-
     @media (max-height: 700px) {
-        .mon-anchor-quicknote .panel-picker-dropdown,
-        .mon-anchor-teamfilter .panel-picker-dropdown {
+        .mon-anchor-quicknote .panel-picker-dropdown {
             top: auto;
             bottom: anchor(top);
         }
@@ -50,8 +38,7 @@
 
 @supports not (anchor-name: --a) {
     @media (max-height: 680px) {
-        .mon-anchor-quicknote .panel-picker-dropdown,
-        .mon-anchor-teamfilter .panel-picker-dropdown {
+        .mon-anchor-quicknote .panel-picker-dropdown {
             top: auto;
             bottom: calc(100% + 0.25rem);
         }
@@ -72,27 +59,7 @@
     position: relative;
 }
 
-/* ========================================
-   DASHBOARD-LAYOUT (EinsatzMonitor)
-   ======================================== */
-
-main:has(.monitor-dashboard-wrapper) {
-    overflow: hidden;
-}
-
-main:has(.monitor-dashboard-wrapper) .app-content {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    max-width: none;
-    overflow: hidden;
-    padding: 0;
-}
-
-.monitor-surface,
-.dashboard-panel {
+.monitor-surface {
     border: 1px solid var(--ui-border);
     border-radius: var(--theme-border-radius, 10px);
 }
@@ -184,89 +151,6 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 
 .monitor-info-details[hidden] {
     display: none;
-}
-
-/* Panel-Wrapper & Panel */
-.dashboard-panel {
-    display: flex;
-    flex-direction: column;
-    container-type: inline-size;
-    overflow: hidden;
-    background: var(--ui-surface);
-    height: 100%;
-    box-shadow: var(--theme-card-shadow);
-    transition: box-shadow 0.15s ease;
-}
-[data-intensity="dezent"] .dashboard-panel {
-    box-shadow: none;
-    border-top-width: 1px;
-    border-top-color: var(--ui-border);
-}
-
-[data-intensity="lebhaft"] .dashboard-panel {
-    border-top-width: 1px;
-    border-top-color: var(--ui-border);
-}
-
-.dashboard-panel-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: var(--control-size);
-    padding: 0.4rem 0.75rem;
-    background: var(--ui-card-header-bg);
-    border-bottom: 1px solid var(--ui-card-header-border);
-    flex-shrink: 0;
-    overflow: hidden;
-}
-
-.dashboard-panel-title {
-    font-weight: 600;
-    font-size: 0.9rem;
-    letter-spacing: 0.005em;
-    color: var(--ui-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-    margin: 0;
-}
-
-.dashboard-panel-title-popout {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    min-height: var(--control-size);
-    color: inherit;
-    text-decoration: none;
-}
-
-.dashboard-panel-title-popout > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.dashboard-panel-title-popout > i {
-    flex: 0 0 auto;
-    color: var(--ui-muted);
-    font-size: 0.8rem;
-}
-
-.dashboard-panel-title-popout:hover {
-    color: var(--ui-heading-text);
-    text-decoration: underline;
-}
-
-.dashboard-panel-title-popout:focus-visible {
-    outline: 2px solid var(--theme-primary);
-    outline-offset: 1px;
-}
-
-.dashboard-panel-body {
-    padding: 0.75rem;
-    overflow-y: auto;
-    flex: 1;
 }
 
 .monitor-summary-edit-button {
@@ -613,40 +497,4 @@ main:has(.monitor-dashboard-wrapper) .app-content {
 .vermissten-panel-tab-add {
     border-style: dashed;
     color: var(--ui-muted);
-}
-
-/* The operational modules share one quiet surface; state remains explicit in their content. */
-:is([data-panel-id="teams"], [data-panel-id="suchgebiete"], [data-panel-id="notizen"], [data-panel-id="ressourcen"]) > .dashboard-panel {
-    border: 1px solid var(--ui-tile-border);
-    border-radius: var(--theme-border-radius, 10px);
-    box-shadow: none;
-    background: var(--ui-surface);
-    transition: none;
-}
-
-:is([data-panel-id="teams"], [data-panel-id="suchgebiete"], [data-panel-id="notizen"], [data-panel-id="ressourcen"]) > .dashboard-panel:hover {
-    box-shadow: none;
-}
-
-:is([data-panel-id="teams"], [data-panel-id="suchgebiete"], [data-panel-id="notizen"], [data-panel-id="ressourcen"]) > .dashboard-panel .dashboard-panel-header {
-    min-height: var(--control-size);
-    padding: 0.65rem 0.875rem 0.2rem;
-    border-bottom: 0;
-    background: transparent;
-}
-
-[data-panel-id="ressourcen"] > .dashboard-panel .dashboard-panel-header {
-    flex-wrap: wrap;
-}
-
-:is([data-panel-id="teams"], [data-panel-id="suchgebiete"], [data-panel-id="notizen"], [data-panel-id="ressourcen"]) > .dashboard-panel .dashboard-panel-title {
-    color: var(--ui-text);
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0;
-}
-
-:is([data-panel-id="teams"], [data-panel-id="suchgebiete"], [data-panel-id="notizen"], [data-panel-id="ressourcen"]) > .dashboard-panel .dashboard-panel-body {
-    padding: 0.35rem 0.875rem 0.875rem;
-    background: var(--ui-surface);
 }

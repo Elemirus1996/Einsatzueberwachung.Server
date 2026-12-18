@@ -10,6 +10,15 @@ public partial class EinsatzMonitor
 
     private void OnResourcesChanged() => _ = InvokeAsync(StateHasChanged);
 
+    private int GetActiveResourceFilterCount() =>
+        ResourceRosterFilter.CountActiveFilters(
+            _resourcePanelState.ResourceStateFilter,
+            _resourcePanelState.HandlerAssignmentFilter,
+            _resourcePanelState.HideDogs);
+
+    private void ToggleResourceFilters() =>
+        _resourcePanelState.ResourceFiltersExpanded = !_resourcePanelState.ResourceFiltersExpanded;
+
     private IReadOnlyList<ResourceRosterGroup> GetMonitorResourceGroups() =>
         ResourceRosterBuilder.Build(EinsatzService.GetEinsatzResources(), _personalList, _dogList);
 }

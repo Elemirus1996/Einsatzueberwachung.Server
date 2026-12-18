@@ -1,43 +1,5 @@
-.dashboard-panel-header .btn-sm,
-.dashboard-panel-body .btn-sm {
-    min-height: var(--control-size);
-}
-
-.dashboard-panel-header .btn-sm:not(.teams-filter-trigger) {
-    min-width: var(--control-size);
-}
-
-.resource-monitor-filter-trigger {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 var(--control-size);
-    width: var(--control-size);
-    height: var(--control-size);
-    padding: 0;
-}
-
-.resource-monitor-filter-trigger.is-filtered {
-    border-color: var(--theme-primary);
-    color: var(--ui-text);
-}
-
-.resource-monitor-filter-count {
-    position: absolute;
-    top: -0.2rem;
-    right: -0.2rem;
-    display: grid;
-    min-width: 1rem;
-    height: 1rem;
-    place-items: center;
-    padding: 0 0.2rem;
-    border-radius: 999px;
-    background: var(--theme-primary);
-    color: var(--theme-on-accent);
-    font-size: 0.6rem;
-    font-weight: 700;
-    line-height: 1;
+.resource-monitor-content {
+    min-width: 0;
 }
 
 .resource-monitor-filter-controls:not([hidden]) {

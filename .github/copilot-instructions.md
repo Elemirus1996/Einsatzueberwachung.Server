@@ -179,6 +179,13 @@ Diese Übersicht dient als Orientierung; Zahlen, Fähigkeiten und Verhalten vor 
 
 ## 5. Einheitliche UI- und Interaktionsregeln
 
+### UI- & CSS-Konventionen
+- Neue Popovers und Filter-Dropdowns mit `<AppPopover>` umsetzen; keine seitenbezogenen Backdrops oder eigenen Anchor-Positioning-Regeln ergänzen.
+- Panel-Karten mit `<AppPanel>` strukturieren.
+- Vollbildseiten ohne Content-Padding über `@layout FullViewportLayout` umsetzen, nicht über `main:has(...)` oder `!important`.
+- Zustandsabhängige Layouts in dedizierten C#-State-Records berechnen und über `data-*`-Attribute an CSS übergeben; keine verschachtelten `:has()`-Ketten für Layoutzustände.
+- Viewport-Breakpoints disjunkt als `@media (width > 1200px)`, `@media (768px <= width <= 1200px)` und `@media (width < 768px)` formulieren. Panel-interne Umbrüche über `@container` steuern.
+
 ### Produkt- und Designgrundlage
 Für UI-Arbeiten sind [`PRODUCT.md`](../PRODUCT.md) (Produktstrategie und Nutzerkontext), [`DESIGN.md`](../DESIGN.md) (visuelles System) und `.impeccable/design.json` maßgeblich. Das Register ist **product**: ein Arbeitswerkzeug, keine Marketingseite. Vor visuellen Audits die tatsächlich sichtbare, authentifizierte Oberfläche und den Nutzungskontext prüfen; beabsichtigte Gestaltung nicht allein anhand eines CSS-Musters als Fehler einstufen.
 
