@@ -53,9 +53,6 @@ public partial class EinsatzMonitor
     private bool _vermisstenIsError;
     private Einsatzueberwachung.Domain.Models.VermisstenInfo _vForm = new();
 
-    private bool _einsatzInfoDetailsExpanded;
-    private bool _wetterDetailsExpanded;
-    private bool _vermisstenDetailsExpanded;
     private Guid? _vermisstenPanelSelectedId;
 
     // Halsband-Auswahl beim Start (falls noch kein Halsband zugewiesen)

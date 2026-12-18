@@ -104,14 +104,6 @@ public partial class EinsatzMonitor
     private static bool IsSummaryPanel(string panelId) =>
         panelId is KnownPanels.EinsatzInfo or KnownPanels.Vermissten or KnownPanels.Wetter;
 
-    private bool CanExpandSummaryDetails(string panelId) => panelId switch
-    {
-        KnownPanels.EinsatzInfo => true,
-        KnownPanels.Vermissten => (EinsatzService.CurrentEinsatz.Vermisste?.Count ?? 0) > 0,
-        KnownPanels.Wetter => _monitorWeather is not null,
-        _ => false
-    };
-
     private IReadOnlyList<MonitorCoordinationItem> GetCoordinationItems()
     {
         var einsatz = EinsatzService.CurrentEinsatz;
@@ -284,30 +276,6 @@ public partial class EinsatzMonitor
         !string.IsNullOrWhiteSpace(currentValue)
             ? currentValue
             : legacyValues.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? string.Empty;
-
-    private bool IsSummaryDetailsExpanded(string panelId) => panelId switch
-    {
-        KnownPanels.EinsatzInfo => _einsatzInfoDetailsExpanded,
-        KnownPanels.Vermissten => _vermisstenDetailsExpanded,
-        KnownPanels.Wetter => _wetterDetailsExpanded,
-        _ => false
-    };
-
-    private void ToggleSummaryDetails(string panelId)
-    {
-        switch (panelId)
-        {
-            case KnownPanels.EinsatzInfo:
-                _einsatzInfoDetailsExpanded = !_einsatzInfoDetailsExpanded;
-                break;
-            case KnownPanels.Vermissten:
-                _vermisstenDetailsExpanded = !_vermisstenDetailsExpanded;
-                break;
-            case KnownPanels.Wetter:
-                _wetterDetailsExpanded = !_wetterDetailsExpanded;
-                break;
-        }
-    }
 
     // ===== Bestehende Methoden (unverändert) =====
 

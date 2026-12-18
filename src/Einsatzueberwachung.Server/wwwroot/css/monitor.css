@@ -187,29 +187,6 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     margin: 0 6px 0 auto;
 }
 
-/* Keep the currently running pre-restart Razor page in its original layout. */
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="einsatz-info"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="vermissten"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="wetter"] {
-    grid-row: 1;
-    grid-column: span 4;
-}
-
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="wetter"])) [data-panel-id="einsatz-info"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="wetter"])) [data-panel-id="vermissten"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="vermissten"])) [data-panel-id="einsatz-info"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="vermissten"])) [data-panel-id="wetter"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])) [data-panel-id="vermissten"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])) [data-panel-id="wetter"] {
-    grid-column: span 6;
-}
-
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])) [data-panel-id="wetter"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="wetter"])) [data-panel-id="vermissten"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="einsatz-info"] {
-    grid-column: span 12;
-}
-
 .monitor-info-tile {
     display: flex;
     flex-direction: column;
@@ -336,14 +313,14 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     grid-column: 1 / -1;
 }
 
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) {
+.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) {
     grid-template-rows: minmax(0, 1fr);
 }
 
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="teams"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="suchgebiete"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="notizen"],
-.monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="ressourcen"] {
+.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="teams"],
+.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="suchgebiete"],
+.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="notizen"],
+.monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="ressourcen"] {
     grid-row: 1;
 }
 
@@ -434,79 +411,6 @@ main:has(.monitor-dashboard-wrapper) .app-content {
     padding: 0.75rem;
     overflow-y: auto;
     flex: 1;
-}
-
-.dashboard-panel-wrapper--summary {
-    align-self: start;
-}
-
-.dashboard-panel-wrapper--summary .dashboard-panel {
-    height: auto;
-    border-top: 1px solid var(--ui-border);
-    box-shadow: none;
-}
-
-[data-intensity="dezent"] .dashboard-panel-wrapper--summary .dashboard-panel {
-    border-top-width: 0;
-}
-
-[data-intensity="lebhaft"] .dashboard-panel-wrapper--summary .dashboard-panel {
-    border-top: 3px solid var(--primary-color);
-}
-
-.dashboard-panel-wrapper--summary .dashboard-panel-header {
-    min-height: var(--control-size);
-    padding: 0.25rem 0.65rem 0;
-    background: transparent;
-    border-bottom: 0;
-}
-
-.dashboard-panel-wrapper--summary .dashboard-panel-title {
-    color: var(--ui-tile-muted-text);
-    font-size: 0.82rem;
-}
-
-.dashboard-panel-wrapper--summary .dashboard-panel-title--editable {
-    flex: 0 1 auto;
-}
-
-.dashboard-panel-wrapper--summary .dashboard-panel-body {
-    padding: 0.15rem 0.75rem 0.65rem;
-    overflow-y: visible;
-    flex: 0 0 auto;
-}
-
-.monitor-summary-title-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    width: 100%;
-    min-height: var(--control-size);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.monitor-summary-title-toggle--inline {
-    justify-content: flex-start;
-    width: auto;
-    min-width: var(--control-size);
-    min-height: var(--control-size);
-}
-
-.monitor-summary-title-toggle:focus-visible {
-    outline: 2px solid var(--theme-primary);
-    outline-offset: 2px;
-}
-
-.monitor-summary-title-toggle i {
-    flex: 0 0 auto;
-    font-size: var(--control-caption-font-size);
 }
 
 .monitor-summary-edit-button {
@@ -913,18 +817,18 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         display: none !important;
     }
 
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) {
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) {
         grid-template-rows: minmax(0, 1fr) max-content;
     }
 
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) .monitor-tablet-tabs {
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) .monitor-tablet-tabs {
         grid-row: 2;
     }
 
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="teams"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="suchgebiete"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="notizen"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="ressourcen"] {
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="teams"],
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="suchgebiete"],
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="notizen"],
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="ressourcen"] {
         grid-row: 1 !important;
     }
 
@@ -1041,18 +945,18 @@ main:has(.monitor-dashboard-wrapper) .app-content {
         grid-row: 1 !important;
     }
 
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) {
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) {
         grid-template-rows: minmax(0, 1fr) max-content;
     }
 
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) .monitor-tablet-tabs {
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) .monitor-tablet-tabs {
         grid-row: 2;
     }
 
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="teams"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="suchgebiete"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="notizen"],
-    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)):not(:has([data-panel-id="einsatz-info"])):not(:has([data-panel-id="vermissten"])):not(:has([data-panel-id="wetter"])) [data-panel-id="ressourcen"] {
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="teams"],
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="suchgebiete"],
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="notizen"],
+    .monitor-dashboard-grid:not(:has(.monitor-summary-grid)) [data-panel-id="ressourcen"] {
         grid-row: 1 !important;
     }
 }

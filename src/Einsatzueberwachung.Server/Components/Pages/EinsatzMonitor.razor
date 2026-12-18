@@ -78,7 +78,6 @@
                                                        BosContact="GetBosContactDetails()"
                                                        CoordinationItems="GetCoordinationItems()"
                                                        IsCoordinationUpdating="_coordinationUpdateInProgress"
-                                                       DetailsExpanded="_einsatzInfoDetailsExpanded"
                                                        OnEditEinsatz="OpenEditEinsatzModal"
                                                        OnOpenCoordination="OpenCoordinationModal"
                                                        OnCompleteCoordination="CompleteCoordinationFromSummaryAsync" />
@@ -107,7 +106,6 @@
                                                    RainTrend="rainTrend"
                                                    DogHeatWarning="dogHeatWarning"
                                                    IsLoading="_monitorWeatherLoading"
-                                                   DetailsExpanded="_wetterDetailsExpanded"
                                                    UsingFallback="_monitorWeatherUsingFallback"
                                                    LoadedAtLocal="_monitorWeatherLoadedAtLocal"
                                                    Error="@_monitorWeatherError" />
@@ -172,53 +170,13 @@
 
         @foreach (var panel in workPanels)
         {
-            var forecastItems = new List<WeatherData>();
-            var temperatureTrend = MonitorWeatherMetricTrend.Unavailable;
-            var windTrend = MonitorWeatherMetricTrend.Unavailable;
-            var rainTrend = MonitorWeatherMetricTrend.Unavailable;
-            var dogHeatWarning = false;
             <div @key="panel.PanelId"
                  id="monitor-tablet-panel-@panel.PanelId"
-                 class="dashboard-panel-wrapper @(IsSummaryPanel(panel.PanelId) ? "dashboard-panel-wrapper--summary" : "") @(panel.PanelId == activeTabletPanelId ? "" : "monitor-tablet-panel-hidden") @(mobileSummaryActive ? "monitor-tablet-panel-summary-hidden" : "")"
+                 class="dashboard-panel-wrapper @(panel.PanelId == activeTabletPanelId ? "" : "monitor-tablet-panel-hidden") @(mobileSummaryActive ? "monitor-tablet-panel-summary-hidden" : "")"
                  data-panel-id="@panel.PanelId">
                 <section class="dashboard-panel monitor-surface" aria-labelledby="panel-title-@panel.PanelId">
-                    <div class="dashboard-panel-header @(panel.PanelId == KnownPanels.Teams && EinsatzService.Teams.Count > 0 ? "dashboard-panel-header--teams" : "") @(IsSummaryPanel(panel.PanelId) ? "dashboard-panel-header--summary" : "")">
-                        @if (IsSummaryPanel(panel.PanelId))
-                        {
-                            <h2 class="dashboard-panel-title @(panel.PanelId is KnownPanels.EinsatzInfo or KnownPanels.Vermissten ? "dashboard-panel-title--editable" : "")" id="panel-title-@panel.PanelId">
-                                @if (CanExpandSummaryDetails(panel.PanelId))
-                                {
-                                    <button class="monitor-summary-title-toggle @(panel.PanelId is KnownPanels.EinsatzInfo or KnownPanels.Vermissten ? "monitor-summary-title-toggle--inline" : "")" type="button"
-                                            aria-expanded="@IsSummaryDetailsExpanded(panel.PanelId)"
-                                            aria-controls="panel-details-@panel.PanelId"
-                                            @onclick="() => ToggleSummaryDetails(panel.PanelId)">
-                                        <span>@PanelLabel(panel.PanelId)</span>
-                                        <i class="bi bi-chevron-@((IsSummaryDetailsExpanded(panel.PanelId)) ? "up" : "down")" aria-hidden="true"></i>
-                                    </button>
-                                }
-                                else
-                                {
-                                    @PanelLabel(panel.PanelId)
-                                }
-                            </h2>
-                            @if (panel.PanelId == KnownPanels.EinsatzInfo)
-                            {
-                                <button class="monitor-summary-edit-button" type="button" @onclick="OpenEditEinsatzModal" title="Einsatzdaten bearbeiten" aria-label="Einsatzdaten bearbeiten">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </button>
-                            }
-                            else if (panel.PanelId == KnownPanels.Vermissten)
-                            {
-                                <button class="monitor-summary-edit-button" type="button" @onclick="OpenVermisstenModal"
-                                        title="@(EinsatzService.CurrentEinsatz.Vermisste?.Count > 0 ? "Vermisstendaten bearbeiten" : "Vermissteninfo erfassen")"
-                                        aria-label="@(EinsatzService.CurrentEinsatz.Vermisste?.Count > 0 ? "Vermisstendaten bearbeiten" : "Vermissteninfo erfassen")">
-                                    <i class="bi @(EinsatzService.CurrentEinsatz.Vermisste?.Count > 0 ? "bi-pencil" : "bi-plus-lg")" aria-hidden="true"></i>
-                                </button>
-                            }
-                        }
-                        else
-                        {
-                            <h2 class="dashboard-panel-title" id="panel-title-@panel.PanelId">
+                    <div class="dashboard-panel-header @(panel.PanelId == KnownPanels.Teams && EinsatzService.Teams.Count > 0 ? "dashboard-panel-header--teams" : "")">
+                        <h2 class="dashboard-panel-title" id="panel-title-@panel.PanelId">
                                 @if (panel.PanelId == KnownPanels.Teams)
                                 {
                                     <a class="dashboard-panel-title-popout"
@@ -270,8 +228,7 @@
                                 {
                                     @PanelLabel(panel.PanelId)
                                 }
-                            </h2>
-                        }
+                        </h2>
                         @if (panel.PanelId == KnownPanels.Teams)
                         {
                             @if (EinsatzService.Teams.Count > 0)
@@ -410,14 +367,6 @@
                         }
                         @switch (panel.PanelId)
                         {
-                                case KnownPanels.EinsatzInfo:
-                                    <MonitorEinsatzInfoPanel Einsatz="EinsatzService.CurrentEinsatz"
-                                                             PoliceContacts="GetPoliceContactSummaries()"
-                                                             BosContactSummary="@FormatBosContactSummary(GetBosContactDetails())"
-                                                             TeamCount="EinsatzService.Teams.Count"
-                                                             DetailsExpanded="_einsatzInfoDetailsExpanded" />
-                                    break;
-
                                 case KnownPanels.Teams:
                                     <MonitorTeamsPanel HasTeams="@(EinsatzService.Teams.Count > 0)"
                                                        Items="GetMonitorTeamCardItems()"
@@ -556,20 +505,6 @@
                                                        OnAddReply="AddReplyAsync" />
                                     break;
 
-                                case KnownPanels.Wetter:
-                                    <MonitorWeatherPanel Weather="_monitorWeather"
-                                                         ForecastItems="forecastItems"
-                                                         TemperatureTrend="temperatureTrend"
-                                                         WindTrend="windTrend"
-                                                         RainTrend="rainTrend"
-                                                         DogHeatWarning="dogHeatWarning"
-                                                         DetailsExpanded="_wetterDetailsExpanded"
-                                                         IsLoading="_monitorWeatherLoading"
-                                                         UsingFallback="_monitorWeatherUsingFallback"
-                                                         LoadedAtLocal="_monitorWeatherLoadedAtLocal"
-                                                         Error="@_monitorWeatherError" />
-                                    break;
-
                                 case KnownPanels.Suchgebiete:
                                     <MonitorSearchAreasPanel Items="GetMonitorSearchAreaItems()"
                                                              ShowGebaeudeKarte="EinsatzService.CurrentEinsatz.Szenario.AllowsGebaeudeKarte()"
@@ -577,13 +512,6 @@
                                                              GebaeudeMarker="EinsatzService.CurrentEinsatz.GebaeudeMarker" />
                                     break;
 
-                                case KnownPanels.Vermissten:
-                                    <MonitorVermisstenPanel Vermisste="EinsatzService.CurrentEinsatz.Vermisste"
-                                                           AllowMultiple="EinsatzService.CurrentEinsatz.Szenario.AllowsMultipleVermisste()"
-                                                           @bind-SelectedId="_vermisstenPanelSelectedId"
-                                                           DetailsExpanded="_vermisstenDetailsExpanded"
-                                                           OnAdd="OpenVermisstenModalNew" />
-                                    break;
                         }
                     </div>
                 </section>
