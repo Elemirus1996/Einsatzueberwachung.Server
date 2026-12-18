@@ -1,0 +1,291 @@
+@inject IEinsatzService EinsatzService
+
+<section class="dashboard-panel monitor-surface" aria-labelledby="panel-title-ressourcen">
+    <div class="dashboard-panel-header">
+        <h2 class="dashboard-panel-title" id="panel-title-ressourcen">
+            <a class="dashboard-panel-title-popout"
+               href="/ressourcenverwaltung"
+               target="_blank"
+               rel="noopener noreferrer"
+               aria-label="Ressourcenverwaltung in neuem Fenster öffnen"
+               title="Ressourcenverwaltung öffnen">
+                <span>Ressourcen</span>
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+            </a>
+        </h2>
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary resource-monitor-filter-trigger ms-auto @(GetActiveFilterCount() > 0 ? "is-filtered" : string.Empty)"
+                aria-label="Ressourcenfilter @(GetActiveFilterCount() > 0 ? $"ändern, {GetActiveFilterCount()} aktiv" : "öffnen")"
+                aria-expanded="@State.ResourceFiltersExpanded"
+                aria-controls="resource-filter-controls"
+                title="Ressourcen filtern"
+                @onclick="ToggleResourceFilters">
+            <i class="bi bi-funnel" aria-hidden="true"></i>
+            @if (GetActiveFilterCount() > 0)
+            {
+                <span class="resource-monitor-filter-count">@GetActiveFilterCount()</span>
+            }
+        </button>
+    </div>
+
+    <div class="dashboard-panel-body">
+        <div id="resource-filter-controls"
+             class="resource-monitor-filter-controls"
+             role="group"
+             aria-label="Ressourcenfilter"
+             hidden="@(!State.ResourceFiltersExpanded)">
+            <label>
+                <span>Status</span>
+                <select class="form-select form-select-sm"
+                        aria-label="Ressourcenstatus filtern"
+                        @bind="State.ResourceStateFilter">
+                    <option value="@ResourceRosterFilter.AllResourceStates">Alle Status</option>
+                    <option value="@ResourceRosterFilter.NotAvailable">Nicht im Verfügungsraum</option>
+                    @foreach (var status in Enum.GetValues<ResourceStatus>())
+                    {
+                        <option value="@status">@ResourceStatusPresentation.Label(status)</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>Personen</span>
+                <select class="form-select form-select-sm"
+                        aria-label="Nach Hundeführern filtern"
+                        @bind="State.HandlerAssignmentFilter">
+                    <option value="@ResourceRosterFilter.AllHandlerAssignments">Alle Personen</option>
+                    <option value="@ResourceRosterFilter.HandlersOnly">Hundeführer</option>
+                    <option value="@ResourceRosterFilter.NoAssignedDog">Ohne Hund</option>
+                </select>
+            </label>
+            <label class="resource-monitor-filter-checkbox">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="State.HideDogs" />
+                <span>Hunde ausblenden</span>
+            </label>
+            @if (GetActiveFilterCount() > 0)
+            {
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary resource-monitor-filter-reset"
+                        @onclick="ClearFilters">
+                    Filter zurücksetzen
+                </button>
+            }
+        </div>
+
+        @{
+            RenderFragment<ResourceRosterItem> renderResourceEntry = item => @<text>
+                @{
+                    var itemNote = item.GetMonitorNote();
+                }
+                <div class="resource-monitor-row">
+                    <div class="resource-monitor-identity">
+                        <i class="@GetResourceIconClass(item)"
+                           title="@item.TypeLabel"
+                           aria-hidden="true"></i>
+                        <strong>@item.Name</strong>
+                    </div>
+                    <select class="resource-monitor-status-chip @ResourceStatusPresentation.CssClass(item.Status)"
+                            aria-label="@($"Status für {item.TypeLabel} {item.Name} ändern")"
+                            value="@item.Status"
+                            disabled="@State.IsUpdatingResourceStatus"
+                            @onchange="args => OnResourceStatusSelectedAsync(item, args.Value?.ToString())">
+                        @foreach (var status in ResourceStatusPresentation.Options(item.EntityType))
+                        {
+                            <option value="@status">@ResourceStatusPresentation.Label(status)</option>
+                        }
+                    </select>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(itemNote))
+                {
+                    <small class="resource-monitor-note">@itemNote</small>
+                }
+                @if (State.PendingSpecialResourceKey == item.UiKey)
+                {
+                    <div class="resource-monitor-special-editor">
+                        <label>
+                            <span>Auftrag / Zweck (Pflichtfeld)</span>
+                            <input class="form-control form-control-sm"
+                                   value="@State.PendingSpecialResourceNote"
+                                   @oninput="args => SetPendingSpecialResourceNote(args.Value?.ToString())" />
+                        </label>
+                        <div class="resource-monitor-special-actions">
+                            <button type="button"
+                                    class="btn btn-sm btn-primary"
+                                    disabled="@(State.IsUpdatingResourceStatus || string.IsNullOrWhiteSpace(State.PendingSpecialResourceNote))"
+                                    @onclick="() => ConfirmSpecialResourceAssignmentAsync(item)">
+                                Bestätigen
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    disabled="@State.IsUpdatingResourceStatus"
+                                    @onclick="CancelSpecialResourceAssignment">
+                                Abbrechen
+                            </button>
+                        </div>
+                    </div>
+                }
+            </text>;
+        }
+
+        @if (FilteredGroups.Count == 0)
+        {
+            <div class="resource-monitor-empty">
+                @if (GetActiveFilterCount() > 0)
+                {
+                    <span>Keine Ressourcen entsprechen den Filtern.</span>
+                    <button type="button"
+                            class="btn btn-sm btn-link p-0"
+                            @onclick="ClearFilters">
+                        Filter zurücksetzen
+                    </button>
+                }
+                else
+                {
+                    <span>Noch keine Ressourcen eingecheckt.</span>
+                    <a href="/ressourcenverwaltung">Zum Check-in</a>
+                }
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(State.StatusError))
+            {
+                <div class="resource-monitor-error" role="alert">@State.StatusError</div>
+            }
+            <ul class="resource-monitor-list" aria-label="Eingecheckte Ressourcen">
+                @foreach (var group in FilteredGroups)
+                {
+                    <li class="resource-monitor-item" @key="group.Primary.UiKey">
+                        @if (group.ShowPrimaryStatus)
+                        {
+                            @renderResourceEntry(group.Primary)
+                        }
+                        else
+                        {
+                            <div class="resource-monitor-context">
+                                <i class="bi bi-person" aria-hidden="true"></i>
+                                <strong>@group.Primary.Name</strong>
+                                <small>Hundeführer · nur als Zuordnung</small>
+                            </div>
+                        }
+                        @if (group.Dogs.Count > 0)
+                        {
+                            <ul class="resource-monitor-sublist" aria-label="@($"Passende Hunde von {group.Primary.Name}")">
+                                @foreach (var dogItem in group.Dogs)
+                                {
+                                    <li class="resource-monitor-subitem" @key="dogItem.UiKey">
+                                        @renderResourceEntry(dogItem)
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public IReadOnlyList<ResourceRosterGroup> Groups { get; set; } = Array.Empty<ResourceRosterGroup>();
+    [Parameter] public IReadOnlyList<DogEntry> Dogs { get; set; } = Array.Empty<DogEntry>();
+    [Parameter] public string CollarMarkerIcon { get; set; } = string.Empty;
+    [Parameter] public MonitorResourcePanelState State { get; set; } = new();
+
+    private IReadOnlyList<FilteredResourceGroup> FilteredGroups =>
+        ResourceRosterFilter.Apply(
+            Groups,
+            Dogs,
+            State.ResourceStateFilter,
+            State.HandlerAssignmentFilter,
+            State.HideDogs);
+
+    private int GetActiveFilterCount() =>
+        ResourceRosterFilter.CountActiveFilters(
+            State.ResourceStateFilter,
+            State.HandlerAssignmentFilter,
+            State.HideDogs);
+
+    private string GetResourceIconClass(ResourceRosterItem item) =>
+        ResourceIconPresentation.CssClass(item.EntityType, CollarMarkerIcon);
+
+    private void ToggleResourceFilters() => State.ResourceFiltersExpanded = !State.ResourceFiltersExpanded;
+
+    private void ClearFilters()
+    {
+        State.ResourceStateFilter = ResourceRosterFilter.AllResourceStates;
+        State.HandlerAssignmentFilter = ResourceRosterFilter.AllHandlerAssignments;
+        State.HideDogs = false;
+    }
+
+    private async Task OnResourceStatusSelectedAsync(ResourceRosterItem item, string? value)
+    {
+        if (!Enum.TryParse<ResourceStatus>(value, out var status)
+            || !ResourceStatusPresentation.Options(item.EntityType).Contains(status))
+        {
+            State.StatusError = "Der ausgewählte Ressourcenstatus ist ungültig.";
+            return;
+        }
+
+        State.StatusError = string.Empty;
+        if (status == ResourceStatus.Sonderauftrag)
+        {
+            State.PendingSpecialResourceKey = item.UiKey;
+            State.PendingSpecialResourceNote = string.Empty;
+            return;
+        }
+
+        CancelSpecialResourceAssignment();
+        await SetResourceStatusAsync(item, status);
+    }
+
+    private void SetPendingSpecialResourceNote(string? note)
+    {
+        State.PendingSpecialResourceNote = note ?? string.Empty;
+        State.StatusError = string.Empty;
+    }
+
+    private async Task ConfirmSpecialResourceAssignmentAsync(ResourceRosterItem item)
+    {
+        if (string.IsNullOrWhiteSpace(State.PendingSpecialResourceNote))
+        {
+            State.StatusError = "Für einen Sonderauftrag muss der Zweck eingetragen werden.";
+            return;
+        }
+
+        await SetResourceStatusAsync(item, ResourceStatus.Sonderauftrag, State.PendingSpecialResourceNote);
+    }
+
+    private void CancelSpecialResourceAssignment()
+    {
+        State.PendingSpecialResourceKey = null;
+        State.PendingSpecialResourceNote = string.Empty;
+        State.StatusError = string.Empty;
+    }
+
+    private async Task SetResourceStatusAsync(
+        ResourceRosterItem item,
+        ResourceStatus status,
+        string? note = null)
+    {
+        if (State.IsUpdatingResourceStatus)
+            return;
+
+        State.IsUpdatingResourceStatus = true;
+        State.StatusError = string.Empty;
+        try
+        {
+            await EinsatzService.SetResourceStatusAsync(item.EntityType, item.EntityId, status, note);
+            CancelSpecialResourceAssignment();
+        }
+        catch (Exception ex)
+        {
+            State.StatusError = $"Status für {item.Name} konnte nicht geändert werden: {ex.Message}";
+        }
+        finally
+        {
+            State.IsUpdatingResourceStatus = false;
+        }
+    }
+}
