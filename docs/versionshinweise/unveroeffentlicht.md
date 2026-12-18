@@ -39,9 +39,7 @@ Nach dem erfolgreichen Update kann .NET 9 weg: `sudo apt-get remove -y aspnetcor
 
 
 ## Neu
-- GPX-Dateien für Suchgebiete und Kartenpunkte können direkt an online verbundene Garmin-Massenspeichergeräte übertragen werden. Die LiveTracking-App schreibt sie auf das ausgewählte Gerät und meldet das Ergebnis zurück.
 
 ## Technik
-- Der GPX-Transfer läuft über ausgehende Anfragen der LiveTracking-App. Transferaufträge werden nur im Arbeitsspeicher gehalten und gehen bei einem Serverneustart verloren.
 - Läuft auf .NET 10 (LTS) statt .NET 9. EF Core 10, SQLite 3.53.
 - nginx: keine Änderung.
